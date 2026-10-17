@@ -10,7 +10,7 @@ Mesopotamia. Full design: [docs/core-rules.md](docs/core-rules.md).
 | --- | --- |
 | `sim/` | Pure TypeScript sim core, no DOM. API: `init`, `step`, `snapshot`, `restore`, `query`. |
 | `sim/rules/` | One module per rule, called in fixed order from `sim/tick.ts`. |
-| `ui/` | Browser UI; runs the sim in a Web Worker. |
+| `ui/` | Browser UI; runs the sim in a Web Worker. WebGL2 renderer in `ui/render/`. |
 | `tools/` | Offline Python map pipeline (rasters → hex map). |
 | `docs/` | Design docs. |
 
@@ -27,6 +27,7 @@ Map pipeline setup: see [tools/README.md](tools/README.md).
 
 ## Status
 
-Scaffold only: grid, seeded PRNG, state layout, snapshot/restore, worker
-boundary, and a placeholder viewer on a synthetic map. Next is milestone 1
-(map pipeline and viewer).
+Milestone 1 in progress. Done: sim scaffold (grid, seeded PRNG, state layout,
+snapshot/restore, worker boundary) and the WebGL2 map viewer (overlays, rivers
+on edges, pan/zoom, cell inspect) on a synthetic test map. Next: the real map
+pipeline and the Ymax overlay.

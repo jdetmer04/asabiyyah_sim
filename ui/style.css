@@ -1,20 +1,93 @@
 :root {
   color-scheme: dark;
   font-family: system-ui, sans-serif;
+  font-size: 14px;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: #121214;
+  color: #ddd;
 }
 body {
-  margin: 0;
-  background: #111;
-  color: #ddd;
+  display: flex;
+  flex-direction: column;
 }
 header {
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
   align-items: center;
   padding: 0.5rem 1rem;
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid #2a2a2e;
+}
+main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
 }
 canvas {
+  flex: 1;
+  min-width: 0;
   display: block;
-  margin: 1rem;
+  cursor: grab;
+  touch-action: none;
+}
+canvas.dragging {
+  cursor: grabbing;
+}
+aside {
+  width: 15rem;
+  padding: 0.5rem 1rem;
+  border-left: 1px solid #2a2a2e;
+  overflow-y: auto;
+}
+h2 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #888;
+  margin: 1rem 0 0.4rem;
+}
+#legend .bar {
+  height: 10px;
+  border-radius: 2px;
+}
+#legend .ends {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+  color: #aaa;
+  margin-top: 2px;
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+dt {
+  color: #888;
+}
+dd {
+  margin: 0;
+  text-align: right;
+}
+dd.hint {
+  grid-column: 1 / -1;
+  text-align: left;
+  color: #777;
+}
+@media (max-width: 640px) {
+  main {
+    flex-direction: column;
+  }
+  aside {
+    width: auto;
+    border-left: 0;
+    border-top: 1px solid #2a2a2e;
+    max-height: 40%;
+  }
 }

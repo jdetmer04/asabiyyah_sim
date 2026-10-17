@@ -68,3 +68,42 @@ export function cellCenter(grid: HexGrid, cell: number): [number, number] {
   const y = row * (Math.sqrt(3) / 2);
   return [x, y];
 }
+
+// Geometry, in hex-width units with y pointing down (row 0 = north).
+// Corner k sits at angle 60k - 30 degrees from the center:
+//   0 upper-right, 1 lower-right, 2 bottom, 3 lower-left, 4 upper-left, 5 top.
+
+/** Center-to-corner distance for a hex of width 1. */
+export const HEX_RADIUS = 1 / Math.sqrt(3);
+
+/** Offset of corner k from the cell center. */
+export function cornerOffset(k: number): [number, number] {
+  const a = ((60 * k - 30) * Math.PI) / 180;
+  return [HEX_RADIUS * Math.cos(a), HEX_RADIUS * Math.sin(a)];
+}
+
+/** The two corners (k, k') bounding the edge in direction d. */
+export function edgeCorners(d: number): [number, number] {
+  return [(6 - d) % 6, (7 - d) % 6];
+}
+
+/** Cell containing world point (x, y), or -1 off the map. */
+export function cellAt(grid: HexGrid, x: number, y: number): number {
+  // Odd-r offset -> axial (q, r) for pointy-top hexes of width 1.
+  const fr = y / (Math.sqrt(3) / 2);
+  const fq = x - fr / 2;
+  // Cube rounding.
+  const fs = -fq - fr;
+  let q = Math.round(fq);
+  let r = Math.round(fr);
+  const s = Math.round(fs);
+  const dq = Math.abs(q - fq);
+  const dr = Math.abs(r - fr);
+  const ds = Math.abs(s - fs);
+  if (dq > dr && dq > ds) q = -r - s;
+  else if (dr > ds) r = -q - s;
+  const row = r;
+  const col = q + (row - (row & 1)) / 2;
+  if (col < 0 || col >= grid.width || row < 0 || row >= grid.height) return -1;
+  return (row * grid.width + col) | 0; // | 0 normalizes -0 from Math.round
+}

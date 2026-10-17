@@ -11,9 +11,23 @@
       <strong>Chronicle v2</strong>
       <button id="play">Play</button>
       <span id="year">Year 0</span>
-      <span id="cell"></span>
+      <label>Map mode <select id="overlay"></select></label>
+      <label><input type="checkbox" id="rivers" checked /> Rivers</label>
+      <button id="fit">Fit</button>
     </header>
-    <canvas id="map"></canvas>
+    <main>
+      <canvas id="map"></canvas>
+      <aside>
+        <section>
+          <h2>Legend</h2>
+          <div id="legend"></div>
+        </section>
+        <section>
+          <h2>Cell</h2>
+          <dl id="inspect"><dd class="hint">Click a cell.</dd></dl>
+        </section>
+      </aside>
+    </main>
     <script type="module" src="/ui/main.ts"></script>
   </body>
 </html>

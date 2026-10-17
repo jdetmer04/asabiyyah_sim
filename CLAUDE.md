@@ -14,6 +14,14 @@ Design spec: `docs/core-rules.md`. Read it before changing sim behavior.
 ## Grid
 Odd-r offset hexes. Directions 0 E, 1 NE, 2 NW, 3 W, 4 SW, 5 SE. Each cell owns edges 0–2 (edge id = cell*3+d). `sim/grid.ts` and `tools/pipeline/grid.py` must stay identical.
 
+## Rendering
+Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
+- `hexLayer.ts`: all cells in one instanced draw; overlay values are an R32F data texture (one texel per cell, `texelFetch` by col/row) colored by a palette in the shader. Switching or updating an overlay = uploading one Float32Array.
+- `edgeLayer.ts`: thick lines along hex edges (rivers now, borders later), with a minimum on-screen width.
+- Text and panels are plain HTML over or beside the canvas.
+- World space is hex-width units, y down; geometry helpers (`cornerOffset`, `edgeCorners`, `cellAt`) live in `sim/grid.ts`.
+- New map modes go in `ui/overlays.ts`.
+
 ## Commands
 - `npm test`, `npm run typecheck`, `npm run dev`, `npm run build`
 - Pipeline: `cd tools && pip install -e '.[dev]' && pytest`

@@ -1,4 +1,4 @@
-import { createGrid } from "./grid";
+import { cellCenter, createGrid } from "./grid";
 import type { WorldMap } from "./map";
 import { Rng } from "./rng";
 
@@ -39,12 +39,18 @@ export function makeTestMap(width = 64, height = 48, seed = 1): WorldMap {
     slope[i] = s;
   }
 
-  // River: the east edge of the cell nearest the river line in each row,
-  // growing in flow toward the sea.
-  for (let row = 0; row < height - 3; row++) {
-    const col = Math.floor(riverCol(row));
-    const e = grid.edgeOf[(row * width + col) * 6 + 0];
-    if (e >= 0) riverFlow[e] = 1 + (row / height) * 9;
+  // River: every edge between a cell west of the river line and one east of
+  // it, so the river is one connected chain of edges. Flow grows southward.
+  const westOfRiver = (cell: number) => {
+    const [x, y] = cellCenter(grid, cell);
+    return x < riverCol(y / (Math.sqrt(3) / 2));
+  };
+  for (let i = 0; i < n; i++) {
+    for (let d = 0; d < 3; d++) {
+      const j = grid.neighbors[i * 6 + d];
+      if (j < 0 || !land[i] || !land[j] || westOfRiver(i) === westOfRiver(j)) continue;
+      riverFlow[i * 3 + d] = 1 + (Math.floor(i / width) / height) * 9;
+    }
   }
 
   return { width, height, hexKm: 10, elevation, rainfall, slope, land, riverFlow };

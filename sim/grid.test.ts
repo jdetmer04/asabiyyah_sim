@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createGrid, opposite } from "./grid";
+import { cellAt, cellCenter, cornerOffset, createGrid, edgeCorners, opposite } from "./grid";
 
 describe("hex grid", () => {
   const grid = createGrid(9, 7);
@@ -38,5 +38,43 @@ describe("hex grid", () => {
     expect(grid.neighbors[0 * 6 + 3]).toBe(-1);
     expect(grid.neighbors[0 * 6 + 1]).toBe(-1);
     expect(grid.neighbors[0 * 6 + 2]).toBe(-1);
+  });
+});
+
+describe("hex geometry", () => {
+  const grid = createGrid(9, 7);
+
+  it("picks every cell from its own center and from near its corners", () => {
+    for (let i = 0; i < grid.cellCount; i++) {
+      const [x, y] = cellCenter(grid, i);
+      expect(cellAt(grid, x, y)).toBe(i);
+      for (let k = 0; k < 6; k++) {
+        const [ox, oy] = cornerOffset(k);
+        expect(cellAt(grid, x + ox * 0.9, y + oy * 0.9)).toBe(i);
+      }
+    }
+  });
+
+  it("returns -1 off the map", () => {
+    expect(cellAt(grid, -2, -2)).toBe(-1);
+    expect(cellAt(grid, 100, 3)).toBe(-1);
+  });
+
+  it("places shared edges at the same world position from both sides", () => {
+    for (let i = 0; i < grid.cellCount; i++) {
+      for (let d = 0; d < 6; d++) {
+        const j = grid.neighbors[i * 6 + d];
+        if (j < 0) continue;
+        const [ci, cj] = [cellCenter(grid, i), cellCenter(grid, j)];
+        const mid = (c: [number, number], dir: number) => {
+          const [a, b] = edgeCorners(dir).map(cornerOffset);
+          return [c[0] + (a[0] + b[0]) / 2, c[1] + (a[1] + b[1]) / 2];
+        };
+        const [mx, my] = mid(ci, d);
+        const [nx, ny] = mid(cj, opposite(d));
+        expect(mx).toBeCloseTo(nx, 9);
+        expect(my).toBeCloseTo(ny, 9);
+      }
+    }
   });
 });

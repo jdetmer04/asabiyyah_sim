@@ -1,0 +1,83 @@
+import { cellCenter, HEX_RADIUS, type HexGrid } from "../../sim/grid";
+import type { WorldMap } from "../../sim/map";
+import { Camera } from "./camera";
+import { EdgeLayer, riverLines } from "./edgeLayer";
+import { HexLayer, Palette, type HexStyle } from "./hexLayer";
+
+/** Owns the WebGL2 context and draws the map on demand. */
+export class Renderer {
+  readonly camera = new Camera();
+  private readonly gl: WebGL2RenderingContext;
+  private readonly hexes: HexLayer;
+  private readonly rivers: EdgeLayer;
+  private style: HexStyle = { palette: Palette.Terrain, min: 0, max: 1, log: false };
+  private showRivers = true;
+  private pending = false;
+
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly grid: HexGrid,
+    map: WorldMap,
+  ) {
+    const gl = canvas.getContext("webgl2", { antialias: true });
+    if (!gl) throw new Error("WebGL2 is not available in this browser.");
+    this.gl = gl;
+    this.hexes = new HexLayer(gl, grid.width, grid.height, map.land, map.elevation);
+    this.rivers = new EdgeLayer(gl, grid);
+    this.rivers.setLines(riverLines(grid, map.riverFlow));
+    new ResizeObserver(() => this.resize()).observe(canvas);
+    this.resize();
+    this.fitMap();
+  }
+
+  fitMap(): void {
+    const [x1, y1] = cellCenter(this.grid, this.grid.cellCount - 1);
+    this.camera.fit(-0.5, -HEX_RADIUS, x1 + 1, y1 + HEX_RADIUS);
+    this.requestDraw();
+  }
+
+  setOverlay(values: Float32Array, style: HexStyle): void {
+    this.hexes.setValues(values);
+    this.style = style;
+    this.requestDraw();
+  }
+
+  setShowRivers(show: boolean): void {
+    this.showRivers = show;
+    this.requestDraw();
+  }
+
+  requestDraw(): void {
+    if (this.pending) return;
+    this.pending = true;
+    requestAnimationFrame(() => {
+      this.pending = false;
+      this.draw();
+    });
+  }
+
+  private resize(): void {
+    const dpr = window.devicePixelRatio || 1;
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    this.canvas.width = Math.max(1, Math.round(w * dpr));
+    this.canvas.height = Math.max(1, Math.round(h * dpr));
+    this.camera.width = Math.max(1, w);
+    this.camera.height = Math.max(1, h);
+    this.requestDraw();
+  }
+
+  private draw(): void {
+    const { gl } = this;
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    gl.clearColor(0.07, 0.07, 0.08, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    const view = this.camera.viewUniform();
+    // Grid lines appear once hexes are big enough to read (~14px to ~30px wide).
+    const gridAlpha = Math.min(1, Math.max(0, (this.camera.zoom - 14) / 16));
+    this.hexes.draw(view, this.style, gridAlpha);
+    if (this.showRivers) this.rivers.draw(view, this.camera.zoom);
+  }
+}
