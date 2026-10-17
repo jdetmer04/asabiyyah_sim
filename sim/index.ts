@@ -1,0 +1,130 @@
+import { defaultConfig, type SimConfig } from "./config";
+import { EventLog, type SimEvent } from "./events";
+import { gridFor, validateMap, type WorldMap } from "./map";
+import { Rng } from "./rng";
+import { createDynamicState, type DynamicState, type Polity, type SimContext } from "./state";
+import { tick } from "./tick";
+
+export type { SimConfig } from "./config";
+export type { SimEvent } from "./events";
+export type { WorldMap } from "./map";
+export { defaultConfig } from "./config";
+
+/** Full dynamic state at one year; restoring it and replaying is deterministic. */
+export interface Snapshot {
+  year: number;
+  P: Float32Array;
+  S: Float32Array;
+  A: Float32Array;
+  owner: Int32Array;
+  proj: Float32Array;
+  polities: Polity[];
+  nextPolityId: number;
+  rng: [number, number, number, number];
+}
+
+export interface CellInfo {
+  cell: number;
+  elevation: number;
+  rainfall: number;
+  slope: number;
+  land: boolean;
+  Ymax: number;
+  L: number;
+  P: number;
+  S: number;
+  A: number;
+  owner: number;
+  proj: number;
+}
+
+export interface Sim {
+  readonly config: SimConfig;
+  readonly year: number;
+  readonly events: readonly SimEvent[];
+  step(years: number): void;
+  snapshot(): Snapshot;
+  restore(snap: Snapshot): void;
+  query(cell: number): CellInfo;
+  /** Read-only view of the dynamic state, for renderers. */
+  readonly state: Readonly<DynamicState>;
+}
+
+export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): Sim {
+  validateMap(map);
+  const grid = gridFor(map);
+  const cfg: SimConfig = { ...defaultConfig, ...config };
+  const log = new EventLog();
+  const ctx: SimContext = {
+    map,
+    grid,
+    // Filled from the map by Rule 1 in milestone 1/2.
+    statics: { Ymax: new Float32Array(grid.cellCount), L: new Float32Array(grid.cellCount) },
+    rng: new Rng(seed),
+    state: createDynamicState(grid.cellCount),
+  };
+
+  return {
+    config: cfg,
+    get year() {
+      return ctx.state.year;
+    },
+    get events() {
+      return log.events;
+    },
+    get state() {
+      return ctx.state;
+    },
+
+    step(years: number) {
+      for (let k = 0; k < years; k++) tick(ctx, cfg, log);
+    },
+
+    snapshot(): Snapshot {
+      const s = ctx.state;
+      return {
+        year: s.year,
+        P: s.P.slice(),
+        S: s.S.slice(),
+        A: s.A.slice(),
+        owner: s.owner.slice(),
+        proj: s.proj.slice(),
+        polities: s.polities.map((p) => ({ ...p })),
+        nextPolityId: s.nextPolityId,
+        rng: ctx.rng.getState(),
+      };
+    },
+
+    restore(snap: Snapshot) {
+      const s = ctx.state;
+      s.year = snap.year;
+      s.P.set(snap.P);
+      s.S.set(snap.S);
+      s.A.set(snap.A);
+      s.owner.set(snap.owner);
+      s.proj.set(snap.proj);
+      s.polities = snap.polities.map((p) => ({ ...p }));
+      s.nextPolityId = snap.nextPolityId;
+      ctx.rng.setState(snap.rng);
+      log.truncateAfter(snap.year);
+    },
+
+    query(cell: number): CellInfo {
+      const s = ctx.state;
+      return {
+        cell,
+        elevation: map.elevation[cell],
+        rainfall: map.rainfall[cell],
+        slope: map.slope[cell],
+        land: map.land[cell] === 1,
+        Ymax: ctx.statics.Ymax[cell],
+        L: ctx.statics.L[cell],
+        P: s.P[cell],
+        S: s.S[cell],
+        A: s.A[cell],
+        owner: s.owner[cell],
+        proj: s.proj[cell],
+      };
+    },
+  };
+}

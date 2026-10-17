@@ -1,0 +1,51 @@
+import { createGrid } from "./grid";
+import type { WorldMap } from "./map";
+import { Rng } from "./rng";
+
+/**
+ * A small synthetic map for tests and for the viewer until the real
+ * pipeline exists: a valley with a river down the middle, hills on both
+ * sides, rain increasing northward, and a sea strip along the south edge.
+ */
+export function makeTestMap(width = 64, height = 48, seed = 1): WorldMap {
+  const grid = createGrid(width, height);
+  const rng = new Rng(seed);
+  const n = grid.cellCount;
+  const elevation = new Float32Array(n);
+  const rainfall = new Float32Array(n);
+  const slope = new Float32Array(n);
+  const land = new Uint8Array(n);
+  const riverFlow = new Float32Array(n * 3);
+
+  const riverCol = (row: number) => width / 2 + Math.sin(row / 6) * 4;
+
+  for (let row = 0; row < height; row++) {
+    for (let col = 0; col < width; col++) {
+      const i = row * width + col;
+      const dist = Math.abs(col - riverCol(row));
+      elevation[i] = 20 + dist * dist * 2 + rng.next() * 30;
+      rainfall[i] = 100 + 400 * (1 - row / height);
+      land[i] = row < height - 3 ? 1 : 0;
+    }
+  }
+
+  // Slope: max elevation difference to any neighbor, per 10 km.
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    for (let d = 0; d < 6; d++) {
+      const j = grid.neighbors[i * 6 + d];
+      if (j >= 0) s = Math.max(s, Math.abs(elevation[i] - elevation[j]) / 10_000);
+    }
+    slope[i] = s;
+  }
+
+  // River: the east edge of the cell nearest the river line in each row,
+  // growing in flow toward the sea.
+  for (let row = 0; row < height - 3; row++) {
+    const col = Math.floor(riverCol(row));
+    const e = grid.edgeOf[(row * width + col) * 6 + 0];
+    if (e >= 0) riverFlow[e] = 1 + (row / height) * 9;
+  }
+
+  return { width, height, hexKm: 10, elevation, rainfall, slope, land, riverFlow };
+}

@@ -1,0 +1,20 @@
+{
+  "name": "asabiyyah-sim",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Chronicle v2: a zero-player history sim where states emerge from local rules on a hex map.",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.sim.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.3.4",
+    "vitest": "^5.0.5"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  // The sim core must not touch the DOM: no DOM lib here, so any DOM use fails typecheck.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022"]
+  },
+  "include": ["sim/**/*.ts"]
+}

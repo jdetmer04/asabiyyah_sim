@@ -1,0 +1,32 @@
+# Chronicle v2 (asabiyyah_sim)
+
+A zero-player history sim: states, borders and collapses emerge from a few local
+rules on a hex map built from real terrain. First target: a watchable Bronze Age
+Mesopotamia. Full design: [docs/core-rules.md](docs/core-rules.md).
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `sim/` | Pure TypeScript sim core, no DOM. API: `init`, `step`, `snapshot`, `restore`, `query`. |
+| `sim/rules/` | One module per rule, called in fixed order from `sim/tick.ts`. |
+| `ui/` | Browser UI; runs the sim in a Web Worker. |
+| `tools/` | Offline Python map pipeline (rasters → hex map). |
+| `docs/` | Design docs. |
+
+## Develop
+
+```bash
+npm install
+npm run dev        # viewer at http://localhost:5173
+npm test           # sim unit tests
+npm run typecheck  # also enforces no-DOM in sim/
+```
+
+Map pipeline setup: see [tools/README.md](tools/README.md).
+
+## Status
+
+Scaffold only: grid, seeded PRNG, state layout, snapshot/restore, worker
+boundary, and a placeholder viewer on a synthetic map. Next is milestone 1
+(map pipeline and viewer).
