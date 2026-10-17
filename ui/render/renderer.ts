@@ -13,6 +13,8 @@ export class Renderer {
   private style: HexStyle = { palette: Palette.Terrain, min: 0, max: 1, log: false };
   private showRivers = true;
   private pending = false;
+  /** Called after each draw, e.g. to reposition HTML labels. */
+  onDraw: (() => void) | null = null;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -79,5 +81,6 @@ export class Renderer {
     const gridAlpha = Math.min(1, Math.max(0, (this.camera.zoom - 14) / 16));
     this.hexes.draw(view, this.style, gridAlpha);
     if (this.showRivers) this.rivers.draw(view, this.camera.zoom);
+    this.onDraw?.();
   }
 }

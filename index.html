@@ -13,10 +13,14 @@
       <span id="year">Year 0</span>
       <label>Map mode <select id="overlay"></select></label>
       <label><input type="checkbox" id="rivers" checked /> Rivers</label>
+      <label><input type="checkbox" id="labels" checked /> Sites</label>
       <button id="fit">Fit</button>
     </header>
     <main>
-      <canvas id="map"></canvas>
+      <div id="mapwrap">
+        <canvas id="map"></canvas>
+        <div id="labels-layer"></div>
+      </div>
       <aside>
         <section>
           <h2>Legend</h2>

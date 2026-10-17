@@ -3,11 +3,31 @@
  * Symbols follow docs/core-rules.md. Values are placeholders until tuned.
  */
 export interface SimConfig {
+  // ---- Rule 1: production (see sim/rules/production.ts) ----
+  /** Food per km^2 per year from fully worked, well-watered flat land */
+  yieldPerKm2: number;
+  /** Rainfall (mm/yr) below which rain-fed farming yields nothing */
+  rainMin: number;
+  /** Rainfall (mm/yr) at which rain-fed farming reaches full yield */
+  rainFull: number;
+  /** Slope at which yield halves (rise over run) */
+  slopeScale: number;
+  /** River flow (m^3/s) that gives full irrigation access on its banks */
+  irrigationFlowRef: number;
+  /** Irrigation access multiplier per hex away from the river */
+  irrigationDecay: number;
+  /** How far irrigation spreads from a river across flat land, km */
+  irrigationReachKm: number;
+  /** Cells steeper than this don't receive spread irrigation */
+  irrigationMaxSlope: number;
+  /** L / Ymax: people needed to work the land per unit of potential food */
+  laborPerFood: number;
+
   /** r: population growth rate per year */
   growthRate: number;
   /** c: food needed per person per year */
   foodPerPerson: number;
-  /** beta: irrigation bonus for river access */
+  /** beta: irrigation bonus for river access (relative to ideal rain-fed yield) */
   irrigationBonus: number;
   /** m: migration rate */
   migrationRate: number;
@@ -36,9 +56,19 @@ export interface SimConfig {
 }
 
 export const defaultConfig: Readonly<SimConfig> = {
+  yieldPerKm2: 30,
+  rainMin: 200,
+  rainFull: 500,
+  slopeScale: 0.05,
+  irrigationFlowRef: 200,
+  irrigationDecay: 0.6,
+  irrigationReachKm: 30,
+  irrigationMaxSlope: 0.01,
+  laborPerFood: 0.5,
+
   growthRate: 0.02,
   foodPerPerson: 1,
-  irrigationBonus: 1,
+  irrigationBonus: 1.5,
   migrationRate: 0.05,
   foundingThreshold: 100,
   foundingProbability: 0.01,

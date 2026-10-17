@@ -1,4 +1,5 @@
 import type { WorldMap } from "../sim/map";
+import type { DerivedStatics } from "../sim/state";
 import { Palette, type HexStyle } from "./render/hexLayer";
 
 /**
@@ -11,7 +12,7 @@ export interface Overlay {
   label: string;
   /** Units shown in the legend. */
   unit: string;
-  values(map: WorldMap): Float32Array;
+  values(map: WorldMap, statics: DerivedStatics): Float32Array;
   style(values: Float32Array, map: WorldMap): HexStyle;
 }
 
@@ -57,5 +58,22 @@ export const overlays: Overlay[] = [
       const [lo, hi] = landRange(v, m);
       return { palette: Palette.Sequential, min: lo, max: hi, log: false };
     },
+  },
+  {
+    id: "ymax",
+    label: "Ymax (food potential)",
+    unit: "food/yr",
+    values: (_m, s) => s.Ymax,
+    style: (v, m) => {
+      const [, hi] = landRange(v, m);
+      return { palette: Palette.Sequential, min: 0, max: Math.max(hi, 1), log: false };
+    },
+  },
+  {
+    id: "riverAccess",
+    label: "River access",
+    unit: "",
+    values: (_m, s) => s.riverAccess,
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
 ];

@@ -22,6 +22,8 @@ export interface DerivedStatics {
   Ymax: Float32Array;
   /** Labor scale: people needed to work the land */
   L: Float32Array;
+  /** 0..1 irrigation access from nearby rivers */
+  riverAccess: Float32Array;
 }
 
 /** Dynamic state: everything a snapshot must capture. Struct of arrays. */

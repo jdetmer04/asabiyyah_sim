@@ -1,4 +1,4 @@
-import { cellCenter, createGrid } from "./grid";
+import { cellCenter, createGrid, vertexCount } from "./grid";
 import type { WorldMap } from "./map";
 import { Rng } from "./rng";
 
@@ -53,5 +53,10 @@ export function makeTestMap(width = 64, height = 48, seed = 1): WorldMap {
     }
   }
 
-  return { width, height, hexKm: 10, elevation, rainfall, slope, land, riverFlow };
+  // No vertex network on the test map yet.
+  const nv = vertexCount(width, height);
+  const vertexFlow = new Float32Array(nv);
+  const vertexDown = new Int32Array(nv).fill(-1);
+
+  return { width, height, hexKm: 10, elevation, rainfall, slope, land, riverFlow, vertexFlow, vertexDown };
 }

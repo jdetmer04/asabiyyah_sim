@@ -1,13 +1,20 @@
+import { defaultConfig } from "../sim/config";
 import { createGrid, cellAt } from "../sim/grid";
+import { computeStatics } from "../sim/rules/production";
+import type { WorldMap } from "../sim/map";
 import { makeTestMap } from "../sim/testMap";
+import { loadMap } from "./mapFile";
 import { overlays, type Overlay } from "./overlays";
 import type { FromWorker, ToWorker } from "./protocol";
 import { Palette, type HexStyle } from "./render/hexLayer";
 import { Renderer } from "./render/renderer";
 
-// Until the map pipeline exists, the viewer runs on the synthetic test map.
-const map = makeTestMap();
+// ?map=<name> loads public/maps/<name>.chmap; ?map=test uses the synthetic map.
+const mapName = new URLSearchParams(location.search).get("map") ?? "mesopotamia";
+const map: WorldMap = mapName === "test" ? makeTestMap() : await loadMap(`${import.meta.env.BASE_URL}maps/${mapName}.chmap`);
 const grid = createGrid(map.width, map.height);
+// Static Rule 1 fields for overlays (the worker computes the same from the same config).
+const statics = computeStatics(map, grid, defaultConfig);
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const canvas = $<HTMLCanvasElement>("#map");
@@ -17,8 +24,32 @@ const overlaySel = $<HTMLSelectElement>("#overlay");
 const riversBox = $<HTMLInputElement>("#rivers");
 const legendEl = $<HTMLDivElement>("#legend");
 const inspectEl = $<HTMLDListElement>("#inspect");
+const labelsBox = $<HTMLInputElement>("#labels");
+const labelsLayer = $<HTMLDivElement>("#labels-layer");
 
 const renderer = new Renderer(canvas, grid, map);
+
+// ---- Site labels (HTML over the canvas) ----
+
+const siteEls = (map.landmarks ?? []).map((lm) => {
+  const el = document.createElement("div");
+  el.className = "site";
+  el.textContent = lm.name;
+  labelsLayer.append(el);
+  return { lm, el };
+});
+renderer.onDraw = () => {
+  const cam = renderer.camera;
+  for (const { lm, el } of siteEls) {
+    const sx = (lm.x - cam.cx) * cam.zoom + cam.width / 2;
+    const sy = (lm.y - cam.cy) * cam.zoom + cam.height / 2;
+    el.style.left = `${sx}px`;
+    el.style.top = `${sy}px`;
+  }
+};
+labelsBox.onchange = () => {
+  labelsLayer.style.display = labelsBox.checked ? "" : "none";
+};
 
 // ---- Overlays and legend ----
 
@@ -31,7 +62,7 @@ const LEGEND_STOPS: Record<HexStyle["palette"], string> = {
 const fmt = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toPrecision(3));
 
 function showOverlay(o: Overlay): void {
-  const values = o.values(map);
+  const values = o.values(map, statics);
   const style = o.style(values, map);
   renderer.setOverlay(values, style);
   legendEl.innerHTML = `
@@ -101,11 +132,15 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     const row = Math.floor(c.cell / grid.width);
     const rows: [string, string][] = [
       ["cell", `${c.cell} (${c.cell - row * grid.width}, ${row})`],
+      ...(map.lat && map.lon
+        ? ([["lat, lon", `${map.lat[c.cell].toFixed(2)}, ${map.lon[c.cell].toFixed(2)}`]] as [string, string][])
+        : []),
       ["land", c.land ? "yes" : "sea"],
       ["elevation", `${c.elevation.toFixed(0)} m`],
       ["rainfall", `${c.rainfall.toFixed(0)} mm`],
       ["slope", c.slope.toFixed(4)],
       ["Ymax", fmt(c.Ymax)],
+      ["river access", c.riverAccess.toFixed(2)],
       ["L", fmt(c.L)],
       ["P", fmt(c.P)],
       ["S", fmt(c.S)],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellAt, cellCenter, cornerOffset, createGrid, edgeCorners, opposite } from "./grid";
+import { cellAt, cellCenter, cornerOffset, createGrid, edgeCorners, opposite, vertexId, vertexPosition } from "./grid";
 
 describe("hex grid", () => {
   const grid = createGrid(9, 7);
@@ -76,5 +76,28 @@ describe("hex geometry", () => {
         expect(my).toBeCloseTo(ny, 9);
       }
     }
+  });
+});
+
+describe("hex vertices", () => {
+  const grid = createGrid(9, 7);
+
+  it("places each corner's vertex at that corner", () => {
+    for (let i = 0; i < grid.cellCount; i++) {
+      const [x, y] = cellCenter(grid, i);
+      for (let k = 0; k < 6; k++) {
+        const [ox, oy] = cornerOffset(k);
+        const [vx, vy] = vertexPosition(grid, vertexId(grid, i, k));
+        expect(vx).toBeCloseTo(x + ox, 9);
+        expect(vy).toBeCloseTo(y + oy, 9);
+      }
+    }
+  });
+
+  it("matches tools/pipeline/grid.py ids", () => {
+    // Spot values computed with the Python vertex_id for a 9-wide grid.
+    expect(vertexId(grid, 0, 5)).toBe(((0 + 1) * 11 + 1) * 2 + 0);
+    expect(vertexId(grid, 0, 0)).toBe(((-1 + 1) * 11 + (0 + 1)) * 2 + 1);
+    expect(vertexId(grid, 10, 1)).toBe(((2 + 1) * 11 + (2 + 1)) * 2 + 0);
   });
 });

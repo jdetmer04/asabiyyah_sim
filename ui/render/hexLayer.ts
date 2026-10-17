@@ -92,7 +92,7 @@ void main() {
       // Hillshade, lit from the northwest.
       float dx = elevAt(v_cell + ivec2(1, 0)) - elevAt(v_cell - ivec2(1, 0));
       float dy = elevAt(v_cell + ivec2(0, 1)) - elevAt(v_cell - ivec2(0, 1));
-      float shade = clamp(1.0 - (dx + dy) * 0.0006, 0.65, 1.25);
+      float shade = clamp(1.0 - (dx + dy) * 0.00025, 0.8, 1.15);
       color *= shade;
     } else if (u_palette == 1) {
       color = viridis(t);

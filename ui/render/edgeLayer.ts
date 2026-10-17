@@ -121,7 +121,7 @@ export class EdgeLayer {
   }
 }
 
-/** River lines from per-edge flow, width growing with log flow. */
+/** River lines from per-edge flow (m^3/s): width grows with sqrt(flow), small streams fainter. */
 export function riverLines(grid: HexGrid, riverFlow: Float32Array): EdgeLine[] {
   const lines: EdgeLine[] = [];
   for (let e = 0; e < riverFlow.length; e++) {
@@ -130,8 +130,8 @@ export function riverLines(grid: HexGrid, riverFlow: Float32Array): EdgeLine[] {
     lines.push({
       cell: Math.floor(e / 3),
       dir: e % 3,
-      width: Math.min(0.3, 0.05 + 0.05 * Math.log1p(flow)),
-      color: [0.3, 0.62, 0.95, 1],
+      width: Math.min(0.45, 0.03 + 0.01 * Math.sqrt(flow)),
+      color: [0.3, 0.62, 0.95, Math.min(1, 0.45 + flow / 200)],
     });
   }
   return lines;

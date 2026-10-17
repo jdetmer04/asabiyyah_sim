@@ -3,6 +3,7 @@ import { EventLog, type SimEvent } from "./events";
 import { gridFor, validateMap, type WorldMap } from "./map";
 import { Rng } from "./rng";
 import { createDynamicState, type DynamicState, type Polity, type SimContext } from "./state";
+import { computeStatics } from "./rules/production";
 import { tick } from "./tick";
 
 export type { SimConfig } from "./config";
@@ -31,6 +32,7 @@ export interface CellInfo {
   land: boolean;
   Ymax: number;
   L: number;
+  riverAccess: number;
   P: number;
   S: number;
   A: number;
@@ -58,8 +60,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
   const ctx: SimContext = {
     map,
     grid,
-    // Filled from the map by Rule 1 in milestone 1/2.
-    statics: { Ymax: new Float32Array(grid.cellCount), L: new Float32Array(grid.cellCount) },
+    statics: computeStatics(map, grid, cfg),
     rng: new Rng(seed),
     state: createDynamicState(grid.cellCount),
   };
@@ -119,6 +120,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         land: map.land[cell] === 1,
         Ymax: ctx.statics.Ymax[cell],
         L: ctx.statics.L[cell],
+        riverAccess: ctx.statics.riverAccess[cell],
         P: s.P[cell],
         S: s.S[cell],
         A: s.A[cell],

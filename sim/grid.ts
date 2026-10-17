@@ -107,3 +107,41 @@ export function cellAt(grid: HexGrid, x: number, y: number): number {
   if (col < 0 || col >= grid.width || row < 0 || row >= grid.height) return -1;
   return (row * grid.width + col) | 0; // | 0 normalizes -0 from Math.round
 }
+
+// Vertices (hex corners): every corner is the top (type 0) or bottom (type 1)
+// corner of exactly one cell, possibly just off the map. Ids index a grid
+// padded by one cell on each side. Must match tools/pipeline/grid.py.
+//   vertex id = ((row + 1) * (width + 2) + (col + 1)) * 2 + type
+
+/** Corner k -> [direction of the owning cell, or -1 for this cell; vertex type]. */
+const CORNER_OWNER: ReadonlyArray<readonly [number, number]> = [
+  [1, 1], [5, 0], [-1, 1], [4, 0], [2, 1], [-1, 0],
+];
+
+export function vertexCount(width: number, height: number): number {
+  return (width + 2) * (height + 2) * 2;
+}
+
+/** Vertex id of corner k of a cell. */
+export function vertexId(grid: HexGrid, cell: number, k: number): number {
+  let row = Math.floor(cell / grid.width);
+  let col = cell - row * grid.width;
+  const [d, type] = CORNER_OWNER[k];
+  if (d >= 0) {
+    const [dc, dr] = (row & 1 ? ODD_ROW : EVEN_ROW)[d];
+    col += dc;
+    row += dr;
+  }
+  return ((row + 1) * (grid.width + 2) + (col + 1)) * 2 + type;
+}
+
+/** World position of a vertex. */
+export function vertexPosition(grid: HexGrid, vertex: number): [number, number] {
+  const type = vertex & 1;
+  const padded = vertex >> 1;
+  const row = Math.floor(padded / (grid.width + 2)) - 1;
+  const col = (padded % (grid.width + 2)) - 1;
+  const x = col + (row & 1 ? 0.5 : 0);
+  const y = row * (Math.sqrt(3) / 2) + (type ? HEX_RADIUS : -HEX_RADIUS);
+  return [x, y];
+}

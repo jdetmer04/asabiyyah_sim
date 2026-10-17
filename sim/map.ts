@@ -1,4 +1,4 @@
-import { createGrid, type HexGrid } from "./grid";
+import { createGrid, vertexCount, type HexGrid } from "./grid";
 
 /**
  * Static world data, as produced by the map pipeline (tools/pipeline).
@@ -18,10 +18,24 @@ export interface WorldMap {
   slope: Float32Array;
   /** 1 = land, 0 = sea */
   land: Uint8Array;
-  /** 0 = no river; larger = bigger river */
+  /** Per edge: river flow in m^3/s, 0 = no river */
   riverFlow: Float32Array;
-  // Still to come in milestone 1: the river vertex network with flow
-  // direction, marsh and cataract layers.
+  /** Per vertex (see grid.ts vertexId): flow leaving the vertex, m^3/s */
+  vertexFlow: Float32Array;
+  /** Per vertex: downstream vertex id, or -1 where water leaves the map or reaches the sea */
+  vertexDown: Int32Array;
+  /** Optional per-cell longitude and latitude of the center (real maps only). */
+  lon?: Float32Array;
+  lat?: Float32Array;
+  /** Optional named reference points, in hex-width world units. */
+  landmarks?: Landmark[];
+  // Still to come: marsh and cataract layers from the paint tool.
+}
+
+export interface Landmark {
+  name: string;
+  x: number;
+  y: number;
 }
 
 export function gridFor(map: WorldMap): HexGrid {
@@ -36,5 +50,9 @@ export function validateMap(map: WorldMap): void {
   }
   if (map.riverFlow.length !== n * 3) {
     throw new Error(`map.riverFlow has length ${map.riverFlow.length}, expected ${n * 3}`);
+  }
+  const nv = vertexCount(map.width, map.height);
+  for (const [name, arr] of Object.entries({ vertexFlow: map.vertexFlow, vertexDown: map.vertexDown })) {
+    if (arr.length !== nv) throw new Error(`map.${name} has length ${arr.length}, expected ${nv}`);
   }
 }

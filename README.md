@@ -27,7 +27,7 @@ Map pipeline setup: see [tools/README.md](tools/README.md).
 
 ## Status
 
-Milestone 1 in progress. Done: sim scaffold (grid, seeded PRNG, state layout,
-snapshot/restore, worker boundary) and the WebGL2 map viewer (overlays, rivers
-on edges, pan/zoom, cell inspect) on a synthetic test map. Next: the real map
-pipeline and the Ymax overlay.
+Milestone 1 in progress. Done: sim scaffold, WebGL2 map viewer, the map
+pipeline for the Mesopotamia box (real terrain, rainfall and routed rivers),
+and Rule 1's static Ymax with its overlay. Open: river courses on the flat
+southern alluvium need correcting. `?map=test` loads the synthetic test map.
