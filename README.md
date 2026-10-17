@@ -27,7 +27,8 @@ Map pipeline setup: see [tools/README.md](tools/README.md).
 
 ## Status
 
-Milestone 1 in progress. Done: sim scaffold, WebGL2 map viewer, the map
-pipeline for the Mesopotamia box (real terrain, rainfall and routed rivers),
-and Rule 1's static Ymax with its overlay. Open: river courses on the flat
-southern alluvium need correcting. `?map=test` loads the synthetic test map.
+Milestone 1 exit check met: the Mesopotamia map is built from real terrain
+and rainfall, rivers follow the Tigris and Euphrates (ancient courses in the
+south, via guide lines), and Rule 1's Ymax band hugs them. Not yet done from
+the spec's world section: the in-app paint tool and the ancient coastline.
+`?map=test` loads the synthetic test map.

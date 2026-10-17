@@ -1,0 +1,31 @@
+{
+  "description": "Approximate river courses c. 3000 BCE across the southern alluvium, burned into the routing elevation so routed rivers follow them. Waypoints are [lon, lat] at sites known to have stood on each river; between waypoints the course is a straight line, so expect +/- 1 hex. Upstream of the first waypoint, routing follows the terrain unaided.",
+  "guides": [
+    {
+      "name": "Euphrates",
+      "notes": "Main 3rd-millennium channel west of the modern river: past Sippar, Kish, Nippur, Shuruppak and Uruk to Ur, near the then head of the Gulf marshes.",
+      "points": [
+        [43.30, 33.42, "Ramadi (modern; course still shared)"],
+        [43.78, 33.35, "Fallujah (modern; course still shared)"],
+        [44.25, 33.06, "Sippar"],
+        [44.60, 32.54, "Kish"],
+        [45.23, 32.13, "Nippur"],
+        [45.51, 31.78, "Shuruppak"],
+        [45.64, 31.32, "Uruk"],
+        [46.10, 30.96, "Ur"]
+      ]
+    },
+    {
+      "name": "Tigris",
+      "notes": "Roughly the modern course to Kut, then south along the Shatt al-Gharraf (often identified as an old Tigris channel) past Girsu to Lagash.",
+      "points": [
+        [43.87, 34.20, "Samarra"],
+        [44.37, 33.31, "Baghdad"],
+        [45.82, 32.51, "Kut"],
+        [46.04, 32.17, "al-Hayy"],
+        [46.17, 31.55, "Girsu (Tello)"],
+        [46.40, 31.41, "Lagash (al-Hiba)"]
+      ]
+    }
+  ]
+}

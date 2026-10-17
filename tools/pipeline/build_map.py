@@ -3,7 +3,8 @@
   1. Lay a hex grid over the box in an equal-area projection (plus padding).
   2. Average elevation, rainfall and slope over each hex; land = where
      WorldClim has data.
-  3. Route runoff along hex vertices and threshold flow onto edges.
+  3. Burn guide lines (ancient river courses) into the routing elevation,
+     route runoff along hex vertices and threshold flow onto edges.
   4. Crop to the box, export one .chmap file, and check river placement
      against modern river towns.
 """
@@ -20,7 +21,8 @@ from .export import write_chmap
 from .fetch import RAW
 from .frame import Frame, make_frame
 from .grid import ROW_H, cell_centers, corner_offset, edge_corners, neighbor_table, vertex_count
-from .landmarks import RIVER_TOWNS, SITES
+from .guides import DEFAULT_GUIDES, burn, guide_cells, load_guides
+from .landmarks import RIVER_CHECKS, SITES
 from .rivers import RiverNetwork, route
 from .sample import annual_rainfall, hex_fraction, hex_mean, hex_percentile_low, make_fine_grid, slope_magnitude, warp
 
@@ -75,7 +77,7 @@ def crop_rivers(frame: Frame, net: RiverNetwork, min_flow: float):
 
 
 def check_rivers(frame: Frame, edge_flow: np.ndarray) -> list[str]:
-    """Distance from each modern river town to the nearest river edge."""
+    """Distance from each check point to the nearest big river edge."""
     w, h = frame.width, frame.height
     cx, cy = cell_centers(w, h)
     mids, flows = [], []
@@ -86,9 +88,9 @@ def check_rivers(frame: Frame, edge_flow: np.ndarray) -> list[str]:
         flows.append(edge_flow[e])
     mids_a = np.array(mids)
     flows_a = np.array(flows)
-    tx, ty = frame.lonlat_to_inner_hex([t[1] for t in RIVER_TOWNS], [t[2] for t in RIVER_TOWNS])
+    tx, ty = frame.lonlat_to_inner_hex([t[1] for t in RIVER_CHECKS], [t[2] for t in RIVER_CHECKS])
     lines = []
-    for (name, _, _, river), x, y in zip(RIVER_TOWNS, tx, ty):
+    for (name, _, _, river), x, y in zip(RIVER_CHECKS, tx, ty):
         if not (0 <= x < w and 0 <= y < h * ROW_H):
             continue
         # Consider only big rivers: nearest edge carrying >= 25% of the biggest flow within 3 hexes.
@@ -98,7 +100,7 @@ def check_rivers(frame: Frame, edge_flow: np.ndarray) -> list[str]:
         big = near & (flows_a >= 0.25 * best_flow)
         km = dist[big].min() * frame.box.hex_km if big.any() else math.inf
         status = "ok " if km <= 1.5 * frame.box.hex_km else "FAR"
-        lines.append(f"  {status} {name:<12} ({river:<13}) river {km:5.1f} km away, flow {best_flow:7.0f} m3/s")
+        lines.append(f"  {status} {name:<12} ({river:<9}) river {km:5.1f} km away, flow {best_flow:7.0f} m3/s")
     return lines
 
 
@@ -113,6 +115,9 @@ def main() -> None:
     parser.add_argument(
         "--route-percentile", type=float, default=0.0, help="per-hex elevation percentile used for routing (valley floors)"
     )
+    parser.add_argument("--guides", type=Path, default=DEFAULT_GUIDES, help="river guide lines JSON")
+    parser.add_argument("--no-guides", action="store_true", help="route on terrain alone")
+    parser.add_argument("--burn-depth", type=float, default=60.0, help="m to cut guide channels below terrain")
     parser.add_argument("--min-flow", type=float, default=15.0, help="m3/s for an edge to count as a river")
     args = parser.parse_args()
 
@@ -138,6 +143,11 @@ def main() -> None:
     cell_area = math.sqrt(3) / 2 * frame.hex_m**2
     # Route on low ground within each hex: rivers follow valley floors, which the hex mean blurs out.
     route_elev = np.nan_to_num(hex_percentile_low(fine, elev_f, n_full, args.route_percentile))
+    guides = [] if args.no_guides else load_guides(args.guides)
+    for g in guides:
+        cells = guide_cells(frame, g)
+        burn(route_elev, land, cells, args.burn_depth)
+        print(f"  burned guide {g.name}: {len(cells)} hexes")
     net = route(frame.full_width, frame.full_height, route_elev, land, runoff_m, cell_area)
     print(f"  routed rivers ({time.time() - t0:.1f}s)")
 
@@ -164,6 +174,8 @@ def main() -> None:
             "runoffCoef": args.runoff_coef,
             "minFlow": args.min_flow,
             "routePercentile": args.route_percentile,
+            "guides": None if args.no_guides else args.guides.name,
+            "burnDepth": args.burn_depth,
         },
         "landmarks": landmarks,
     }
@@ -183,7 +195,7 @@ def main() -> None:
     n_river = int((edge_flow > 0).sum())
     print(f"  wrote {out} ({out.stat().st_size / 1e3:.0f} KB): {int(arrays['land'].sum())} land cells, {n_river} river edges")
     print(f"  max edge flow {edge_flow.max():.0f} m3/s ({time.time() - t0:.1f}s)")
-    print("River check (modern towns; rivers have shifted since antiquity):")
+    print("River check (modern towns upstream, ancient sites in the south):")
     print("\n".join(check_rivers(frame, edge_flow)))
 
 

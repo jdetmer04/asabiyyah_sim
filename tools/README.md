@@ -27,7 +27,8 @@ python -m pipeline.fetch   # ~540 MB into data/raw/
 python -m pipeline.build_map --box mesopotamia   # writes public/maps/mesopotamia.chmap
 ```
 
-It prints a river check: the distance from modern river towns to the nearest
+It prints a river check: the distance from check points (modern towns
+upstream, ancient sites on the c. 3000 BCE courses in the south) to the nearest
 routed big river. Generated maps are committed so the app works without the
 pipeline.
 
@@ -45,7 +46,15 @@ pipeline.
 4. `export.py`: the `.chmap` file (JSON header + typed arrays); read by
    `ui/mapFile.ts`.
 
-Known limitation: on the flat southern alluvium, elevation-only routing merges
-the Euphrates into the Tigris near Baghdad. Corrections are still to come.
+## River guide lines
+
+On the flat southern alluvium the rivers ran on their own levees, so
+elevation-only routing merges the Euphrates into the Tigris near Baghdad.
+`pipeline/corrections/ancient_rivers.json` holds hand-specified [lon, lat]
+waypoints for the c. 3000 BCE courses (Euphrates past Sippar, Kish, Nippur,
+Shuruppak, Uruk, Ur; Tigris via Kut and the Shatt al-Gharraf to Girsu and
+Lagash). `guides.py` burns each into the routing elevation as a channel 60 m
+deep that falls strictly along the line. `--no-guides` routes on terrain alone;
+`--guides FILE` swaps in other courses (e.g. a different era).
 
 The grid geometry in `pipeline/grid.py` must stay identical to `sim/grid.ts`.
