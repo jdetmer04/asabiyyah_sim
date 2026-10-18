@@ -105,6 +105,7 @@ $<HTMLButtonElement>("#fit").onclick = () => renderer.fitMap();
 const plot = new TimePlot($("#pop-plot"), fmtBig);
 const polityPlot = new TimePlot($("#polity-plot"), (v) => v.toFixed(0));
 const largestPlot = new TimePlot($("#largest-plot"), (v) => `${(v * 100).toFixed(0)}%`);
+const asabiyyaPlot = new TimePlot($("#asabiyya-plot"), (v) => v.toFixed(2));
 
 buildParamPanel($("#params"), config, (changes) => {
   Object.assign(config, changes);
@@ -167,10 +168,11 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
   if (msg.type === "state") {
     const { stats } = msg;
     fields = msg.fields;
-    if (msg.reset) for (const p of [plot, polityPlot, largestPlot]) p.clear();
+    if (msg.reset) for (const p of [plot, polityPlot, largestPlot, asabiyyaPlot]) p.clear();
     plot.push(stats.year, stats.totalPopulation);
     polityPlot.push(stats.year, stats.polityCount);
     largestPlot.push(stats.year, stats.largestShare);
+    asabiyyaPlot.push(stats.year, stats.meanAsabiyya);
     renderer.setBorders(borderLines(grid, map.land, fields.owner));
     yearEl.textContent = `Year ${stats.year}`;
     statsEl.innerHTML = `
@@ -205,6 +207,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       rows.push(
         ["polity center", `${p.center}`],
         ["founded", `year ${p.birthYear}`],
+        ["split from", p.parentId ? `#${p.parentId}` : "—"],
         ["polity power", fmt(p.power)],
         ["polity cells", `${p.cells}`],
         ["polity people", fmtBig(p.population)],

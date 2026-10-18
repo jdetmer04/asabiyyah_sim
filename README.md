@@ -39,8 +39,14 @@ Map pipeline setup: see [tools/README.md](tools/README.md).
   polities are founded on land with ~7x the mean Ymax, borders between
   polities lie on big rivers ~2.5x and on ridges ~1.8x more often than chance,
   and no cell flickers; ~350 simulated years/s. Political and projection
-  overlays, borders on edges, polity plots and inspect. Without Rule 5 the map
-  freezes once polities meet; that's milestone 4.
+  overlays, borders on edges, polity plots and inspect. The check runs with
+  Rule 5 off (`rule5: false`) so it keeps testing milestone 3's rules.
+- **Milestone 4 (asabiyya and fission): exit check passes**
+  (`checks/milestone4.test.ts`): on every tested seed, polities reach 10-26%
+  of the population and then fragment into successors within 300 years.
+  Asabiyya overlay, mean-asabiyya plot, sliders for λ, r_A and δ.
+- Known artifact: territories expanding over flat land take hexagonal shapes
+  (distances measured on the hex grid); most visible on the asabiyya overlay.
 - Not yet done from the spec's world section: the in-app paint tool and a
   marsh layer.
 

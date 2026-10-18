@@ -50,6 +50,8 @@ export interface Scratch {
   /** Strongest adjacent challenger per cell and its projected power (Rule 4) */
   bestK: Int32Array;
   bestPi: Float32Array;
+  /** Owners when the fields were computed (proj refers to these) */
+  ownerAtField: Int32Array;
 }
 
 export function createScratch(cellCount: number, nodeCount: number): Scratch {
@@ -62,6 +64,7 @@ export function createScratch(cellCount: number, nodeCount: number): Scratch {
     heap: new MinHeap(4096),
     bestK: new Int32Array(cellCount),
     bestPi: new Float32Array(cellCount),
+    ownerAtField: new Int32Array(cellCount),
   };
 }
 

@@ -1,6 +1,8 @@
 /**
  * Milestone 3 exit check on the real Mesopotamia map: polities form in
  * high-surplus areas, borders snap to river and ridge edges, nothing flickers.
+ * Runs with milestone 3's rules (Rule 5 off), so it keeps checking them as
+ * later rules land.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -13,7 +15,8 @@ const map = parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byt
 const grid = createGrid(map.width, map.height);
 
 describe("milestone 3 on the Mesopotamia map", () => {
-  const sim = init(map, {}, 1);
+  const M3 = { rule5: false };
+  const sim = init(map, M3, 1);
   sim.step(600);
 
   // Owner changes per cell over the next 300 years, sampled every field pass.
@@ -102,7 +105,7 @@ describe("milestone 3 on the Mesopotamia map", () => {
   });
 
   it("runs at hundreds of simulated years per second", () => {
-    const s = init(map, {}, 2);
+    const s = init(map, {}, 2); // full rules
     const t0 = performance.now();
     s.step(300);
     const yps = 300 / ((performance.now() - t0) / 1000);

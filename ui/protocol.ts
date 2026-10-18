@@ -15,6 +15,8 @@ export interface Fields {
   owner: Int32Array;
   /** Owner's projected power per cell */
   proj: Float32Array;
+  /** Asabiyya per cell */
+  A: Float32Array;
 }
 
 export type FromWorker =

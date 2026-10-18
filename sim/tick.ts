@@ -1,6 +1,8 @@
 import type { SimConfig } from "./config";
 import type { EventLog } from "./events";
-import { allegiance } from "./rules/allegiance";
+import { allegiance, settlePolities } from "./rules/allegiance";
+import { asabiyya } from "./rules/asabiyya";
+import { fission } from "./rules/fission";
 import { growth, migration } from "./rules/population";
 import { computePower, founding, projectFields } from "./rules/power";
 import { production } from "./rules/production";
@@ -17,14 +19,15 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
   production(ctx, config); // 1. Production and surplus (Rule 1)
   growth(ctx, config); //     2. Population growth (Rule 2)
   migration(ctx, config); //  3. Migration via scratch buffer (Rule 2)
-  // 4. Asabiyya update (Rule 5)                     — milestone 4
+  if (config.rule5) asabiyya(ctx, config); // 4. Asabiyya update (Rule 5)
   ctx.state.year = year;
   if (year % config.fieldInterval === 0) {
     computePower(ctx, config); //  5. Power (Rule 3) ...
     projectFields(ctx, config); //    ... and cost-distance fields (Rule 3)
-    allegiance(ctx, config, log); // 6. Allegiance (Rule 4), then
-    //                                  fission (Rule 5)          — milestone 4
-    founding(ctx, config, log); //      polity formation (Rule 3)
+    const takenBy = allegiance(ctx, config); // 6. Allegiance (Rule 4),
+    if (config.rule5) fission(ctx, config, log); // fission (Rule 5),
+    settlePolities(ctx, config, log, takenBy); // deaths and center moves,
+    founding(ctx, config, log); //                polity formation (Rule 3)
   }
   // 7. Events are emitted by the rules above via `log`.
 }

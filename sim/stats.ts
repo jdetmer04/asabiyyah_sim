@@ -10,18 +10,27 @@ export interface SimStats {
   polityCount: number;
   /** Largest polity's share of total population */
   largestShare: number;
+  /** Population-weighted mean asabiyya over owned cells */
+  meanAsabiyya: number;
 }
 
 export function computeStats(ctx: SimContext): SimStats {
   const { P, owner, polities } = ctx.state;
   const { riverAccess } = ctx.statics;
+  const { A } = ctx.state;
   const polityPop = new Float64Array(polities.length + 1);
   let total = 0;
   let river = 0;
+  let ownedPop = 0;
+  let ownedA = 0;
   for (let i = 0; i < P.length; i++) {
     total += P[i];
     if (riverAccess[i] > 0) river += P[i];
     polityPop[owner[i]] += P[i];
+    if (owner[i]) {
+      ownedPop += P[i];
+      ownedA += P[i] * A[i];
+    }
   }
   let largest = 0;
   for (let k = 1; k < polityPop.length; k++) largest = Math.max(largest, polityPop[k]);
@@ -31,5 +40,6 @@ export function computeStats(ctx: SimContext): SimStats {
     riverShare: total > 0 ? river / total : 0,
     polityCount: polities.filter((p) => p.deathYear === null).length,
     largestShare: total > 0 ? largest / total : 0,
+    meanAsabiyya: ownedPop > 0 ? ownedA / ownedPop : 0,
   };
 }

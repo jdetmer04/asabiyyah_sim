@@ -118,6 +118,14 @@ export const overlays: Overlay[] = [
     },
   },
   {
+    id: "asabiyya",
+    label: "Asabiyya",
+    unit: "cohesion",
+    dynamic: true,
+    values: ({ map, fields }) => fields?.A ?? new Float32Array(map.land.length),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
+  },
+  {
     id: "density",
     label: "Population density",
     unit: "people/km²",

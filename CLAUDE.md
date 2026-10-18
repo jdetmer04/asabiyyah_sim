@@ -40,6 +40,9 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 - tau (extraction) = 1: power is the full cohesion-weighted surplus. With small tau a lone founder can never out-project its neighbors' resistance once population has settled.
 - Movement graph (sim/rules/movement.ts): boarding + leaving the river network costs at least a full river crossing, so the network is never a free way across a contested river. Holding both banks cuts the crossing cost to `ownedRiverFactor`.
 - Polity ids start at 1 and polity k is always `polities[k - 1]`.
+- Rule 5: asabiyya has a floor (`asabiyyaMin`) so logistic frontier growth can restart. The revolting group that contains its owner's center doesn't split off (otherwise a too-weak polity re-founds itself under a new id every pass). Losing the center costs `centerLossPenalty` of asabiyya on all the polity's cells.
+- `rule5: false` turns off asabiyya dynamics and fission, reproducing milestone 3's rules; checks/milestone3.test.ts uses it.
+- Tried and rejected: requiring conquerors to beat local resistance R_j to take an owned cell (more churn, not less).
 
 ## Milestone checks
 `checks/*.test.ts` run the sim on `public/maps/*.chmap` and assert each milestone's exit criteria; they run with `npm test`.

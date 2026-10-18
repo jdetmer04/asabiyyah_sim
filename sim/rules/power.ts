@@ -44,6 +44,7 @@ export function projectFields(ctx: SimContext, config: SimConfig): void {
   proj.fill(0);
   bestK.fill(0);
   bestPi.fill(0);
+  ctx.scratch.ownerAtField.set(owner);
 
   for (const p of polities) {
     if (p.deathYear !== null || p.power <= floor) continue;

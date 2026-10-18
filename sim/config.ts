@@ -83,6 +83,12 @@ export interface SimConfig {
   asabiyyaGrowth: number;
   /** delta: asabiyya decay rate in the interior */
   asabiyyaDecay: number;
+  /** Floor for asabiyya, so frontier growth can restart from it */
+  asabiyyaMin: number;
+  /** Share of asabiyya a polity loses on all its cells when its center falls */
+  centerLossPenalty: number;
+  /** Rule 5 on/off (asabiyya dynamics and fission); off reproduces milestone 3's rules */
+  rule5: boolean;
   /** N: years between power-field / allegiance passes */
   fieldInterval: number;
   /** Years between full-state snapshots for timeline scrubbing */
@@ -127,8 +133,11 @@ export const defaultConfig: Readonly<SimConfig> = {
   baseResistance: 50,
   resistancePerPerson: 0.1,
   hysteresis: 0.2,
-  asabiyyaGrowth: 0.05,
-  asabiyyaDecay: 0.02,
+  asabiyyaGrowth: 0.1,
+  asabiyyaDecay: 0.01,
+  asabiyyaMin: 0.05,
+  centerLossPenalty: 0.2,
+  rule5: true,
   fieldInterval: 5,
   snapshotInterval: 50,
 };

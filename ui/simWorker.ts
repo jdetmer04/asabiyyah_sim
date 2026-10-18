@@ -17,11 +17,13 @@ function postState(reset: boolean): void {
   const S = sim.state.S.slice();
   const owner = sim.state.owner.slice();
   const proj = sim.state.proj.slice();
-  ctx.postMessage({ type: "state", stats: sim.stats(), fields: { P, S, owner, proj }, reset }, [
+  const A = sim.state.A.slice();
+  ctx.postMessage({ type: "state", stats: sim.stats(), fields: { P, S, owner, proj, A }, reset }, [
     P.buffer,
     S.buffer,
     owner.buffer,
     proj.buffer,
+    A.buffer,
   ]);
 }
 

@@ -13,6 +13,9 @@ export const PARAMS: ParamSpec[] = [
   { key: "irrigationBonus", label: "β irrigation bonus", min: 0, max: 5, step: 0.1 },
   { key: "growthRate", label: "r growth rate", min: 0, max: 0.05, step: 0.001 },
   { key: "migrationRate", label: "m migration rate", min: 0, max: 0.5, step: 0.01 },
+  { key: "adminReach", label: "λ administrative reach", min: 1, max: 8, step: 0.1 },
+  { key: "asabiyyaGrowth", label: "r_A asabiyya growth", min: 0, max: 0.3, step: 0.005 },
+  { key: "asabiyyaDecay", label: "δ asabiyya decay", min: 0, max: 0.05, step: 0.001 },
 ];
 
 export function buildParamPanel(
