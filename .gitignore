@@ -11,3 +11,6 @@ __pycache__/
 
 # Map pipeline: raw rasters are large and re-downloadable
 tools/data/raw/
+
+# Batch validation reports (regenerate with npm run batch)
+reports/

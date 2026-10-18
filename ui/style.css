@@ -255,3 +255,30 @@ aside {
   margin: 0 3px 0 1px;
   vertical-align: middle;
 }
+
+/* ---- Parameter groups ---- */
+#params details {
+  margin-bottom: 0.4rem;
+}
+#params summary {
+  cursor: pointer;
+  color: #ccc;
+  margin-bottom: 0.3rem;
+}
+.param.changed span {
+  color: #ffd27a;
+}
+.param.toggle {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.param-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+.small {
+  font-size: 12px;
+  margin: 0 0 0.4rem;
+}

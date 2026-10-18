@@ -114,12 +114,30 @@ const polityPlot = new TimePlot($("#polity-plot"), (v) => v.toFixed(0));
 const largestPlot = new TimePlot($("#largest-plot"), (v) => `${(v * 100).toFixed(0)}%`);
 const asabiyyaPlot = new TimePlot($("#asabiyya-plot"), (v) => v.toFixed(2));
 
-buildParamPanel($("#params"), config, (changes) => {
+function applyConfig(changes: Partial<SimConfig>): void {
   Object.assign(config, changes);
   statics = computeStatics(map, grid, config);
   send({ type: "setConfig", changes });
   showOverlay();
-});
+}
+const setParamControls = buildParamPanel($("#params"), config, applyConfig);
+$<HTMLButtonElement>("#params-defaults").onclick = () => {
+  applyConfig({ ...defaultConfig });
+  setParamControls(config);
+};
+$<HTMLButtonElement>("#params-copy").onclick = async () => {
+  // Only the values that differ from the defaults, for pasting into a batch run.
+  const diff: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(config)) if (v !== (defaultConfig as Record<string, unknown>)[k]) diff[k] = v;
+  const text = JSON.stringify(diff);
+  try {
+    await navigator.clipboard.writeText(text);
+    $<HTMLButtonElement>("#params-copy").textContent = "Copied";
+  } catch {
+    prompt("Config (differences from defaults):", text);
+  }
+  setTimeout(() => ($<HTMLButtonElement>("#params-copy").textContent = "Copy JSON"), 1500);
+};
 
 // ---- Pan, zoom, click to inspect ----
 

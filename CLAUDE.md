@@ -52,3 +52,6 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 
 ## Timeline
 `sim/timeline.ts` wraps a Sim: snapshots every `snapshotInterval` years, stats every 5, and the authoritative event history (the sim's own EventLog loses events when a later snapshot is restored directly). Seeking restores the nearest earlier snapshot and replays. Config changes discard everything after the current year. Anything new in the dynamic state must go into `Snapshot` or replays will diverge; checks/milestone5.test.ts catches that.
+
+## Validation
+`sim/validation.ts` scores a run against the spec's targets (regions: alluvium = < 60 m, < 34°N, > 43.5°E; highlands = farmed land > 700 m). `npm run batch` runs seeds in parallel child processes and writes reports/. When tuning, check held-out seeds too (the spec warns against single-seed overfitting). `asabiyyaMin` (floor) and `asabiyyaDecay` are the main levers for rise-and-fall; bigger `adminReach` makes empires that never break and weakens river frontiers.
