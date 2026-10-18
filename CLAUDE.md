@@ -1,6 +1,6 @@
 # Chronicle v2: working notes
 
-Design spec: `docs/core-rules.md`. Read it before changing sim behavior.
+Design spec: `docs/core-rules.md`. Read it before changing sim behavior. Current state, known issues and to-dos: `docs/STATUS.md` (keep it updated at the end of a session).
 
 ## Hard rules
 - `sim/` is pure TypeScript with no DOM. `tsconfig.sim.json` has no DOM lib, so `npm run typecheck` enforces it.

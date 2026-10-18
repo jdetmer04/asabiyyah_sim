@@ -2,7 +2,7 @@
 
 A zero-player history sim: states, borders and collapses emerge from a few local
 rules on a hex map built from real terrain. First target: a watchable Bronze Age
-Mesopotamia. Full design: [docs/core-rules.md](docs/core-rules.md).
+Mesopotamia. Full design: [docs/core-rules.md](docs/core-rules.md). Current state, known issues and to-dos: [docs/STATUS.md](docs/STATUS.md).
 
 ## Layout
 
