@@ -18,6 +18,8 @@ export class Renderer {
   private showRivers = true;
   private showBorders = true;
   private pending = false;
+  /** False until the view has been fitted to a canvas with a real size (a hidden tab starts at 0 x 0). */
+  private fitted = false;
   /** Called after each draw, e.g. to reposition HTML labels. */
   onDraw: (() => void) | null = null;
 
@@ -41,6 +43,7 @@ export class Renderer {
   }
 
   fitMap(): void {
+    this.fitted = this.canvas.clientWidth > 1 && this.canvas.clientHeight > 1;
     const [x1, y1] = cellCenter(this.grid, this.grid.cellCount - 1);
     this.camera.fit(-0.5, -HEX_RADIUS, x1 + 1, y1 + HEX_RADIUS);
     this.requestDraw();
@@ -120,6 +123,7 @@ export class Renderer {
     this.canvas.height = Math.max(1, Math.round(h * dpr));
     this.camera.width = Math.max(1, w);
     this.camera.height = Math.max(1, h);
+    if (!this.fitted) this.fitMap();
     this.requestDraw();
   }
 

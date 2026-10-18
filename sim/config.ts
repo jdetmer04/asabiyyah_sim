@@ -24,6 +24,8 @@ export interface SimConfig {
   irrigationSlopeScale: number;
   /** L / Ymax: people needed to work the land per unit of potential food */
   laborPerFood: number;
+  /** Food potential of full marsh (fish, buffalo, rice), relative to ideal rain-fed farmland; needs no rain or river */
+  marshYield: number;
 
   // ---- Movement (see sim/rules/movement.ts) ----
   /** Extra crossing cost per unit of slope */
@@ -108,11 +110,12 @@ export const defaultConfig: Readonly<SimConfig> = {
   irrigationMaxSlope: 0.003,
   irrigationSlopeScale: 0.003,
   laborPerFood: 0.5,
+  marshYield: 0.7,
 
   crossSlopeCost: 20,
   riverCrossCost: 20,
   riverCrossFlowRef: 500,
-  marshCrossCost: 1.5,
+  marshCrossCost: 4,
   ownedRiverFactor: 0.1,
   riverNavMinFlow: 100,
   riverNavFlowRef: 500,

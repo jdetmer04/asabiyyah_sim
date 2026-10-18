@@ -39,6 +39,7 @@ export const GROUPS: Group[] = [
       { key: "irrigationMaxSlope", label: "max slope for canals", min: 0.0005, max: 0.05, step: 0.0005 },
       { key: "irrigationSlopeScale", label: "slope halving irrigation", min: 0.0005, max: 0.05, step: 0.0005 },
       { key: "laborPerFood", label: "labor per food (L / Ymax)", min: 0.1, max: 0.9, step: 0.05 },
+      { key: "marshYield", label: "full-marsh food (× ideal rain-fed)", min: 0, max: 3, step: 0.05 },
     ],
   },
   {
@@ -59,7 +60,7 @@ export const GROUPS: Group[] = [
       { key: "crossSlopeCost", label: "cost per unit slope", min: 0, max: 100, step: 1 },
       { key: "riverCrossCost", label: "river crossing cost", min: 0, max: 40, step: 0.5 },
       { key: "riverCrossFlowRef", label: "flow for full crossing cost", min: 10, max: 2000, step: 10 },
-      { key: "marshCrossCost", label: "marsh crossing cost", min: 0, max: 20, step: 0.5 },
+      { key: "marshCrossCost", label: "marsh crossing cost", min: 0, max: 12, step: 0.5 },
       { key: "ownedRiverFactor", label: "crossing factor, both banks held", min: 0, max: 1, step: 0.05 },
       { key: "riverNavMinFlow", label: "min navigable flow (m³/s)", min: 0, max: 1000, step: 10 },
       { key: "riverNavFlowRef", label: "flow for full navigability", min: 10, max: 2000, step: 10 },

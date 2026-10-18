@@ -102,6 +102,14 @@ riverAccess is 0–1: cells on a river bank get access that grows with the river
 
 > **Revised.** Originally riverAccess was unspecified beyond "river access". Without the flatness scaling, rain-fed northern river valleys always out-produced the southern alluvium, because there the irrigation bonus stacks on rain-fed yield; no value of β fixed it. Canals need very flat land, so access is wide on the alluvium and thin where rivers run in incised valleys. That puts peak density in Sumer, as the validation target expects.
 
+A cell's marsh fraction m (see State variables) feeds people differently: by fishing, water buffalo and rice, at a fixed potential that needs no rain or river.
+
+```latex
+Y_{max,i} = (1 - m_i)\left[f(\text{rain}_i)\, g(\text{slope}_i) + \beta \cdot \text{riverAccess}_i\right] + m_i \cdot Y_{marsh}
+```
+
+> **Revised (Oct 18, 2026, Jack: "err on the side of historicity").** Originally marsh had no effect on food. Marsh cells beside the rivers were then as rich as the best irrigated land, while marsh far from the rivers (much of the Hawizeh) produced nothing and couldn't even be claimed. The Ma'dan of the 1950s numbered about half a million on 15,000–20,000 km² of marsh, roughly 25–33 people per km². In the 1957 census, irrigated Hilla province had about 70 per km² and marsh-dominated Amara about 20. So marsh fed people at roughly 40% of irrigated farmland's density. Y\_marsh (`marshYield`) = 0.7, in units of ideal rain-fed farmland, is about 40% of the median farmed alluvium cell (1.73).
+
 ```latex
 Y_i = Y_{max,i}\left(1 - e^{-P_i / L_i}\right) \qquad S_i = Y_i - c\,P_i
 ```
@@ -150,17 +158,24 @@ The cost-distance graph treats a major river two ways: an obstacle to cross and 
 \text{crossCost}_{ij} = 1 + c_{slope}\,\frac{s_i + s_j}{2} + c_{marsh}\,\frac{m_i + m_j}{2} + \text{river}_{ij}
 ```
 
-Here s is slope, m is marsh fraction and c\_marsh is `marshCrossCost` (default 1.5), so a step between two full-marsh cells costs 2.5 times a dry one. Ownership never waives the marsh term. It also slows migration, which uses the same cost.
+Here s is slope, m is marsh fraction and c\_marsh is `marshCrossCost` (default 4), so a step between two full-marsh cells costs 5 times a dry one. Ownership never waives the marsh term. It also slows migration, which uses the same cost.
 
-> **Marsh built (Oct 18, 2026).** The spec listed marsh as a term of crossCost without a form. It is linear in the mean marsh fraction, like slope. The lower-alluvium marshes c. 3000 BCE are seeded from `tools/pipeline/corrections/ancient_marsh.json`: the Ur–Eridu–Lagash fringe, the central marshes up to Amarah, and the Hawizeh. That is 125 hexes, 10% of the alluvium's cells. They become a refuge: the alluvium is harder to unify, and borders sit on marsh edges as well as rivers. At a cost of 3 this was too strong: consolidation then fragmentation fell to 6/12 on held-out seeds 13–24, against 10/12 without marsh. At 1.5, on seeds 13–36:
-
-| Target | Without marsh | Marsh cost 1.5 |
-| --- | --- | --- |
-| Consolidation then fragmentation | 18/24 | 19/24 |
-| Rivers as frontiers | 24/24 | 21/24 |
-| Polity births per century | 46.6 | 49.8 |
-
-Marsh doesn't change production yet (open question below).
+> **Marsh built (Oct 18, 2026).** The spec listed marsh as a term of crossCost without a form. It is linear in the mean marsh fraction, like slope. The lower-alluvium marshes c. 3000 BCE are seeded from `tools/pipeline/corrections/ancient_marsh.json`: the Ur–Eridu–Lagash fringe, the central marshes up to Amarah, and the Hawizeh. That is 125 hexes, 10% of the alluvium's cells.
+>
+> The cost is set for history, per Jack: a strong refuge, not an impenetrable one. The Sealand dynasty held the marshes against Babylon for two to three centuries. Assyrian sources call them the "unconquerable country", and Sennacherib's troops searched them for five days without finding Merodach-baladan. But Akkad and Ur III ruled Ur and Lagash, Sennacherib came back with a fleet, and the Kassites took the Sealand.
+>
+> Measured on seeds 1–12, with marsh food potential as in Rule 1. Ruler changes per marsh cell per century were 0.77 at a cost of 1.5, 0.66 at 3, 0.59 at 4 and 0.48 at 6, against about 0.55 on dry alluvium. So below about 4, marsh polities churn more than dry-land ones, which is no refuge. At 6 the alluvium almost never unifies. Whenever one polity holds more than half the alluvium, 74–88% of marsh people stay outside it (dry land: 43%) at every cost: that comes mostly from the marsh's position at the southern edge.
+>
+> The default is 4, so a step between two full-marsh cells costs 5 times a dry one. On held-out seeds 13–36:
+>
+> | Target | No marsh | First version (cost 1.5, no food term) | Now (cost 4, marsh food) |
+> | --- | --- | --- | --- |
+> | City-states first | 24/24 | 24/24 | 22/24 |
+> | Consolidation then fragmentation | 18/24 | 19/24 | 19/24 |
+> | Rivers as frontiers | 24/24 | 21/24 | 21/24 |
+> | Polity births per century | 46.6 | 49.8 | 52.0 |
+>
+> The two city-states misses unify the alluvium at year 275, just under the 300-year threshold.
 
 **Ownership-dependent crossing.** Each polity runs its own Dijkstra, so edge costs can depend on who is searching.
 
@@ -212,7 +227,7 @@ Fission: an owned cell revolts when its owner can no longer overawe it, that is 
 
 A successful polity turns frontier into interior, so its cohesion decays and its power falls. Peripheral cells far from the center, behind rivers or in highlands, then revolt first, and new polities with fresh frontier cohesion form in the gaps.
 
-Observed (Mesopotamia, held-out seeds): one polity holds more than half the alluvium and then breaks up in about 75–80% of 3,000-year runs. The cost is churn, about 50 polity births per century (47 before the marsh layer), many of them small breakaways. There are no persistent entities such as cities that outlast the polities ruling them; urban centers, diplomacy, tech and culture are expected to reduce churn later.
+Observed (Mesopotamia, held-out seeds): one polity holds more than half the alluvium and then breaks up in about 75–80% of 3,000-year runs. The cost is churn, about 52 polity births per century (47 before the marsh layer), many of them small breakaways. There are no persistent entities such as cities that outlast the polities ruling them; urban centers, diplomacy, tech and culture are expected to reduce churn later.
 
 ### Parameters
 
@@ -319,7 +334,7 @@ The sim is validated qualitatively against well-known patterns, across many seed
 
 The Egypt-versus-Mesopotamia contrast is the strongest single test, because it should come from geography alone.
 
-Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each, with the marsh layer): alluvial concentration, city-states first and highland resistance pass 24/24; rivers as frontiers 21/24; consolidation then fragmentation 19/24; Egypt not run yet (needs the Near East map). Before the marsh layer, rivers as frontiers passed 24/24 and consolidation 18/24. "Rivers as frontiers" is measured on borders that last 200+ years.
+Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each, with the marsh layer): alluvial concentration and highland resistance pass 24/24; city-states first 22/24; rivers as frontiers 21/24; consolidation then fragmentation 19/24; Egypt not run yet (needs the Near East map). Before the marsh layer, city-states first and rivers as frontiers passed 24/24 and consolidation 18/24. "Rivers as frontiers" is measured on borders that last 200+ years.
 
 ## Backlog and open questions
 
@@ -341,7 +356,7 @@ Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each, with
 ### Open questions
 
 - **River tuning:** how cheap should along-river travel be relative to land, and how big the boarding cost? Too cheap and every river valley unifies instantly; too expensive and the Egypt test fails. Also: a wind flag per river, or a general rule? *Still open; the Egypt test will decide it.*
-- Should marsh lower food potential (Ymax)? Reed marsh fed fishers and herders more than grain farmers, so marsh cells now likely hold too many people, which also makes them strong. Marsh affects only movement for now. *Open; for Jack.*
+- Should marsh lower food potential (Ymax)? *Decided Oct 18 (Jack: follow the history): yes, marsh feeds at about 40% of irrigated farmland; see Rule 1.*
 - Should extraction (τ) reduce the population's own surplus? It adds a real feedback (heavy states starve their peasants) but also a new failure mode. Leaving it out of v0. *Still out; the set-aside share σ in Rule 2 plays a related role.*
 - Does a polity's capital stay put, or drift toward its surplus center over time? *v0: it stays put and moves only when captured or lost.*
 - Start date and starting condition for v0. *Decided: farming already everywhere suitable, on a map corrected to c. 3000 BCE (rivers and Gulf coast). An earlier start is backlog item 12.*

@@ -27,6 +27,21 @@ describe("Rule 1 statics", () => {
     expect(riverAccess[far]).toBe(0);
   });
 
+  it("marsh replaces farming with marshYield, whatever the rain or rivers", () => {
+    const wet = makeTestMap(32, 24);
+    const dry = computeStatics(wet, grid, defaultConfig).Ymax;
+    wet.marsh = new Float32Array(grid.cellCount);
+    const rich = dry.indexOf(Math.max(...dry));
+    const barren = wet.land.findIndex((l, i) => l === 1 && dry[i] === 0);
+    wet.marsh[rich] = 1;
+    wet.marsh[barren] = 0.5;
+    const cfg = { ...defaultConfig, marshYield: 0.7 };
+    const { Ymax } = computeStatics(wet, grid, cfg);
+    const full = cfg.yieldPerKm2 * (Math.sqrt(3) / 2) * wet.hexKm ** 2 * cfg.marshYield;
+    expect(Ymax[rich]).toBeCloseTo(full, 3);
+    expect(Ymax[barren]).toBeCloseTo(full / 2, 3);
+  });
+
   it("raises Ymax when the irrigation bonus rises", () => {
     const lo = computeStatics(map, grid, { ...defaultConfig, irrigationBonus: 0.5 }).Ymax;
     const hi = computeStatics(map, grid, { ...defaultConfig, irrigationBonus: 2 }).Ymax;

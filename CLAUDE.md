@@ -60,10 +60,11 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 - Rule 5: asabiyya has a floor (`asabiyyaMin`) so logistic frontier growth can restart. The revolting group that contains its owner's center doesn't split off (otherwise a too-weak polity re-founds itself under a new id every pass). Losing the center costs `centerLossPenalty` of asabiyya on all the polity's cells.
 - `rule5: false` turns off asabiyya dynamics and fission, reproducing milestone 3's rules; checks/milestone3.test.ts uses it.
 - Tried and rejected: requiring conquerors to beat local resistance R_j to take an owned cell (more churn, not less).
-- Marsh: crossCost gains `marshCrossCost` x mean marsh fraction of the two cells (terrain part, so ownership never waives it).
-  - Default 1.5. At 3 the marsh fringe became a strong refuge (consolidation 6/12 on seeds 13-24 vs 10/12 without).
-  - At 1.5 on seeds 13-36: consolidation 19/24 (18 without), rivers as frontiers 21/24 (24 without), since some long-lived borders move onto marsh edges.
-  - Marsh does not touch production yet (open question for Jack).
+- Marsh, tuned for history (Jack: "err on the side of historicity"; sources in core-rules.md):
+  - Rule 1: Ymax = (1 - m) x farm + m x `marshYield` (0.7, ~40% of a median irrigated alluvium cell; 1950s Ma'dan vs irrigated-farmer densities). It needs no rain or river, so the Hawizeh is inhabited.
+  - Movement: crossCost gains `marshCrossCost` x mean marsh fraction of the two cells (terrain part, so ownership never waives it). Default 4: "a strong refuge, not an impenetrable one" (the Sealand).
+  - Below ~4, marsh cells changed rulers more often than dry land (no refuge); at 6 the alluvium almost never unified.
+  - Seeds 13-36 at 4: consolidation 19/24, rivers as frontiers 21/24, city-states first 22/24 (misses unify at year 275, threshold 300).
 - Cataracts: a marked vertex gets no downstream link in the move graph.
 
 ## Milestone checks

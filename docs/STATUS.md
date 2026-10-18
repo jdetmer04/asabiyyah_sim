@@ -22,16 +22,19 @@ Validation on held-out seeds 13–36 (3,000 years each), with the marsh layer:
 | Target | Result | Before the marsh layer |
 | --- | --- | --- |
 | Alluvial concentration | 24/24 | 24/24 |
-| City-states first | 24/24 | 24/24 |
+| City-states first | 22/24 (two runs unify at year 275, threshold 300) | 24/24 |
 | Highland resistance | 24/24 | 24/24 |
 | Rivers as frontiers | 21/24 | 24/24 |
 | Consolidation then fragmentation | 19/24 | 18/24 |
 | Egypt unifies easily | not run (needs the Near East box) | not run |
 
-On seeds 13–24 alone, consolidation is 9/12, against 10/12 before.
+Births per century: 52.0 (46.6 before). Tuning seeds 1–12: consolidation 8/12.
 
 **Marsh layer and paint tool (to-do 1, done):**
-- **Marsh layer:** per-cell marsh fraction from `tools/pipeline/corrections/ancient_marsh.json`: the Ur–Eridu–Lagash fringe, the central marshes up to Amarah, and the Hawizeh. That is 125 hexes, 10% of the alluvium. It has a Marsh overlay and adds `marshCrossCost` (1.5) x mean marsh to crossCost.
+- **Marsh layer:** per-cell marsh fraction from `tools/pipeline/corrections/ancient_marsh.json`: the Ur–Eridu–Lagash fringe, the central marshes up to Amarah, and the Hawizeh. That is 125 hexes, 10% of the alluvium. It has a Marsh overlay. Tuned for history at Jack's direction:
+  - Marsh feeds people at `marshYield` (0.7, about 40% of irrigated farmland), with no rain or river needed.
+  - It adds `marshCrossCost` (4) x mean marsh to crossCost: a strong refuge, not an impenetrable one.
+  - Evidence and the sweep are in core-rules.md (Rule 1 and Movement costs).
 - **Cataract layer:** per vertex, cutting river travel. Only Aswan is listed, and it is off this map.
 - **Paint tool:** the `Paint` button paints land/sea, marsh, river edges, cataracts and rainfall live. It can apply the edits to the run, and it exports `paint.json`, which `build_map` applies (docs/worldgen.md, section 7a). The export → rebuild round trip was checked on all five layers: every edit landed on the same hex, edge or vertex.
 
@@ -42,13 +45,14 @@ Performance: ~260–300 simulated years/s in Node and the browser worker.
 Recorded in place in [core-rules.md](core-rules.md) as "Revised" notes, each
 with the original rule and why it was replaced (σ in Rule 2, flatness-scaled
 irrigation, 12-neighbour projection, τ = 1, R0 and farmed-land claims, the
-asabiyya floor, capital-group exemption and no desert frontier). The marsh term of
-crossCost was already in the spec; its form and effect are recorded there too. Tuned values
+asabiyya floor, capital-group exemption and no desert frontier, and marsh food in
+Rule 1). The marsh term of crossCost was already in the spec; its form, tuning and
+effect are recorded there too. Tuned values
 and their reasoning are in CLAUDE.md.
 
 ## Known issues
 
-- **Churn and no persistent entities:** ~50 polity births per century (47 before the marsh layer), many of
+- **Churn and no persistent entities:** ~52 polity births per century (47 before the marsh layer), many of
   them small breakaways of a few cells. The current tuning trades this for
   rise-and-fall cycles. Jack's view: fine for this stage; the real gap is the
   lack of persistent entities (e.g. a city-state that survives for centuries by
@@ -66,12 +70,9 @@ and their reasoning are in CLAUDE.md.
 - Asabiyya mostly matters through power; its effect on resistance (ρPA) is real
   now, but the frontier still means "any different owner", not a different people.
 - Owned cells that become unfarmed after a config change (e.g. β → 0) stay owned.
-- **Marsh is a refuge, not a constraint on farming:** it only adds crossing cost.
-  Marsh cells keep full irrigated Ymax, so they are dense and strong. Some long-lived
-  borders moved from rivers onto marsh edges (rivers as frontiers 24/24 → 21/24).
-  At `marshCrossCost` 3 consolidation fell to 6/12 on seeds 13–24.
+- **Marsh sits mostly outside unified states:** whenever one polity holds more than half the alluvium, 84% of marsh people stay outside it (dry land: 43%). That comes mostly from geography (the marsh is at the southern edge) and is likely higher than history, where Akkad, Ur III and Babylon held the south. Some long-lived borders moved from rivers onto marsh edges (rivers as frontiers 24/24 → 21/24).
 - **The milestone 6 check is fragile under parameter changes:** it runs only 4 seeds
-  and needs 3/4 per target. Marsh costs 1.5 and 2.5 pass it; 1, 2 and 3 fail one target.
+  and needs 3/4 per target. In the first marsh version, costs 1.5 and 2.5 passed it and 1, 2 and 3 failed one target; the current setting (4 with marsh food) passes.
   Judge changes on the batch (`npm run batch -- --seeds 13-36`), not on that check.
 - **Paint tool limits:**
   - The live preview doesn't reroute rivers: a painted-on river edge isn't navigable, and navigable courses still change through guide lines.
@@ -106,10 +107,7 @@ Decided 2026-10-18: **deepen Mesopotamia first**; the Near East box comes after
 and is documented in [worldgen.md](worldgen.md) so it can be handed to another
 session. Keep the c. 3000 BCE start ("keep it simple") for now.
 
-1. ~~Paint tool and marsh layer~~ (done, see above). Open follow-ups:
-   - Should marsh cut Ymax (open question 5 below)?
-   - Revisit `marshCrossCost` together with that.
-   - Optionally, add a "guide" brush that draws navigable river courses into `ancient_rivers.json`.
+1. ~~Paint tool and marsh layer~~ (done, see above; marsh food and cost tuned for history). Possible follow-ups: a "guide" brush for navigable river courses; a marsh-refuge metric in `sim/validation.ts` (ruler turnover in marsh vs dry alluvium).
 2. **Readability:** polity names (generated), a per-polity chronicle view
    (lineage via parentId), capital markers.
 3. **Toward persistent entities:** cities as a first-class layer (a capital's
@@ -136,11 +134,5 @@ session. Keep the c. 3000 BCE start ("keep it simple") for now.
    it was replaced (done).
 4. Start: keep c. 3000 BCE; a 5000 BCE start with diffusing settlement techs is a
    later idea.
-
-## Open questions (for Jack)
-
-5. **Marsh and food.** Reed marsh fed fishers and herders rather than grain farmers.
-   Should marsh lower Ymax (e.g. Ymax × (1 − k·marsh))? That changes Rule 1. It would
-   thin out the marsh fringe and probably restore some river-frontier borders.
-6. **Marsh cost.** 1.5 is a compromise. The Sealand-style refuge is real history,
-   but at 3 the alluvium rarely unifies. Which way to lean?
+5. Marsh food and refuge strength: follow the history. Marsh feeds at about 40% of
+   irrigated farmland; it is a strong refuge but not an impenetrable one (cost 4).

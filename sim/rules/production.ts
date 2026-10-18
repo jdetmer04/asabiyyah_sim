@@ -6,7 +6,8 @@ import type { SimContext } from "../state";
 /**
  * Rule 1, static part: each cell's maximum food output.
  *
- *   Ymax = yieldPerKm2 * area * ( f(rain) * g(slope) + beta * riverAccess )
+ *   Ymax = yieldPerKm2 * area * ( (1 - marsh) * farm + marsh * marshYield )
+ *   farm = f(rain) * g(slope) + beta * riverAccess
  *
  * f ramps from 0 at rainMin to 1 at rainFull (rain-fed farming).
  * g falls off with slope: 1 / (1 + (slope / slopeScale)^2).
@@ -16,6 +17,9 @@ import type { SimContext } from "../state";
  * need very flat ground, so access is finally scaled by flatness,
  * 1 / (1 + (slope / irrigationSlopeScale)^2): wide on the alluvium, thin
  * where rivers run in incised valleys.
+ * The marsh share of a cell feeds people by fishing, buffalo and rice
+ * instead, at marshYield whatever the rain or rivers: about 40% of what
+ * irrigated farmland feeds (Ma'dan vs irrigated-farmer densities, 1950s).
  * L, the labor scale, is proportional to Ymax so carrying capacity is too.
  */
 export interface ProductionStatics {
@@ -63,7 +67,9 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
     if (!map.land[i]) continue;
     const f = Math.min(1, Math.max(0, (map.rainfall[i] - config.rainMin) / rainSpan));
     const g = 1 / (1 + (map.slope[i] / config.slopeScale) ** 2);
-    Ymax[i] = config.yieldPerKm2 * areaKm2 * (f * g + config.irrigationBonus * riverAccess[i]);
+    const farm = f * g + config.irrigationBonus * riverAccess[i];
+    const m = map.marsh?.[i] ?? 0;
+    Ymax[i] = config.yieldPerKm2 * areaKm2 * ((1 - m) * farm + m * config.marshYield);
     L[i] = config.laborPerFood * Ymax[i];
   }
 
