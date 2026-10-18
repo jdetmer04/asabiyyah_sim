@@ -29,6 +29,7 @@ Map pipeline setup: see [tools/README.md](tools/README.md).
 
 Milestone 1 exit check met: the Mesopotamia map is built from real terrain
 and rainfall, rivers follow the Tigris and Euphrates (ancient courses in the
-south, via guide lines), and Rule 1's Ymax band hugs them. Not yet done from
-the spec's world section: the in-app paint tool and the ancient coastline.
+south, via guide lines), and Rule 1's Ymax band hugs them. The ancient Gulf
+coastline is applied too. Not yet done from the spec's world section: the
+in-app paint tool and a marsh layer.
 `?map=test` loads the synthetic test map.

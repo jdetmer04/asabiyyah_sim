@@ -46,6 +46,14 @@ pipeline.
 4. `export.py`: the `.chmap` file (JSON header + typed arrays); read by
    `ui/mapFile.ts`.
 
+## Coastline correction
+
+`pipeline/corrections/ancient_coast.json` restores the head of the Gulf
+c. 3000 BCE: hexes inside its polygon whose mean elevation today is at most
+4 m become sea, so the coast reaches Ur and Lagash. The real shore was a wide
+marsh-and-lagoon zone, which a later marsh layer should model. `--no-coast`
+keeps the modern coastline.
+
 ## River guide lines
 
 On the flat southern alluvium the rivers ran on their own levees, so

@@ -1,0 +1,19 @@
+{
+  "description": "Head of the Gulf c. 3000 BCE. Hexes inside a polygon whose mean elevation today is at or below maxElevation (m) become sea. After the mid-Holocene highstand the Gulf and its lagoons reached the low ground east of Ur and Eridu; the delta (and the Karun's fan) has since built out ~150 km. Approximate: the true shore was a broad zone of marsh and lagoon, which a later marsh layer should represent.",
+  "polygons": [
+    {
+      "name": "Gulf head",
+      "maxElevation": 4,
+      "points": [
+        [46.15, 31.35],
+        [47.60, 31.60],
+        [48.30, 31.30],
+        [49.30, 30.50],
+        [49.30, 29.00],
+        [48.00, 29.00],
+        [47.90, 29.90],
+        [46.00, 30.60]
+      ]
+    }
+  ]
+}

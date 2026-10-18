@@ -2,7 +2,7 @@
 
   1. Lay a hex grid over the box in an equal-area projection (plus padding).
   2. Average elevation, rainfall and slope over each hex; land = where
-     WorldClim has data.
+     WorldClim has data, minus coastline corrections (the ancient Gulf head).
   3. Burn guide lines (ancient river courses) into the routing elevation,
      route runoff along hex vertices and threshold flow onto edges.
   4. Crop to the box, export one .chmap file, and check river placement
@@ -21,6 +21,7 @@ from .export import write_chmap
 from .fetch import RAW
 from .frame import Frame, make_frame
 from .grid import ROW_H, cell_centers, corner_offset, edge_corners, neighbor_table, vertex_count
+from .coast import DEFAULT_COAST, apply_coast, load_coast
 from .guides import DEFAULT_GUIDES, burn, guide_cells, load_guides
 from .landmarks import RIVER_CHECKS, SITES
 from .rivers import RiverNetwork, route
@@ -115,6 +116,8 @@ def main() -> None:
     parser.add_argument(
         "--route-percentile", type=float, default=0.0, help="per-hex elevation percentile used for routing (valley floors)"
     )
+    parser.add_argument("--coast", type=Path, default=DEFAULT_COAST, help="coastline corrections JSON")
+    parser.add_argument("--no-coast", action="store_true", help="keep the modern coastline")
     parser.add_argument("--guides", type=Path, default=DEFAULT_GUIDES, help="river guide lines JSON")
     parser.add_argument("--no-guides", action="store_true", help="route on terrain alone")
     parser.add_argument("--burn-depth", type=float, default=60.0, help="m to cut guide channels below terrain")
@@ -135,6 +138,11 @@ def main() -> None:
 
     land = hex_fraction(fine, land_f, n_full) >= 0.5
     elevation = np.nan_to_num(hex_mean(fine, elev_f, n_full))
+    fx, fy = cell_centers(frame.full_width, frame.full_height)
+    full_lon, full_lat = frame.hex_to_lonlat(fx, fy)
+    if not args.no_coast:
+        n_sea = apply_coast(load_coast(args.coast), full_lon, full_lat, elevation, land)
+        print(f"  coastline correction: {n_sea} hexes to sea")
     rainfall = np.where(land, np.nan_to_num(hex_mean(fine, rain_f, n_full)), 0.0)
     slope = np.where(land, np.nan_to_num(hex_mean(fine, slope_magnitude(elev_f, fine.res), n_full, land_f)), 0.0)
     print(f"  sampled rasters ({time.time() - t0:.1f}s)")
@@ -153,8 +161,7 @@ def main() -> None:
 
     edge_flow, vertex_flow, vertex_down = crop_rivers(frame, net, args.min_flow)
     w, h = frame.width, frame.height
-    cx, cy = cell_centers(w, h)
-    lon, lat = frame.hex_to_lonlat(cx + frame.pad, cy + frame.pad * ROW_H)
+    lon, lat = crop_cells(frame, full_lon), crop_cells(frame, full_lat)
     sx, sy = frame.lonlat_to_inner_hex([s[1] for s in SITES], [s[2] for s in SITES])
     landmarks = [
         {"name": name, "lon": lo, "lat": la, "x": round(float(x), 3), "y": round(float(y), 3)}
@@ -176,6 +183,7 @@ def main() -> None:
             "routePercentile": args.route_percentile,
             "guides": None if args.no_guides else args.guides.name,
             "burnDepth": args.burn_depth,
+            "coast": None if args.no_coast else args.coast.name,
         },
         "landmarks": landmarks,
     }
@@ -197,6 +205,11 @@ def main() -> None:
     print(f"  max edge flow {edge_flow.max():.0f} m3/s ({time.time() - t0:.1f}s)")
     print("River check (modern towns upstream, ancient sites in the south):")
     print("\n".join(check_rivers(frame, edge_flow)))
+    land_inner = arrays["land"].astype(bool)
+    for name in ("Ur", "Eridu", "Lagash"):
+        _, slon, slat = next(s for s in SITES if s[0] == name)
+        d = np.hypot((lon - slon) * math.cos(math.radians(slat)), lat - slat) * 111
+        print(f"  {name}: nearest sea {d[~land_inner].min():.0f} km")
 
 
 if __name__ == "__main__":
