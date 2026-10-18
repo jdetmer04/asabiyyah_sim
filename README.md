@@ -37,7 +37,7 @@ Map pipeline setup: see [tools/README.md](tools/README.md).
   surplus overlays; total-population plot.
 - **Milestone 3 (polities): exit check passes** (`checks/milestone3.test.ts`):
   polities are founded on land with ~7x the mean Ymax, borders between
-  polities lie on big rivers ~2.5x and on ridges ~1.8x more often than chance,
+  polities lie on big rivers ~1.6x and on ridges ~1.2x more often than chance,
   and no cell flickers; ~350 simulated years/s. Political and projection
   overlays, borders on edges, polity plots and inspect. The check runs with
   Rule 5 off (`rule5: false`) so it keeps testing milestone 3's rules.
@@ -45,8 +45,10 @@ Map pipeline setup: see [tools/README.md](tools/README.md).
   (`checks/milestone4.test.ts`): on every tested seed, polities reach 10-26%
   of the population and then fragment into successors within 300 years.
   Asabiyya overlay, mean-asabiyya plot, sliders for λ, r_A and δ.
-- Known artifact: territories expanding over flat land take hexagonal shapes
-  (distances measured on the hex grid); most visible on the asabiyya overlay.
+- Geometry pass: unfarmed land can't be claimed (borders follow the edge of
+  farming), power projects over 12 neighbors (near-circular reach), local
+  resistance is mostly cohesive people (rho P A), plus an "asabiyya by polity"
+  view. Territories on uniformly farmable land still come out roundish.
 - Not yet done from the spec's world section: the in-app paint tool and a
   marsh layer.
 

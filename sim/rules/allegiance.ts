@@ -9,8 +9,10 @@ import { resistance } from "./asabiyya";
  * on the same snapshot and applied together.
  *
  * - Unclaimed j joins its strongest adjacent polity k if Pi_k(j) > R_j,
- *   where R_j = R0 + rho P_j A_j. (R0, baseResistance, is our addition: without
- *   it empty land has R = 0 and is claimed out to the edge of every field.)
+ *   where R_j = R0 + rho P_j A_j, but only if j is farmed land (Ymax > 0):
+ *   nobody rules empty desert or bare rock, so borders stop where farming
+ *   stops instead of at a fixed reach. (Both the farmed-land rule and the
+ *   small baseline R0 are our additions to the spec.)
  * - Owned j switches to challenger k if Pi_k(j) > (1 + h) Pi_owner(j).
  *
  * Returns, per polity id, who took its cells this pass (0 if nobody), for
@@ -20,6 +22,7 @@ export function allegiance(ctx: SimContext, config: SimConfig): Int32Array {
   const { map } = ctx;
   const { owner, proj, polities } = ctx.state;
   const { bestK, bestPi } = ctx.scratch;
+  const { Ymax } = ctx.statics;
   const n = owner.length;
   const takenBy = new Int32Array(polities.length + 1);
 
@@ -29,7 +32,7 @@ export function allegiance(ctx: SimContext, config: SimConfig): Int32Array {
     if (k === 0 || !map.land[j]) continue;
     const cur = owner[j];
     if (cur === 0) {
-      if (bestPi[j] > resistance(ctx, config, j)) next[j] = k;
+      if (Ymax[j] > 0 && bestPi[j] > resistance(ctx, config, j)) next[j] = k;
     } else if (bestPi[j] > (1 + config.hysteresis) * proj[j]) {
       next[j] = k;
       takenBy[cur] = k;

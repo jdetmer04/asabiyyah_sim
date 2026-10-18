@@ -69,11 +69,11 @@ export interface SimConfig {
   extractionRate: number;
   /** lambda: administrative reach (cost-distance scale of power decay) */
   adminReach: number;
-  /** Projected power below this is cut off, keeping each Dijkstra local. */
+  /** Projected power below this is cut off, keeping each Dijkstra local. Keep it below the smallest local resistance, so the cutoff never changes an outcome. */
   projectionFloor: number;
   /** Asabiyya everywhere at start (Rule 5 dynamics arrive in milestone 4) */
   initialAsabiyya: number;
-  /** R0: resistance of land with no people (keeps empty desert from being claimed for free) */
+  /** R0: baseline resistance of any farmed cell, on top of rho P A (unfarmed land can't be claimed at all) */
   baseResistance: number;
   /** rho: local resistance per cohesive person */
   resistancePerPerson: number;
@@ -108,7 +108,7 @@ export const defaultConfig: Readonly<SimConfig> = {
   laborPerFood: 0.5,
 
   crossSlopeCost: 20,
-  riverCrossCost: 8,
+  riverCrossCost: 20,
   riverCrossFlowRef: 500,
   ownedRiverFactor: 0.1,
   riverNavMinFlow: 100,
@@ -128,10 +128,10 @@ export const defaultConfig: Readonly<SimConfig> = {
   foundingProbability: 0.01,
   extractionRate: 1,
   adminReach: 3,
-  projectionFloor: 0.01,
+  projectionFloor: 1,
   initialAsabiyya: 0.5,
-  baseResistance: 50,
-  resistancePerPerson: 0.1,
+  baseResistance: 10,
+  resistancePerPerson: 0.3,
   hysteresis: 0.2,
   asabiyyaGrowth: 0.1,
   asabiyyaDecay: 0.01,

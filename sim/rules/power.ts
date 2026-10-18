@@ -1,4 +1,5 @@
 import type { SimConfig } from "../config";
+import { DIAGONAL } from "./movement";
 import type { EventLog } from "../events";
 import type { Polity, SimContext } from "../state";
 
@@ -68,15 +69,24 @@ export function projectFields(ctx: SimContext, config: SimConfig): void {
           bestPi[u] = pi;
           bestK[u] = k;
         }
-        const own = owner[u] === k;
+        // Six neighbors, then six "diagonal" second-ring cells (sqrt 3 away,
+        // between neighbors d and d+1). A diagonal costs sqrt(3)/2 times the
+        // cheaper of its two 2-step paths, so river and ridge costs still
+        // count, but contours come out near-circular instead of hexagonal.
         for (let dir = 0; dir < 6; dir++) {
-          const e = grid.edgeOf[u * 6 + dir];
-          if (e < 0) continue;
-          const land = g.landCost[e];
-          if (!Number.isFinite(land)) continue;
-          const j = grid.neighbors[u * 6 + dir];
-          const river = own && owner[j] === k ? g.riverCost[e] * config.ownedRiverFactor : g.riverCost[e];
-          nTouched = relax(j, d + land + river, nTouched);
+          const c1 = stepCost(u, dir);
+          if (c1 !== Infinity) nTouched = relax(grid.neighbors[u * 6 + dir], d + c1, nTouched);
+          const t = g.diagTarget[u * 6 + dir];
+          if (t < 0) continue;
+          let c2 = g.diagCost[u * 6 + dir];
+          if (c2 !== c2) {
+            // A river is involved: cost depends on who holds the banks.
+            const dir2 = (dir + 1) % 6;
+            const a = grid.neighbors[u * 6 + dir];
+            const b = grid.neighbors[u * 6 + dir2];
+            c2 = DIAGONAL * Math.min(stepCost(u, dir) + stepCost(a, dir2), stepCost(u, dir2) + stepCost(b, dir));
+          }
+          if (c2 !== Infinity) nTouched = relax(t, d + c2, nTouched);
         }
         for (let q = g.cellVertStart[u]; q < g.cellVertStart[u + 1]; q++) {
           nTouched = relax(g.cellVerts[q], d + g.boardCost, nTouched);
@@ -94,6 +104,17 @@ export function projectFields(ctx: SimContext, config: SimConfig): void {
       }
     }
     for (let t = 0; t < nTouched; t++) dist[touched[t]] = Infinity;
+
+    /** Cost to cross from cell `from` to its neighbor in direction `dir`; river crossings are cheap within k. */
+    function stepCost(from: number, dir: number): number {
+      const e = grid.edgeOf[from * 6 + dir];
+      if (e < 0) return Infinity;
+      const land = g.landCost[e];
+      if (land === Infinity) return Infinity;
+      const to = grid.neighbors[from * 6 + dir];
+      const held = owner[from] === k && owner[to] === k;
+      return land + (held ? g.riverCost[e] * config.ownedRiverFactor : g.riverCost[e]);
+    }
 
     function relax(node: number, nd: number, count: number): number {
       if (nd > dMax || nd >= dist[node]) return count;

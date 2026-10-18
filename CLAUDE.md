@@ -36,7 +36,10 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 - Migration caps a cell's yearly outflow at `maxOutflowFraction` of its people (u can blow up where Y is ~0).
 - Rule 2 has a set-aside share sigma (`setAsideShare`, user-approved change to the spec): dP = r (Y(1-sigma) - cP)/c, so equilibrium surplus is S = sigma Y instead of 0. Without it Rules 3-5 have nothing to extract.
 - Irrigation access is scaled by flatness (`irrigationSlopeScale`): canals need flat land, which is what puts peak density on the southern alluvium.
-- Rule 4 resistance is R = R0 + rho P A (`baseResistance` R0 is our addition) so empty desert isn't claimed for free.
+- Rule 4 resistance is R = R0 + rho P A with a small baseline R0 (our addition); rho P A (cohesive people) is the main term.
+- Unfarmed land (Ymax = 0) can't be claimed, and doesn't count as "others" for the asabiyya frontier: borders stop where farming stops instead of at a fixed reach (which drew hexagons).
+- Power projects over 12 neighbors: the 6 adjacent cells plus 6 second-ring "diagonals" at sqrt(3)/2 of the cheaper 2-step path, so distance contours are near-circular (<6% anisotropy vs ~15%). Ownership-independent diagonal costs are precomputed in the move graph.
+- `projectionFloor` must stay below the smallest local resistance; then the Dijkstra cutoff never changes an outcome.
 - tau (extraction) = 1: power is the full cohesion-weighted surplus. With small tau a lone founder can never out-project its neighbors' resistance once population has settled.
 - Movement graph (sim/rules/movement.ts): boarding + leaving the river network costs at least a full river crossing, so the network is never a free way across a contested river. Holding both banks cuts the crossing cost to `ownedRiverFactor`.
 - Polity ids start at 1 and polity k is always `polities[k - 1]`.

@@ -126,8 +126,16 @@ export const overlays: Overlay[] = [
     },
   },
   {
+    id: "polityAsabiyya",
+    label: "Asabiyya by polity",
+    unit: "polity mean",
+    dynamic: true,
+    values: ({ map, fields }) => polityMeanA(map, fields),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
+  },
+  {
     id: "asabiyya",
-    label: "Asabiyya",
+    label: "Asabiyya by cell",
     unit: "cohesion",
     dynamic: true,
     values: ({ map, fields }) => fields?.A ?? new Float32Array(map.land.length),
@@ -157,6 +165,31 @@ export const overlays: Overlay[] = [
     },
   },
 ];
+
+/**
+ * Each owned cell shows its polity's population-weighted mean asabiyya: how
+ * cohesive the state is as a whole, which is what drives its power. Unclaimed
+ * cells show 0.
+ */
+function polityMeanA(map: WorldMap, fields: Fields | null): Float32Array {
+  const out = new Float32Array(map.land.length);
+  if (!fields) return out;
+  const { owner, P, A } = fields;
+  let maxId = 0;
+  for (let i = 0; i < owner.length; i++) maxId = Math.max(maxId, owner[i]);
+  const wSum = new Float64Array(maxId + 1);
+  const aSum = new Float64Array(maxId + 1);
+  for (let i = 0; i < owner.length; i++) {
+    if (!owner[i]) continue;
+    wSum[owner[i]] += P[i];
+    aSum[owner[i]] += P[i] * A[i];
+  }
+  for (let i = 0; i < owner.length; i++) {
+    const k = owner[i];
+    out[i] = k && wSum[k] > 0 ? aSum[k] / wSum[k] : 0;
+  }
+  return out;
+}
 
 function density(map: WorldMap, fields: Fields | null): Float32Array {
   const out = new Float32Array(map.land.length);

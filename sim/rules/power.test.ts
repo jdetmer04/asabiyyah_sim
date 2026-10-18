@@ -90,3 +90,27 @@ describe("Rule 3 projection", () => {
     expect(piAt(bank)).toBeGreaterThan(piAt(off) * 2);
   });
 });
+
+describe("projection distances", () => {
+  it("are close to Euclidean on flat land (12-neighbour moves)", () => {
+    const { map, grid, ctx, cfg } = setup({ riverCrossCost: 0, riverNavMinFlow: 1e9 });
+    const center = Math.floor(map.height / 2) * map.width + Math.floor(map.width / 2);
+    ctx.state.polities[0].center = center;
+    ctx.state.polities[0].power = 1e9;
+    ctx.state.owner.fill(1);
+    projectFields(ctx, cfg);
+    const [cx, cy] = cellCenter(grid, center);
+    const ratios: number[] = [];
+    for (let i = 0; i < grid.cellCount; i++) {
+      const [x, y] = cellCenter(grid, i);
+      const euclid = Math.hypot(x - cx, y - cy);
+      if (euclid < 7.5 || euclid > 8.5) continue;
+      const dist = -cfg.adminReach * Math.log(ctx.state.proj[i] / 1e9);
+      ratios.push(dist / euclid);
+    }
+    expect(ratios.length).toBeGreaterThan(20);
+    const spread = Math.max(...ratios) / Math.min(...ratios);
+    // A 6-neighbour hex metric gives ~15% spread at this radius; 12 neighbours keep it under ~6%.
+    expect(spread).toBeLessThan(1.06);
+  });
+});

@@ -67,7 +67,18 @@ export interface MoveGraph {
   boardCost: number;
   upstreamFactor: number;
   nodeCount: number;
+  /**
+   * Diagonal (second-ring) moves, per cell * 6 + d: the cell between
+   * neighbors d and d+1 (-1 if off the map or unreachable), and the move's
+   * cost when no river is involved (NaN if one of its 2-step paths crosses a
+   * river edge, in which case ownership matters and the search computes it).
+   */
+  diagTarget: Int32Array;
+  diagCost: Float32Array;
 }
+
+/** Diagonal step length relative to two neighbor steps: sqrt(3) / 2. */
+export const DIAGONAL = Math.sqrt(3) / 2;
 
 export function buildMoveGraph(map: WorldMap, grid: HexGrid, config: SimConfig): MoveGraph {
   const { landCost, riverCost } = edgeCostParts(map, grid, config);
@@ -125,9 +136,32 @@ export function buildMoveGraph(map: WorldMap, grid: HexGrid, config: SimConfig):
     }
   }
 
+  // Diagonal moves.
+  const diagTarget = new Int32Array(n * 6).fill(-1);
+  const diagCost = new Float32Array(n * 6);
+  for (let u = 0; u < n; u++) {
+    for (let d = 0; d < 6; d++) {
+      const d2 = (d + 1) % 6;
+      const a = grid.neighbors[u * 6 + d];
+      const b = grid.neighbors[u * 6 + d2];
+      if (a < 0 || b < 0) continue;
+      const t = grid.neighbors[a * 6 + d2];
+      if (t < 0) continue;
+      const e = [grid.edgeOf[u * 6 + d], grid.edgeOf[a * 6 + d2], grid.edgeOf[u * 6 + d2], grid.edgeOf[b * 6 + d]];
+      const viaA = landCost[e[0]] + landCost[e[1]];
+      const viaB = landCost[e[2]] + landCost[e[3]];
+      if (Math.min(viaA, viaB) === Infinity) continue;
+      diagTarget[u * 6 + d] = t;
+      const river = riverCost[e[0]] + riverCost[e[1]] + riverCost[e[2]] + riverCost[e[3]];
+      diagCost[u * 6 + d] = river > 0 ? NaN : DIAGONAL * Math.min(viaA, viaB);
+    }
+  }
+
   return {
     landCost,
     riverCost,
+    diagTarget,
+    diagCost,
     cellVertStart,
     cellVerts,
     vertCellStart: vertCellCount,
