@@ -49,3 +49,6 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 
 ## Milestone checks
 `checks/*.test.ts` run the sim on `public/maps/*.chmap` and assert each milestone's exit criteria; they run with `npm test`.
+
+## Timeline
+`sim/timeline.ts` wraps a Sim: snapshots every `snapshotInterval` years, stats every 5, and the authoritative event history (the sim's own EventLog loses events when a later snapshot is restored directly). Seeking restores the nearest earlier snapshot and replays. Config changes discard everything after the current year. Anything new in the dynamic state must go into `Snapshot` or replays will diverge; checks/milestone5.test.ts catches that.

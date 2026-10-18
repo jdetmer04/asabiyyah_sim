@@ -68,6 +68,13 @@ export class TimePlot {
     this.render();
   }
 
+  /** Replaces all points (e.g. after seeking on the timeline). */
+  setData(xs: number[], ys: number[]): void {
+    this.xs = xs.slice();
+    this.ys = ys.slice();
+    this.render();
+  }
+
   push(x: number, y: number): void {
     this.xs.push(x);
     this.ys.push(y);

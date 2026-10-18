@@ -32,6 +32,10 @@
       <label><input type="checkbox" id="labels" checked /> Sites</label>
       <button id="fit">Fit</button>
     </header>
+    <div id="timeline">
+      <input type="range" id="scrub" min="0" max="0" value="0" step="1" aria-label="Timeline: scrub to a year" />
+      <span id="scrub-label">Year 0 of 0</span>
+    </div>
     <main>
       <div id="mapwrap">
         <canvas id="map"></canvas>
@@ -62,6 +66,11 @@
         <section>
           <h2>Parameters</h2>
           <div id="params"></div>
+        </section>
+        <section>
+          <h2>Events</h2>
+          <div id="event-filters"></div>
+          <ol id="events" reversed></ol>
         </section>
         <section>
           <h2>Cell</h2>

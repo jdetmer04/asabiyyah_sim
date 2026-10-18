@@ -1,12 +1,13 @@
 /**
- * Typed sim events. All events are emitted through one EventLog so the UI,
+ * Typed sim events. `center` on absorbed/died is the polity's last capital,
+ * so every event has a place on the map. All events are emitted through one EventLog so the UI,
  * and later diplomacy, characters and an LLM chronicle, consume one stream.
  */
 export type SimEvent =
   | { year: number; type: "founded"; polity: number; center: number }
   | { year: number; type: "split"; polity: number; parent: number; cells: number[] }
-  | { year: number; type: "absorbed"; polity: number; by: number }
-  | { year: number; type: "died"; polity: number }
+  | { year: number; type: "absorbed"; polity: number; by: number; center: number }
+  | { year: number; type: "died"; polity: number; center: number }
   | { year: number; type: "centerMoved"; polity: number; from: number; to: number };
 
 export type SimEventType = SimEvent["type"];

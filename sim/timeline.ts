@@ -1,0 +1,98 @@
+import type { SimConfig } from "./config";
+import type { SimEvent } from "./events";
+import type { Sim, Snapshot } from "./index";
+import type { SimStats } from "./stats";
+
+/** Years between stats samples kept for the plots (matches the field interval). */
+const STATS_EVERY = 5;
+
+/**
+ * Run history on top of a Sim: a full snapshot every `snapshotInterval`
+ * years and a stats sample every few years, for everything computed so far
+ * (up to `maxYear`). Seeking restores the nearest earlier snapshot and
+ * replays forward; the sim is deterministic, so the replayed history is the
+ * one that was computed before. Changing config discards everything after
+ * the current year, since that future would now differ.
+ *
+ * The timeline keeps the event history itself (the sim's own log loses
+ * events when a later snapshot is restored directly).
+ */
+export class Timeline {
+  private readonly snapshots = new Map<number, Snapshot>();
+  private readonly stats = new Map<number, SimStats>();
+  /** Every event computed so far, up to maxYear, in order. */
+  private readonly history: SimEvent[] = [];
+  /** Furthest year computed in this history. */
+  maxYear: number;
+
+  constructor(readonly sim: Sim) {
+    this.maxYear = sim.year;
+    this.record();
+  }
+
+  get year(): number {
+    return this.sim.year;
+  }
+
+  step(years: number): void {
+    for (let k = 0; k < years; k++) {
+      this.sim.step(1);
+      const y = this.sim.year;
+      if (y > this.maxYear) {
+        // First time this year is computed: keep its events.
+        const ev = this.sim.events;
+        let i = ev.length;
+        while (i > 0 && ev[i - 1].year === y) i--;
+        for (; i < ev.length; i++) this.history.push(ev[i]);
+        this.maxYear = y;
+      }
+      this.record();
+    }
+  }
+
+  /** Events up to the current year, in order. */
+  events(): SimEvent[] {
+    const y = this.sim.year;
+    let n = this.history.length;
+    while (n > 0 && this.history[n - 1].year > y) n--;
+    return this.history.slice(0, n);
+  }
+
+  /** Moves to `year` (clamped to 0..maxYear) by restoring and replaying. */
+  seek(year: number): void {
+    const target = Math.max(0, Math.min(this.maxYear, Math.round(year)));
+    if (target === this.sim.year) return;
+    let base = 0;
+    for (const y of this.snapshots.keys()) if (y <= target && y > base) base = y;
+    // Replaying forward from the current year is cheaper when it's closer.
+    if (!(this.sim.year < target && this.sim.year >= base)) this.sim.restore(this.snapshots.get(base)!);
+    while (this.sim.year < target) this.sim.step(1);
+  }
+
+  setConfig(changes: Partial<SimConfig>): void {
+    this.sim.setConfig(changes);
+    const now = this.sim.year;
+    for (const y of [...this.snapshots.keys()]) if (y > now) this.snapshots.delete(y);
+    for (const y of [...this.stats.keys()]) if (y > now) this.stats.delete(y);
+    while (this.history.length && this.history[this.history.length - 1].year > now) this.history.pop();
+    this.maxYear = now;
+    // The current year's snapshot (if any) still describes this state.
+  }
+
+  /** Stats samples from year 0 up to the current year, in order. */
+  statsHistory(): SimStats[] {
+    const out: SimStats[] = [];
+    for (const [y, s] of this.stats) if (y <= this.sim.year) out.push(s);
+    return out.sort((a, b) => a.year - b.year);
+  }
+
+  snapshotCount(): number {
+    return this.snapshots.size;
+  }
+
+  private record(): void {
+    const y = this.sim.year;
+    if (y % this.sim.config.snapshotInterval === 0 && !this.snapshots.has(y)) this.snapshots.set(y, this.sim.snapshot());
+    if (y % STATS_EVERY === 0) this.stats.set(y, this.sim.stats());
+  }
+}

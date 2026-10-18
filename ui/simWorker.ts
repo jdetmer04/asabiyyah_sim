@@ -1,4 +1,4 @@
-import { init, type Sim, type SimConfig, type WorldMap } from "../sim/index";
+import { init, Timeline, type SimConfig, type WorldMap } from "../sim/index";
 import type { FromWorker, ToWorker } from "./protocol";
 
 // Typed minimally so the UI tsconfig doesn't need the WebWorker lib (which clashes with DOM).
@@ -7,24 +7,35 @@ const ctx = self as unknown as {
   onmessage: ((e: MessageEvent<ToWorker>) => void) | null;
 };
 
-let sim: Sim | null = null;
+let timeline: Timeline | null = null;
 let map: WorldMap | null = null;
 let config: Partial<SimConfig> = {};
+/** How many events the UI already has. */
+let sentEvents = 0;
 
-function postState(reset: boolean): void {
-  if (!sim) return;
+/** Posts the current state; `replace` resends full events and stats history (after reset or seek). */
+function postState(replace: boolean): void {
+  if (!timeline) return;
+  const { sim } = timeline;
+  const events = timeline.events();
+  const items = replace ? events : events.slice(sentEvents);
+  sentEvents = events.length;
   const P = sim.state.P.slice();
   const S = sim.state.S.slice();
   const owner = sim.state.owner.slice();
   const proj = sim.state.proj.slice();
   const A = sim.state.A.slice();
-  ctx.postMessage({ type: "state", stats: sim.stats(), fields: { P, S, owner, proj, A }, reset }, [
-    P.buffer,
-    S.buffer,
-    owner.buffer,
-    proj.buffer,
-    A.buffer,
-  ]);
+  ctx.postMessage(
+    {
+      type: "state",
+      stats: sim.stats(),
+      fields: { P, S, owner, proj, A },
+      maxYear: timeline.maxYear,
+      events: { replace, items },
+      history: replace ? timeline.statsHistory() : undefined,
+    },
+    [P.buffer, S.buffer, owner.buffer, proj.buffer, A.buffer],
+  );
 }
 
 ctx.onmessage = (e) => {
@@ -33,27 +44,33 @@ ctx.onmessage = (e) => {
     case "init":
       map = msg.map;
       config = { ...msg.config };
-      sim = init(map, config, msg.seed);
+      timeline = new Timeline(init(map, config, msg.seed));
       postState(true);
       break;
     case "reset":
       if (!map) return;
-      sim = init(map, config, msg.seed);
+      timeline = new Timeline(init(map, config, msg.seed));
       postState(true);
       break;
     case "step":
-      if (!sim) return;
-      sim.step(msg.years);
+      if (!timeline) return;
+      timeline.step(msg.years);
       postState(false);
       break;
+    case "seek":
+      if (!timeline) return;
+      timeline.seek(msg.year);
+      postState(true);
+      break;
     case "setConfig":
-      if (!sim) return;
+      if (!timeline) return;
       Object.assign(config, msg.changes);
-      sim.setConfig(msg.changes);
+      timeline.setConfig(msg.changes);
+      postState(true);
       break;
     case "query":
-      if (!sim) return;
-      ctx.postMessage({ type: "cell", info: sim.query(msg.cell) });
+      if (!timeline) return;
+      ctx.postMessage({ type: "cell", info: timeline.sim.query(msg.cell) });
       break;
   }
 };

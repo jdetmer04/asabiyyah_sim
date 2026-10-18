@@ -12,6 +12,7 @@ export type { SimEvent } from "./events";
 export type { WorldMap } from "./map";
 export { defaultConfig } from "./config";
 export type { SimStats } from "./stats";
+export { Timeline } from "./timeline";
 
 /** Full dynamic state at one year; restoring it and replaying is deterministic. */
 export interface Snapshot {

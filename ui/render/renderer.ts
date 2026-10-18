@@ -12,6 +12,7 @@ export class Renderer {
   private readonly hexes: HexLayer;
   private readonly rivers: EdgeLayer;
   private readonly borders: EdgeLayer;
+  private readonly highlight: EdgeLayer;
   private style: HexStyle = { palette: Palette.Terrain, min: 0, max: 1, log: false };
   private showRivers = true;
   private showBorders = true;
@@ -31,6 +32,7 @@ export class Renderer {
     this.rivers = new EdgeLayer(gl, grid);
     this.rivers.setLines(riverLines(grid, map.riverFlow));
     this.borders = new EdgeLayer(gl, grid, 1.5);
+    this.highlight = new EdgeLayer(gl, grid, 2.5);
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
     this.fitMap();
@@ -50,6 +52,25 @@ export class Renderer {
 
   setBorders(lines: readonly EdgeLine[]): void {
     this.borders.setLines(lines);
+    this.requestDraw();
+  }
+
+  /** Outlines one cell (or nothing, for -1). */
+  setHighlight(cell: number): void {
+    const lines =
+      cell < 0
+        ? []
+        : [0, 1, 2, 3, 4, 5].map((dir) => ({ cell, dir, width: 0.12, color: [1, 1, 1, 0.95] as [number, number, number, number] }));
+    this.highlight.setLines(lines);
+    this.requestDraw();
+  }
+
+  /** Centers the view on a cell, zooming in if the view is far out. */
+  focusCell(cell: number, minZoom = 14): void {
+    const [x, y] = cellCenter(this.grid, cell);
+    this.camera.cx = x;
+    this.camera.cy = y;
+    this.camera.zoom = Math.max(this.camera.zoom, minZoom);
     this.requestDraw();
   }
 
@@ -96,6 +117,7 @@ export class Renderer {
     this.hexes.draw(view, this.style, gridAlpha);
     if (this.showBorders) this.borders.draw(view, this.camera.zoom);
     if (this.showRivers) this.rivers.draw(view, this.camera.zoom);
+    this.highlight.draw(view, this.camera.zoom);
     this.onDraw?.();
   }
 }

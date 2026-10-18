@@ -45,6 +45,11 @@ Map pipeline setup: see [tools/README.md](tools/README.md).
   (`checks/milestone4.test.ts`): on every tested seed, polities reach 10-26%
   of the population and then fragment into successors within 300 years.
   Asabiyya overlay, mean-asabiyya plot, sliders for λ, r_A and δ.
+- **Milestone 5 (timeline and event log): exit check passes**
+  (`checks/milestone5.test.ts`): scrubbing back and replaying gives identical
+  state and event history. Snapshots every 50 years (~230 KB each, ~28 MB for
+  6,000 years); a timeline scrubber; a filterable event log whose entries jump
+  the map to where they happened.
 - Geometry pass: unfarmed land can't be claimed (borders follow the edge of
   farming), power projects over 12 neighbors (near-circular reach), local
   resistance is mostly cohesive people (rho P A), plus an "asabiyya by polity"

@@ -67,8 +67,8 @@ export function settlePolities(ctx: SimContext, config: SimConfig, log: EventLog
     if (count[p.id] === 0) {
       p.deathYear = year;
       p.power = 0;
-      if (takenBy[p.id]) log.emit({ year, type: "absorbed", polity: p.id, by: takenBy[p.id] });
-      else log.emit({ year, type: "died", polity: p.id });
+      if (takenBy[p.id]) log.emit({ year, type: "absorbed", polity: p.id, by: takenBy[p.id], center: p.center });
+      else log.emit({ year, type: "died", polity: p.id, center: p.center });
     } else if (owner[p.center] !== p.id) {
       const from = p.center;
       p.center = best[p.id];

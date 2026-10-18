@@ -8,6 +8,8 @@ import { loadMap } from "./mapFile";
 import { overlays, type Overlay } from "./overlays";
 import { buildParamPanel } from "./params";
 import { TimePlot } from "./plot";
+import type { SimEvent, SimStats } from "../sim/index";
+import { polityColor } from "./polityColor";
 import type { Fields, FromWorker, ToWorker } from "./protocol";
 import { borderLines } from "./render/edgeLayer";
 import { Palette, type HexStyle } from "./render/hexLayer";
@@ -48,7 +50,9 @@ const fmtBig = (v: number) =>
 
 // ---- Site labels (HTML over the canvas) ----
 
-const siteEls = (map.landmarks ?? []).map((lm) => {
+// Only sites that fall on the map (the pipeline's list covers a wider area).
+const onMap = (lm: { x: number; y: number }) => cellAt(grid, lm.x, lm.y) >= 0;
+const siteEls = (map.landmarks ?? []).filter(onMap).map((lm) => {
   const el = document.createElement("div");
   el.className = "site";
   el.textContent = lm.name;
@@ -144,6 +148,7 @@ canvas.addEventListener("pointerup", (e) => {
     const cell = cellAt(grid, wx, wy);
     if (cell >= 0) {
       selected = cell;
+      renderer.setHighlight(cell);
       send({ type: "query", cell });
     }
   }
@@ -185,17 +190,133 @@ function scheduleStep(): void {
   }
 }
 
+// ---- Timeline scrubber ----
+
+const scrub = $<HTMLInputElement>("#scrub");
+const scrubLabel = $<HTMLSpanElement>("#scrub-label");
+let seekInFlight = false;
+let seekTarget: number | null = null;
+
+/** Seeks to `year`, sending at most one seek at a time and coalescing the rest. */
+function seek(year: number): void {
+  if (seekInFlight) {
+    seekTarget = year;
+    return;
+  }
+  seekInFlight = true;
+  send({ type: "seek", year });
+}
+
+scrub.addEventListener("input", () => {
+  if (playing) playBtn.click(); // scrubbing pauses
+  seek(Number(scrub.value));
+});
+
+// ---- Event log ----
+
+const EVENT_TYPES: { type: SimEvent["type"]; label: string; on: boolean }[] = [
+  { type: "founded", label: "founded", on: true },
+  { type: "split", label: "split", on: true },
+  { type: "absorbed", label: "absorbed", on: true },
+  { type: "died", label: "died", on: true },
+  { type: "centerMoved", label: "capital moved", on: false },
+];
+const eventsEl = $<HTMLOListElement>("#events");
+const MAX_SHOWN = 300;
+let events: SimEvent[] = [];
+
+for (const t of EVENT_TYPES) {
+  const label = document.createElement("label");
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = t.on;
+  box.onchange = () => {
+    t.on = box.checked;
+    renderEvents();
+  };
+  label.append(box, ` ${t.label}`);
+  $("#event-filters").append(label);
+}
+
+const swatch = (id: number) => `<span class="swatch" style="background:${polityColor(id)}"></span>#${id}`;
+
+function eventText(e: SimEvent): string {
+  switch (e.type) {
+    case "founded":
+      return `${swatch(e.polity)} founded`;
+    case "split":
+      return `${swatch(e.polity)} split from ${swatch(e.parent)} (${e.cells.length} cells)`;
+    case "absorbed":
+      return `${swatch(e.polity)} absorbed by ${swatch(e.by)}`;
+    case "died":
+      return `${swatch(e.polity)} collapsed`;
+    case "centerMoved":
+      return `${swatch(e.polity)} moved its capital`;
+  }
+}
+
+function eventCell(e: SimEvent): number {
+  switch (e.type) {
+    case "founded":
+      return e.center;
+    case "split":
+      return e.cells[Math.floor(e.cells.length / 2)];
+    case "centerMoved":
+      return e.to;
+    default:
+      return e.center;
+  }
+}
+
+/** Newest first, filtered, capped; each item jumps the map to its place. */
+function renderEvents(): void {
+  const shown = new Set(EVENT_TYPES.filter((t) => t.on).map((t) => t.type));
+  const items: string[] = [];
+  for (let i = events.length - 1; i >= 0 && items.length < MAX_SHOWN; i--) {
+    const e = events[i];
+    if (shown.has(e.type)) items.push(`<li data-i="${i}"><span class="yr">${e.year}</span>${eventText(e)}</li>`);
+  }
+  eventsEl.innerHTML = items.join("") || `<li class="muted">No events yet.</li>`;
+}
+
+eventsEl.addEventListener("click", (ev) => {
+  const li = (ev.target as HTMLElement).closest("li[data-i]") as HTMLLIElement | null;
+  if (!li) return;
+  const cell = eventCell(events[Number(li.dataset.i)]);
+  selected = cell;
+  renderer.setHighlight(cell);
+  renderer.focusCell(cell);
+  send({ type: "query", cell });
+});
+
+// ---- Worker messages ----
+
+const plots = [
+  { plot, value: (s: SimStats) => s.totalPopulation },
+  { plot: polityPlot, value: (s: SimStats) => s.polityCount },
+  { plot: largestPlot, value: (s: SimStats) => s.largestShare },
+  { plot: asabiyyaPlot, value: (s: SimStats) => s.meanAsabiyya },
+];
+
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const msg = e.data;
   if (msg.type === "state") {
     const { stats } = msg;
     fields = msg.fields;
     playBtn.disabled = false; // enabled once the worker has a sim
-    if (msg.reset) for (const p of [plot, polityPlot, largestPlot, asabiyyaPlot]) p.clear();
-    plot.push(stats.year, stats.totalPopulation);
-    polityPlot.push(stats.year, stats.polityCount);
-    largestPlot.push(stats.year, stats.largestShare);
-    asabiyyaPlot.push(stats.year, stats.meanAsabiyya);
+
+    if (msg.history) {
+      const xs = msg.history.map((s) => s.year);
+      for (const p of plots) p.plot.setData(xs, msg.history.map(p.value));
+    } else {
+      for (const p of plots) p.plot.push(stats.year, p.value(stats));
+    }
+    events = msg.events.replace ? msg.events.items : events.concat(msg.events.items);
+    renderEvents();
+
+    scrub.max = String(msg.maxYear);
+    scrub.value = String(stats.year);
+    scrubLabel.textContent = `Year ${stats.year} of ${msg.maxYear}`;
     renderer.setBorders(borderLines(grid, map.land, fields.owner));
     yearEl.textContent = `Year ${stats.year}`;
     statsEl.innerHTML = `
@@ -203,6 +324,15 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       <dt>in irrigated cells</dt><dd>${(stats.riverShare * 100).toFixed(1)}%</dd>`;
     if (current.dynamic) showOverlay();
     if (selected >= 0) send({ type: "query", cell: selected });
+
+    if (seekInFlight) {
+      seekInFlight = false;
+      if (seekTarget !== null) {
+        const next = seekTarget;
+        seekTarget = null;
+        seek(next);
+      }
+    }
     if (playing) scheduleStep();
   } else if (msg.type === "cell") {
     const c = msg.info;

@@ -1,9 +1,10 @@
-import type { CellInfo, SimConfig, SimStats, WorldMap } from "../sim/index";
+import type { CellInfo, SimConfig, SimEvent, SimStats, WorldMap } from "../sim/index";
 
 /** Messages between the UI thread and the sim worker. */
 export type ToWorker =
   | { type: "init"; map: WorldMap; config: Partial<SimConfig>; seed: number }
   | { type: "step"; years: number }
+  | { type: "seek"; year: number }
   | { type: "setConfig"; changes: Partial<SimConfig> }
   | { type: "reset"; seed: number }
   | { type: "query"; cell: number };
@@ -20,5 +21,18 @@ export interface Fields {
 }
 
 export type FromWorker =
-  | { type: "state"; stats: SimStats; fields: Fields; reset: boolean }
+  | {
+      type: "state";
+      stats: SimStats;
+      fields: Fields;
+      /** Furthest year computed; the scrubber's range. */
+      maxYear: number;
+      /**
+       * Events: if `replace`, the full list up to the current year (after a
+       * reset or seek); otherwise only the events since the last message.
+       */
+      events: { replace: boolean; items: SimEvent[] };
+      /** Full stats history up to the current year, sent with `replace`. */
+      history?: SimStats[];
+    }
   | { type: "cell"; info: CellInfo };
