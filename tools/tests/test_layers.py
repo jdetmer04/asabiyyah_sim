@@ -100,3 +100,21 @@ def test_cataract_snaps_to_the_biggest_river_corner_nearby():
     my = np.array([cy[c], vy[other], vy[other]])
     out = cataract_layer(marks, mx, my, vx, vy, flow)
     assert out[target] == 1 and out[other] == 0 and out.sum() == 1
+
+
+def test_wind_is_rotated_into_the_grid_frame():
+    from pipeline.wind import bilinear, to_grid_frame
+    import rasterio
+
+    # A 2.5-degree global grid: u = 1 everywhere, v = 0 (a west wind blowing east).
+    tf = rasterio.Affine(2.5, 0, -1.25, 0, -2.5, 91.25)
+    grid = np.ones((73, 144))
+    assert np.allclose(bilinear(grid, tf, np.array([45.3, 359.0]), np.array([31.0, -10.0])), 1.0)
+    f = small_frame()
+    x, y = cell_centers(f.width, f.height)
+    lon, lat = f.hex_to_lonlat(x + f.pad, y + f.pad * ROW_H)
+    gx, gy = to_grid_frame(f, lon, lat, np.ones_like(lon), np.zeros_like(lon), x, y)
+    # East is +x; a north wind (v = -1) blows toward +y (grid y points down).
+    assert np.allclose(np.hypot(gx, gy), 1.0, atol=1e-4) and (gx > 0.99).all()
+    gx, gy = to_grid_frame(f, lon, lat, np.zeros_like(lon), -np.ones_like(lon), x, y)
+    assert (gy > 0.99).all()

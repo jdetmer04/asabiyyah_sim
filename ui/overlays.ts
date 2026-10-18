@@ -87,11 +87,18 @@ export const overlays: Overlay[] = [
     style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
   {
+    id: "wind",
+    label: "Prevailing wind",
+    unit: "m/s (arrows: direction it blows toward)",
+    values: ({ map }) => windSpeed(map),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 5, log: false }),
+  },
+  {
     id: "riverNet",
-    label: "River network",
-    unit: "· 1 navigable, 2 wind-flagged (cheap upstream); red marks are cataracts ·",
-    values: ({ map, grid, statics }) => riverNetwork(map, grid, statics),
-    style: () => ({ palette: Palette.Sequential, min: 0, max: 2, log: false }),
+    label: "River network (upstream cost)",
+    unit: "upstream × downstream cost (1 = sail with the wind); 0 = off network; red marks: cataracts",
+    values: ({ grid, statics }) => riverNetwork(grid, statics),
+    style: (v, m) => ({ palette: Palette.Sequential, min: 0, max: Math.max(1, landRange(v, m)[1]), log: false }),
   },
   {
     id: "ymax",
@@ -213,16 +220,24 @@ function density(map: WorldMap, fields: Fields | null): Float32Array {
   return out;
 }
 
-/** Per cell: 0 off the river travel network, 1 touching it, 2 touching a wind-flagged (Nile) vertex. */
-function riverNetwork(map: WorldMap, grid: HexGrid, statics: DerivedStatics): Float32Array {
+/** Per cell: the cheapest upstream factor (upstream / downstream cost) among its river links; 0 off the network. */
+function riverNetwork(grid: HexGrid, statics: DerivedStatics): Float32Array {
   const out = new Float32Array(grid.cellCount);
   const g = statics.moveGraph;
   for (let i = 0; i < grid.cellCount; i++) {
+    let best = Infinity;
     for (let q = g.cellVertStart[i]; q < g.cellVertStart[i + 1]; q++) {
       const v = g.cellVerts[q] - grid.cellCount;
-      out[i] = Math.max(out[i], map.wind?.[v] ? 2 : 1);
+      if (g.down[v] >= 0) best = Math.min(best, g.upCost[v] / g.downCost[v]);
     }
+    out[i] = best === Infinity ? 0 : best;
   }
+  return out;
+}
+
+function windSpeed(map: WorldMap): Float32Array {
+  const out = new Float32Array(map.land.length);
+  if (map.windX && map.windY) for (let i = 0; i < out.length; i++) out[i] = Math.hypot(map.windX[i], map.windY[i]);
   return out;
 }
 

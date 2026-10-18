@@ -7,7 +7,7 @@
      Painted edits (land/sea, rainfall) apply here; marsh comes from polygons.
   3. Burn guide lines (ancient river courses) into the routing elevation,
      route runoff plus inflows from beyond the grid (the Nile) along hex
-     vertices and threshold flow onto edges.
+     vertices and threshold flow onto edges. Sample the prevailing wind.
   4. Crop to the box, apply painted river edges and cataract marks, export
      one .chmap file, and check river placement against modern river towns.
 """
@@ -33,6 +33,7 @@ from .landmarks import RIVER_CHECKS, SITES
 from .marsh import DEFAULT_MARSH, load_marsh, marsh_from_polygons, parse_marsh
 from .paint import DEFAULT_PAINT, apply_land_cells, apply_rainfall, apply_river_edges, cells_at, load_paint, parse_rainfall
 from .rivers import RiverNetwork, main_stem, route, spilled_basins
+from .wind import U_FILE, V_FILE, wind_layer
 from .sample import (
     SLOPE_RES_M,
     annual_rainfall,
@@ -137,6 +138,7 @@ def main() -> None:
     parser.add_argument("--box", choices=sorted(BOXES), default="mesopotamia")
     parser.add_argument("--elevation", type=Path, default=DEFAULT_ELEVATION, help="ETOPO 2022 GeoTIFF")
     parser.add_argument("--rainfall", type=Path, default=DEFAULT_RAINFALL, help="WorldClim 2.1 monthly prec zip")
+    parser.add_argument("--wind-dir", type=Path, default=RAW, help="folder with NCEP uwnd/vwnd.mon.ltm.nc")
     parser.add_argument("--out", type=Path, default=None, help="default: public/maps/<box>.chmap")
     parser.add_argument("--runoff-threshold", type=float, default=200.0, help="mm/yr of rain lost before any runoff")
     parser.add_argument("--runoff-coef", type=float, default=0.5, help="fraction of rain above threshold that runs off")
@@ -248,12 +250,8 @@ def main() -> None:
         vx, vy = vertex_position(frame.full_width, v)
         vlon, vlat = frame.hex_to_lonlat(np.array([vx]), np.array([vy]))
         print(f"  closed basin spills: pit near {vlon[0]:.2f}E {vlat[0]:.2f}N, {depth:.0f} m deep, {flow:.0f} m3/s")
-    # Wind flag: the main stem of each "wind" inflow, from its entry to the sea.
-    wind_full = np.zeros(net.vertex_flow.size, dtype=np.uint8)
     for inflow, v in zip(inflows, net.inflow_vertices):
         stem = main_stem(net.vertex_down, v)
-        if inflow.wind:
-            wind_full[stem] = 1
         ex, ey = vertex_position(frame.full_width, stem[-1])
         elon, elat = frame.hex_to_lonlat(np.array([ex]), np.array([ey]))
         print(
@@ -271,9 +269,10 @@ def main() -> None:
     mx, my = frame.lonlat_to_inner_hex([m.lon for m in marks], [m.lat for m in marks]) if marks else ([], [])
     cataract = cataract_layer(marks, mx, my, vx, vy, vertex_flow)
     print(f"  cataracts: {int(cataract.sum())} on the map ({len(marks)} marks)")
-    wind = wind_full[inner_to_full_vertex(frame)]
-    print(f"  wind flag: {int(wind.sum())} vertices on the map")
     lon, lat = crop_cells(frame, full_lon), crop_cells(frame, full_lat)
+    wind_x, wind_y = wind_layer(args.wind_dir, frame, lon, lat)
+    speed = np.hypot(wind_x, wind_y)
+    print(f"  prevailing wind: mean {float(speed.mean()):.1f} m/s, max {float(speed.max()):.1f}")
     sx, sy = frame.lonlat_to_inner_hex([s[1] for s in SITES], [s[2] for s in SITES])
     landmarks = [
         {"name": name, "lon": lo, "lat": la, "x": round(float(x), 3), "y": round(float(y), 3)}
@@ -287,7 +286,7 @@ def main() -> None:
         "hexKm": box.hex_km,
         "projection": frame.proj4,
         "box": {"latMin": box.lat_min, "latMax": box.lat_max, "lonMin": box.lon_min, "lonMax": box.lon_max},
-        "sources": [args.elevation.name, args.rainfall.name],
+        "sources": [args.elevation.name, args.rainfall.name, U_FILE, V_FILE],
         "params": {
             "runoffThreshold": args.runoff_threshold,
             "runoffCoef": args.runoff_coef,
@@ -318,7 +317,8 @@ def main() -> None:
         "lat": lat.astype(np.float32),
         "marsh": crop_cells(frame, marsh).astype(np.float32),
         "cataract": cataract,
-        "wind": wind,
+        "windX": wind_x,
+        "windY": wind_y,
     }
     out = args.out or REPO / "public" / "maps" / f"{box.name}.chmap"
     write_chmap(out, header, arrays)

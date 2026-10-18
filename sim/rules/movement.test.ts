@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../config";
-import { createGrid, vertexCount } from "../grid";
+import { createGrid, vertexCount, vertexPosition } from "../grid";
 import { makeTestMap } from "../testMap";
 import { buildMoveGraph, computeCrossCost } from "./movement";
 
@@ -40,17 +40,27 @@ describe("movement costs", () => {
     expect(same).toBe(open.down.length - 1);
   });
 
-  it("the wind flag sets the upstream cost factor on flagged river links", () => {
-    const map = makeTestMap(20, 30, 1);
+  it("a prevailing wind blowing upstream makes upstream travel as cheap as downstream", () => {
+    // 80 km hexes: the river course (COURSE_KM) is then a single link.
+    const map = { ...makeTestMap(20, 30, 1), hexKm: 80 };
     const grid = createGrid(map.width, map.height);
-    const cfg = { ...defaultConfig, riverNavMinFlow: 0.5, riverUpstreamFactor: 2, windUpstreamFactor: 1 };
-    const plain = buildMoveGraph(map, grid, cfg);
-    const v = plain.down.findIndex((d) => d >= 0);
-    expect(plain.upCost[v]).toBeCloseTo(2 * plain.downCost[v], 6);
-    map.wind = new Uint8Array(vertexCount(map.width, map.height));
-    map.wind[v] = map.wind[plain.down[v]] = 1;
-    const windy = buildMoveGraph(map, grid, cfg);
-    expect(windy.upCost[v]).toBeCloseTo(windy.downCost[v], 6);
+    const cfg = { ...defaultConfig, riverNavMinFlow: 0.5, riverUpstreamFactor: 4, windAssistRef: 3 };
+    const calm = buildMoveGraph(map, grid, cfg);
+    const v = calm.down.findIndex((d) => d >= 0);
+    expect(calm.upCost[v]).toBeCloseTo(4 * calm.downCost[v], 6);
+    // Wind along the link's upstream direction, at 3 m/s, then at 1.5 m/s, then reversed.
+    const [ax, ay] = vertexPosition(grid, v);
+    const [bx, by] = vertexPosition(grid, calm.down[v]);
+    const len = Math.hypot(ax - bx, ay - by);
+    const blow = (speed: number) => {
+      map.windX = new Float32Array(grid.cellCount).fill((speed * (ax - bx)) / len);
+      map.windY = new Float32Array(grid.cellCount).fill((speed * (ay - by)) / len);
+      const g = buildMoveGraph(map, grid, cfg);
+      return g.upCost[v] / g.downCost[v];
+    };
+    expect(blow(3)).toBeCloseTo(1, 5);
+    expect(blow(1.5)).toBeCloseTo(2.5, 5);
+    expect(blow(-3)).toBeCloseTo(4, 5); // wind behind the current: towing
   });
 
   it("terrain costs scale with hex size, river crossings and boarding don't", () => {

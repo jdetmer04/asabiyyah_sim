@@ -24,10 +24,12 @@ Historical corrections live in `tools/pipeline/corrections/`:
 - `paint.json`, exported by the app's paint tool and applied last if present.
 
 Rerun the pipeline after changing any of them and check its river report.
-Layers added after the first maps (`marsh`, `cataract`, `wind`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
+Layers added after the first maps (`marsh`, `cataract`, `windX`/`windY`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
 Two maps: `mesopotamia` (10 km) and `near_east` (15 km, `?map=near_east`). Both are built with all defaults; every correction file applies to both (entries off a box's grid are ignored). The others:
 - `lakes.json`: lakes become sea, and `sinks` end closed basins. WorldClim has data over lakes, and the priority flood spills every closed basin as a fake river.
-- `inflows.json`: the Nile enters at Wadi Halfa, and its main stem is exported as the per-vertex `wind` layer.
+- `inflows.json`: the Nile enters at Wadi Halfa.
+
+The prevailing wind (`wind.py`) is the per-cell annual mean wind vector from NCEP/NCAR reanalysis (`uwnd`/`vwnd.mon.ltm.nc` in tools/data/raw), rotated into grid coordinates (`windX`/`windY`, m/s, y down).
 
 Slope is always sampled at 1.25 km (`SLOPE_RES_M`).
 
@@ -68,7 +70,11 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
   - The sim counts costs in units of 10 km (`COST_UNIT_KM`), so the 10 km map is bit-identical to the old per-hex code (`scripts/statehash.ts` checks this).
   - Per 10 km hex, scaled by cell area: θ (and founding probability), R₀; irrigationDecay is per 10 km.
   - ρPA stays per cell: dividing it by area made 15 km polities almost never split (frontier band is one hex wide).
-- Egypt target: Nile-only cheap travel passes it, general cheap rivers don't (core-rules.md, Validation targets). `windUpstreamFactor` stays 1 (the spec's "upstream cheap too") until Jack decides; 0.3 passes 23/24.
+- Rivers (Revised Oct 18, Jack: no rule may single out a river; let history emerge from general mechanisms, don't railroad):
+  - Downstream costs `riverTravelCost` 0.2 of land per km. Upstream is towed at `riverUpstreamFactor` 4.
+  - The upstream factor falls to 1 with a tailwind of `windAssistRef` (3 m/s) along the course over `COURSE_KM` (40 km).
+  - This sails the Nile and tows the Tigris/Euphrates. Egypt still only passes 4/24: it unifies first but doesn't hold (next: culture vector / pastoralists).
+  - A hand-set Nile discount passed 23/24 and was rejected.
 - Rule 5: asabiyya has a floor (`asabiyyaMin`) so logistic frontier growth can restart. The revolting group that contains its owner's center doesn't split off (otherwise a too-weak polity re-founds itself under a new id every pass). Losing the center costs `centerLossPenalty` of asabiyya on all the polity's cells.
 - `rule5: false` turns off asabiyya dynamics and fission, reproducing milestone 3's rules; checks/milestone3.test.ts uses it.
 - Tried and rejected: requiring conquerors to beat local resistance R_j to take an owned cell (more churn, not less).

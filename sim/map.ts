@@ -33,8 +33,9 @@ export interface WorldMap {
   marsh?: Float32Array;
   /** Optional per-vertex cataract marks (1 = cuts the river travel network); missing = none. */
   cataract?: Uint8Array;
-  /** Optional per-vertex wind flag (1 = upstream travel costs windUpstreamFactor: the Nile's main stem); missing = none. */
-  wind?: Uint8Array;
+  /** Optional per-cell prevailing wind, m/s, in grid coordinates (x right, y down): the direction it blows toward. Missing = calm. */
+  windX?: Float32Array;
+  windY?: Float32Array;
 }
 
 export interface Landmark {
@@ -49,7 +50,7 @@ export function gridFor(map: WorldMap): HexGrid {
 
 export function validateMap(map: WorldMap): void {
   const n = map.width * map.height;
-  const perCell = { elevation: map.elevation, rainfall: map.rainfall, slope: map.slope, land: map.land, marsh: map.marsh };
+  const perCell = { elevation: map.elevation, rainfall: map.rainfall, slope: map.slope, land: map.land, marsh: map.marsh, windX: map.windX, windY: map.windY };
   for (const [name, arr] of Object.entries(perCell)) {
     if (arr && arr.length !== n) throw new Error(`map.${name} has length ${arr.length}, expected ${n}`);
   }
@@ -57,7 +58,7 @@ export function validateMap(map: WorldMap): void {
     throw new Error(`map.riverFlow has length ${map.riverFlow.length}, expected ${n * 3}`);
   }
   const nv = vertexCount(map.width, map.height);
-  for (const [name, arr] of Object.entries({ vertexFlow: map.vertexFlow, vertexDown: map.vertexDown, cataract: map.cataract, wind: map.wind })) {
+  for (const [name, arr] of Object.entries({ vertexFlow: map.vertexFlow, vertexDown: map.vertexDown, cataract: map.cataract })) {
     if (arr && arr.length !== nv) throw new Error(`map.${name} has length ${arr.length}, expected ${nv}`);
   }
 }

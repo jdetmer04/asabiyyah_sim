@@ -3,10 +3,7 @@
 Each inflow adds a fixed discharge (m^3/s) at the lowest corner of the hex
 containing its [lon, lat] point, before flow is accumulated. Place it on the
 valley floor well inside the padded grid: boundary vertices are outlets, so
-water injected there leaves the map at once. With "wind": true, every vertex
-from the injection point down the receiver chain to the sea (the main stem)
-is flagged so the sim makes upstream travel as cheap as downstream there
-(the Nile's current runs north while the prevailing wind blows south).
+water injected there leaves the map at once.
 """
 
 import json
@@ -22,12 +19,11 @@ class Inflow:
     lon: float
     lat: float
     flow: float  # m^3/s
-    wind: bool = False
 
 
 def parse_inflows(data: dict) -> list[Inflow]:
     return [
-        Inflow(i.get("name", ""), float(i["lon"]), float(i["lat"]), float(i["flow"]), bool(i.get("wind", False)))
+        Inflow(i.get("name", ""), float(i["lon"]), float(i["lat"]), float(i["flow"]))
         for i in data.get("inflows", [])
     ]
 

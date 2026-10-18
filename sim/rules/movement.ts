@@ -1,5 +1,5 @@
 import { hexScale, REF_HEX_KM, type SimConfig } from "../config";
-import { HEX_RADIUS, vertexCount, vertexId, type HexGrid } from "../grid";
+import { cellAt, HEX_RADIUS, vertexCount, vertexId, vertexPosition, type HexGrid } from "../grid";
 import type { WorldMap } from "../map";
 
 /**
@@ -60,9 +60,9 @@ function edgeCostParts(map: WorldMap, grid: HexGrid, config: SimConfig) {
  *   riverBoardKm each way. Boarding + alighting is at least a full river
  *   crossing, so the network never becomes a free way across a contested river.
  * - Vertex to vertex along the river: per-edge travel cost (riverTravelCost
- *   per km, cheaper for bigger rivers); upstream costs riverUpstreamFactor
- *   times more, or windUpstreamFactor where both ends are wind-flagged (the
- *   Nile's main stem: sail south on the north wind, drift north on the current).
+ *   per km, cheaper for bigger rivers). Upstream, boats are towed or rowed
+ *   (riverUpstreamFactor times the downstream cost) unless the prevailing wind
+ *   blows upstream: see upstreamFactor().
  *
  * Cataract marks cut the network: a marked vertex has no downstream link, so
  * travel along the river stops there (boarding above and below still works).
@@ -118,8 +118,7 @@ export function buildMoveGraph(map: WorldMap, grid: HexGrid, config: SimConfig):
     const nav = Math.min(1, Math.sqrt(flow / config.riverNavFlowRef));
     down[v] = to;
     downCost[v] = (HEX_RADIUS * s * config.riverTravelCost) / Math.max(nav, 0.25);
-    const windy = map.wind?.[v] && map.wind[to];
-    upCost[v] = downCost[v] * (windy ? config.windUpstreamFactor : config.riverUpstreamFactor);
+    upCost[v] = downCost[v] * upstreamFactor(map, grid, config, v, to);
     onNet[v] = onNet[to] = 1;
   }
 
@@ -198,4 +197,38 @@ export function buildMoveGraph(map: WorldMap, grid: HexGrid, config: SimConfig):
     boardCost: config.riverBoardKm / COST_UNIT_KM,
     nodeCount: n + nv,
   };
+}
+
+/** River course direction is measured over this many km downstream, not per hex edge (edges zigzag ±60° off the course). */
+export const COURSE_KM = 40;
+
+/**
+ * Upstream cost multiplier for the river link v -> to (to is downstream).
+ * The tailwind is the prevailing wind's component pointing upstream (m/s;
+ * map.windX/Y at the link), along the river's course over the next COURSE_KM.
+ * Sailing upstream needs a wind that beats the current: with tailwind >=
+ * windAssistRef it costs the same as going downstream (factor 1); with none it
+ * is towing or rowing (riverUpstreamFactor), linear in between. The Nile flows
+ * north under a steady north wind; the Tigris and Euphrates flow south-east
+ * with their north-westerly wind behind the current, so they are towed.
+ * Downstream travel ignores the wind.
+ */
+export function upstreamFactor(map: WorldMap, grid: HexGrid, config: SimConfig, v: number, to: number): number {
+  const towing = config.riverUpstreamFactor;
+  if (!map.windX || !map.windY || config.windAssistRef <= 0) return towing;
+  const [ax, ay] = vertexPosition(grid, v);
+  const [bx, by] = vertexPosition(grid, to);
+  const c = cellAt(grid, (ax + bx) / 2, (ay + by) / 2);
+  if (c < 0) return towing;
+  // Follow the river down from v for about COURSE_KM.
+  const links = Math.max(1, Math.round(COURSE_KM / (map.hexKm * HEX_RADIUS)));
+  let end = to;
+  for (let k = 1; k < links && map.vertexDown[end] >= 0; k++) end = map.vertexDown[end];
+  const [ex, ey] = vertexPosition(grid, end);
+  const len = Math.hypot(ex - ax, ey - ay);
+  if (len === 0) return towing;
+  // Upstream points from the downstream end back to v.
+  const tail = (map.windX[c] * (ax - ex) + map.windY[c] * (ay - ey)) / len;
+  const assist = Math.min(1, Math.max(0, tail / config.windAssistRef));
+  return towing - (towing - 1) * assist;
 }

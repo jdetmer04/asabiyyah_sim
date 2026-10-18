@@ -330,3 +330,12 @@ body.painting canvas {
 #paint-panel .small {
   overflow-wrap: anywhere;
 }
+.wind-arrow {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  text-shadow: 0 0 2px #000;
+  pointer-events: none;
+}

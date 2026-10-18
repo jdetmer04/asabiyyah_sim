@@ -1,5 +1,5 @@
 import { defaultConfig, type SimConfig } from "../sim/config";
-import { cellAt, createGrid, vertexPosition } from "../sim/grid";
+import { cellAt, cellCenter, createGrid, vertexPosition } from "../sim/grid";
 import type { WorldMap } from "../sim/map";
 import { computeStatics } from "../sim/statics";
 import { makeTestMap } from "../sim/testMap";
@@ -73,6 +73,7 @@ renderer.onDraw = () => {
   };
   for (const { lm, el } of siteEls) place(el, lm.x, lm.y);
   for (const { x, y, el } of cataractEls) place(el, x, y);
+  for (const { x, y, el } of windEls) place(el, x, y);
 };
 labelsBox.onchange = () => {
   labelsLayer.style.display = labelsBox.checked ? "" : "none";
@@ -97,6 +98,31 @@ function showCataracts(): void {
   renderer.requestDraw();
 }
 showCataracts();
+
+// Wind arrows (every WIND_STEP cells), shown with the "Prevailing wind" map mode.
+const WIND_STEP = 6;
+let windEls: { x: number; y: number; el: HTMLDivElement }[] = [];
+function showWindArrows(on: boolean): void {
+  for (const w of windEls) w.el.remove();
+  windEls = [];
+  if (!on || !map.windX || !map.windY) return renderer.requestDraw();
+  for (let row = WIND_STEP >> 1; row < map.height; row += WIND_STEP) {
+    for (let col = WIND_STEP >> 1; col < map.width; col += WIND_STEP) {
+      const c = row * map.width + col;
+      const speed = Math.hypot(map.windX[c], map.windY[c]);
+      if (speed < 0.2) continue;
+      const [x, y] = cellCenter(grid, c);
+      const el = document.createElement("div");
+      el.className = "wind-arrow";
+      el.textContent = "➜";
+      el.style.rotate = `${Math.atan2(map.windY[c], map.windX[c])}rad`;
+      el.style.opacity = `${Math.min(1, 0.35 + speed / 4)}`;
+      labelsLayer.append(el);
+      windEls.push({ x, y, el });
+    }
+  }
+  renderer.requestDraw();
+}
 
 // ---- Overlays and legend ----
 
@@ -129,6 +155,7 @@ function selectOverlay(id: string): void {
   overlaySel.value = id;
   current = overlays.find((o) => o.id === id)!;
   showOverlay();
+  showWindArrows(id === "wind");
 }
 overlaySel.onchange = () => selectOverlay(overlaySel.value);
 showOverlay();

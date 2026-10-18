@@ -45,6 +45,7 @@ already present are skipped):
 | --- | --- | --- |
 | `ETOPO_2022_v1_60s_N90W180_surface.tif` | ETOPO 2022 v1 surface elevation, NOAA NCEI (~466 MB) | 60 arc-sec (~1.85 km) |
 | `wc2.1_2.5m_prec.zip` | WorldClim 2.1 monthly precipitation, geodata.ucdavis.edu (~72 MB) | 2.5 arc-min (~4.6 km) |
+| `uwnd.mon.ltm.nc`, `vwnd.mon.ltm.nc` | NCEP/NCAR Reanalysis 1 long-term monthly mean wind at sigma 0.995, NOAA PSL (~0.7 MB each) | 2.5° |
 
 fetch.py and the README record sources and URLs only, not licence terms (the spec
 says both are free); check the providers' terms before redistributing the rasters.
@@ -181,8 +182,7 @@ Two additions ([inflows.py](../tools/pipeline/inflows.py), `route(..., inflows, 
   marshes).
 
 After routing, each inflow's main stem (`main_stem`: its entry vertex down the
-receiver chain to the outlet) is printed, and for `"wind": true` inflows flagged in
-a per-vertex `wind` layer (cropped like `vertexFlow`). `--basin-report` prints
+receiver chain to the outlet) is printed. `--basin-report` prints
 filled pits at least 30 m deep that spill at least `--min-flow`
 (`spilled_basins`): a hint for missing sinks, though gorges and guide ends show up
 too.
@@ -267,7 +267,7 @@ until the header length is stable, since offsets depend on it.
 | `lon`, `lat` | f32 | cells | degrees at cell centers |
 | `marsh` | f32 | cells | marsh fraction 0..1 (optional) |
 | `cataract` | u8 | vertices | 1 = cuts the river travel network (optional) |
-| `wind` | u8 | vertices | 1 = wind-flagged main stem: upstream as cheap as downstream (optional) |
+| `windX`, `windY` | f32 | cells | prevailing wind, m/s, grid frame (x right, y down; optional) |
 
 Only `float32`, `int32`, `uint8` are supported (`DTYPES`; anything else is a
 `KeyError`). The reader checks magic and `version === 1`, copies each array into its
@@ -275,7 +275,7 @@ own buffer, and returns a `WorldMap` ([sim/map.ts](../sim/map.ts); `validateMap`
 checks lengths). It uses only `name`, `width`, `height`, `hexKm`, `landmarks` and
 `arrays`, plus `paintEdits` for the paint tool. It ignores unknown arrays and throws
 on any missing required one, including `lon` and `lat`, which `WorldMap` declares
-optional. `marsh`, `cataract` and `wind` are read with an optional getter, so maps
+optional. `marsh`, `cataract`, `windX` and `windY` are read with an optional getter, so maps
 built before them still load; new layers should do the same.
 
 ## 6. River check report
@@ -461,24 +461,25 @@ what was done:
    printout covers `SHORE_SITES` on the grid (Buto added).
 5. **Cataract layer.** *Done:* the Aswan mark lands on the main stem
    (`checks/neareast.test.ts`).
-6. **Wind flag data.** *Done:* `"wind": true` on the Nile inflow flags its main stem
-   (148 vertices on the map) in the `wind` layer.
+6. **Wind data.** *Done, as a field rather than a flag:* `wind.py` samples the NCEP
+   prevailing wind for every cell (`windX`/`windY`); the sim decides per river link.
 
 ### Sim and UI (`sim/`, `ui/`)
 
-7. **Read new layers.** *Done:* `wind` is optional in `parseChmap`/`WorldMap`;
-   "River network" overlay (1 navigable, 2 wind-flagged; cataracts as red marks).
+7. **Read new layers.** *Done:* `windX`/`windY` optional in `parseChmap`/`WorldMap`.
+   Overlays: "Prevailing wind" (speed, with arrows) and "River network (upstream
+   cost)" (each cell's cheapest upstream factor; cataracts as red marks).
 8. **Cataracts cut the network.** Built earlier; borders do sit near Aswan in sampled
    runs, not yet measured.
-9. **Per-river wind flag.** *Done:* `upCost` per vertex; on wind-flagged links
-   upstream costs `windUpstreamFactor` (default 1) times downstream.
+9. **Wind rule.** *Done, general:* `upCost` per vertex from `upstreamFactor()` in
+   `sim/rules/movement.ts` (tailwind along the course vs `windAssistRef`).
 10. **Per-km parameters.** *Done* (core-rules.md, "Scale"); the 10 km map is
     bit-identical.
 11. **Validation.** *Done:* "Egypt unifies easily" in `sim/validation.ts`, and
     `checks/neareast.test.ts` (map structure and that the target is scored).
     Expect ~75 simulated years/s per process; a 24-seed batch takes ~2 minutes.
 
-**Result:** at the default config Egypt passes 2/24 held-out seeds. A Nile-only
-discount (`windUpstreamFactor` 0.3) passes 23/24; cheaper rivers everywhere unify
-Mesopotamia as well. Details and the open decision: core-rules.md (Validation
+**Result:** with the wind rule Egypt passes 4/24 held-out seeds. It unifies first
+but doesn't hold it. A hand-set Nile discount (rejected) passed 23/24, and cheaper
+rivers everywhere unify Mesopotamia as well. Details and the open decision: core-rules.md (Validation
 targets, "Egypt") and STATUS.md (question 6).

@@ -188,7 +188,15 @@ Rivers are therefore internal arteries for whoever holds both banks and defensiv
 
 - Moving vertex-to-vertex along a river is cheap, scaled by navigability (flow).
 - A cell touching a river can board or leave the network for a fixed cost. Boarding plus leaving costs at least a full river crossing, so the network is never a free way across a contested river (a river vertex touches cells on both banks).
-- Downstream can be cheaper than upstream. A per-river wind flag makes upstream travel cheap too, as on the Nile, where the current runs north and the prevailing wind blows south. *(Built Oct 18: the pipeline flags the Nile's main stem from where its inflow enters to the sea, a per-vertex `wind` layer; there upstream costs `windUpstreamFactor` (default 1, i.e. the same as downstream) instead of `riverUpstreamFactor` (2). See "Egypt" under Validation targets for what it does and doesn't achieve.)*
+- Downstream can be cheaper than upstream. A per-river wind flag makes upstream travel cheap too, as on the Nile, where the current runs north and the prevailing wind blows south.
+
+> **Revised (Oct 18, 2026, Jack: no rule that singles out a river).** The wind is data, not a per-river flag, and one transport rule holds for every river:
+> - **Downstream:** `riverTravelCost` 0.2 of flat land per km, from 0.3. Diocletian's price edict puts inland-water freight at roughly 1/5 of land freight.
+> - **Upstream:** boats are towed or rowed at `riverUpstreamFactor` 4 times the downstream cost (was 2), unless the prevailing wind blows upstream.
+> - **Wind assist:** the tailwind is the wind component pointing up the river's course, measured over the next 40 km (hex edges zigzag ±60° off the course). The factor falls linearly from 4 to 1 as the tailwind rises from 0 to `windAssistRef` (3 m/s).
+> - **The wind field:** the pipeline's per-cell `windX`/`windY`, the annual mean wind vector from NCEP/NCAR reanalysis (1981–2010 monthly means, 2.5°). A steady wind keeps its speed in the mean; a seasonal one averages down.
+>
+> Nothing names the Nile. The data gives Egypt a steady 3.1–3.6 m/s north wind up a north-flowing river: upstream factor 1.00 on the median Nile link. Iraq's north-westerly wind (~1.2 m/s, unsteady) blows down the south-east-flowing Tigris and Euphrates: factor 4.00 there and on the middle Euphrates. The Kura/Aras gets ~3.1.
 - A cataract mark (paint tool, or `tools/pipeline/corrections/cataracts.json`) cuts the network at a vertex: the river has no downstream link there, though boarding above and below still works. The First Cataract at Aswan should then emerge as a long-lived southern frontier of Egypt. *(Built Oct 18. On the Near East map the Aswan mark lands on the Nile's main stem; in sampled runs polity borders do sit near it, not yet measured systematically.)*
 
 This lets power reach far up and down a valley while dropping off fast into the desert or hills beside it: the shape of a riverine state.
@@ -327,7 +335,7 @@ Six milestones, each ending in something to watch and an exit check; nothing mov
 5. **Timeline and event log.** Snapshots, scrubber, event list. Exit: scrubbing back and replaying gives identical history.
 6. **Tuning and validation.** Live sliders, batch runs over seeds, comparison against the targets below. Then expand to the Near East box.
 
-Status (Oct 18, 2026): milestones 1–6 pass their exit checks on the Mesopotamia box (`checks/milestone*.test.ts`). The Near East box is built (`public/maps/near_east.chmap`, with the Nile, its delta, the Aswan cataract and the wind flag) and scored; "Egypt unifies easily" fails at the default config (see below). See `docs/STATUS.md` and `docs/worldgen.md`.
+Status (Oct 18, 2026): milestones 1–6 pass their exit checks on the Mesopotamia box (`checks/milestone*.test.ts`). The Near East box is built (`public/maps/near_east.chmap`, with the Nile, its delta, the Aswan cataract and the prevailing wind) and scored; "Egypt unifies easily" mostly fails (4/24, see below). See `docs/STATUS.md` and `docs/worldgen.md`.
 
 ## Validation targets
 
@@ -344,12 +352,24 @@ The sim is validated qualitatively against well-known patterns, across many seed
 
 The Egypt-versus-Mesopotamia contrast is the strongest single test, because it should come from geography alone.
 
-Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each). Mesopotamia map (with the marsh layer, and since Oct 18 lakes as sinks): alluvial concentration, city-states first and highland resistance pass 24/24; rivers as frontiers 23/24; consolidation then fragmentation 18/24. Near East map, same config: 24/24, 23/24, 24/24, 24/24 and 14/24, and Egypt unifies easily 2/24. "Rivers as frontiers" is measured on borders that last 200+ years.
+Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each, with the wind-based river rule). "Rivers as frontiers" is measured on borders that last 200+ years.
 
-**Egypt (Oct 18).** Scored on the Near East map against the alluvium in the same run. "Unified" means one polity holds at least 50% of the region's people. Egypt passes if it unifies first and its longest unified spell is longer than the alluvium's and at least 100 years. At the default config the delta usually falls to one polity but the valley splits into a dozen nome-sized polities. Egypt touches 50% for 25–75 years early on and never holds it. Findings:
+| Target | Mesopotamia | Near East |
+| --- | --- | --- |
+| Alluvial concentration | 24/24 | 24/24 |
+| City-states first | 23/24 | 22/24 |
+| Consolidation, then fragmentation | 23/24 | 17/24 |
+| Highland resistance | 24/24 | 24/24 |
+| Rivers as frontiers | 20/24 | 21/24 |
+| Egypt unifies easily | n/a | 4/24 |
+
+The Mesopotamia map has the marsh layer and, since Oct 18, lakes as sinks. Before the wind rule (river travel 0.3, upstream ×2) the two maps had 24, 24, 18, 24, 23 and 24, 23, 14, 24, 24 with Egypt 2/24.
+
+**Egypt (Oct 18).** Scored on the Near East map against the alluvium in the same run. "Unified" means one polity holds at least 50% of the region's people. Egypt passes if it unifies first and its longest unified spell is longer than the alluvium's and at least 100 years. Before the wind rule the delta usually fell to one polity, but the valley split into a dozen nome-sized polities and Egypt touched 50% only for 25–75 years early on. With the wind rule Egypt unifies first in most runs (often by year 75), before the alluvium, but holds it for only 25–175 years: 4/24 pass. Findings:
 - *Food isn't the problem.* At 15 km a valley hex mixes the floodplain with desert cliffs, so it has low irrigation access. Experimentally measuring slope on the valley floor only nearly tripled the valley's Ymax (to the alluvium's density), and Egypt fragmented *more*: more surplus, more founders.
 - *Reach along a 700 km corridor is.* Aswan to Memphis by river at `riverTravelCost` 0.3 is ~210 km of flat-land cost, a power decay of about e⁷ at λ = 30 km. Making all rivers cheaper (0.15, boarding 10 km) passes Egypt 10/12. It also unifies the alluvium early: city-states first 1/12, rivers as frontiers 0/12. This is the spec's warning: "too cheap and every river valley unifies instantly".
-- *A per-river rule works.* Only the wind-flagged Nile made cheaper (`windUpstreamFactor` 0.3, upstream cheaper than downstream) passes Egypt 23/24 on held-out seeds 13–36. The Mesopotamian targets stay at 24, 23, 14, 24 and 21/24. This answers the open question in favor of a per-river flag. But the flag must make the Nile cheaper overall, not just upstream equal to downstream, which goes beyond this spec's wording; not adopted pending Jack's decision.
+- *A Nile-only discount would pass but is railroading.* Upstream on a hand-flagged Nile cheaper than downstream (factor 0.3) passed 23/24. Jack rejected it: no rule should single out a river.
+- *The wind rule (adopted) is necessary but not sufficient.* It lets Egypt unify first, and it improves consolidation then fragmentation on both maps (18 → 23/24 on Mesopotamia). But Egyptian unity doesn't last. The likely missing piece is cohesion: every border counts as a frontier, so nome-versus-nome borders keep each small polity cohesive and quick to revolt. Next candidates: the culture vector, with asabiyya growing only across cultural difference (backlog 4), and pastoralists on the desert edges (backlog 5).
 
 ## Backlog and open questions
 
@@ -370,7 +390,7 @@ Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each). Mes
 
 ### Open questions
 
-- **River tuning:** how cheap should along-river travel be relative to land, and how big the boarding cost? Too cheap and every river valley unifies instantly; too expensive and the Egypt test fails. Also: a wind flag per river, or a general rule? *Tested Oct 18 (Validation targets, "Egypt"): a general cheaper-river rule unifies Mesopotamia too; a per-river flag that makes the Nile cheaper than other rivers passes Egypt and keeps the Mesopotamian targets. How much cheaper, and whether the flag may go below "upstream = downstream", is Jack's call.*
+- **River tuning:** how cheap should along-river travel be relative to land, and how big the boarding cost? Too cheap and every river valley unifies instantly; too expensive and the Egypt test fails. Also: a wind flag per river, or a general rule? *Decided Oct 18 (Jack: no rule that singles out a river): a general rule, with downstream at 0.2 of land per km, upstream towed at ×4, and upstream sailing as cheap as downstream with a ≥ 3 m/s tailwind from the prevailing-wind data (see "River network"). Making all rivers cheaper instead unifies Mesopotamia too.*
 - Should marsh lower food potential (Ymax)? *Decided Oct 18 (Jack: follow the history): yes, marsh feeds at about 40% of irrigated farmland; see Rule 1.*
 - Should extraction (τ) reduce the population's own surplus? It adds a real feedback (heavy states starve their peasants) but also a new failure mode. Leaving it out of v0. *Still out; the set-aside share σ in Rule 2 plays a related role.*
 - Does a polity's capital stay put, or drift toward its surplus center over time? *v0: it stays put and moves only when captured or lost.*

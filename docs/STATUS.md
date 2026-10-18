@@ -1,6 +1,6 @@
 # Status and to-dos
 
-Last updated 2026-10-18, after the Near East map, per-km parameters and the Egypt target (third session that day). Design spec:
+Last updated 2026-10-18, after the Near East map, per-km parameters, the Egypt target and the wind-based river rule (third session that day). Design spec:
 [core-rules.md](core-rules.md). Working rules and decisions: [CLAUDE.md](../CLAUDE.md).
 
 ## Where things stand
@@ -19,25 +19,38 @@ fails at the default config (see "Near East map" below).
 | 5 Timeline and event log | `milestone5.test.ts` | scrub back + replay is identical |
 | 6 Tuning and validation | `milestone6.test.ts`, `npm run batch` | see below |
 
-Validation on held-out seeds 13–36 (3,000 years each, default config):
+Validation on held-out seeds 13–36 (3,000 years each, default config, which now includes the wind-based river rule):
 
-| Target | Mesopotamia | Near East | Near East, `windUpstreamFactor` 0.3 | Mesopotamia before lakes (marsh layer) |
+| Target | Mesopotamia | Near East | Mesopotamia before the wind rule | Near East before the wind rule |
 | --- | --- | --- | --- | --- |
 | Alluvial concentration | 24/24 | 24/24 | 24/24 | 24/24 |
-| City-states first | 24/24 | 23/24 | 23/24 | 22/24 |
+| City-states first | 23/24 | 22/24 | 24/24 | 23/24 |
 | Highland resistance | 24/24 | 24/24 | 24/24 | 24/24 |
-| Rivers as frontiers | 23/24 | 24/24 | 21/24 | 21/24 |
-| Consolidation then fragmentation | 18/24 | 14/24 | 14/24 | 19/24 |
-| Egypt unifies easily | n/a | **2/24** | 23/24 | not run |
-| Births per century | 51.7 | 68.5 (larger map) | 67.2 | 52.0 |
+| Rivers as frontiers | 20/24 | 21/24 | 23/24 | 24/24 |
+| Consolidation then fragmentation | **23/24** | 17/24 | 18/24 | 14/24 |
+| Egypt unifies easily | n/a | **4/24** | n/a | 2/24 |
+| Births per century | 48.3 | 60.7 (larger map) | 51.7 | 68.5 |
 
 "Mesopotamia" is the map rebuilt with lakes as sinks (Lake Urmia's basin had been spilling ~250 m³/s into the Tigris). On the Near East map, alluvial concentration counts the alluvium or Egypt (the spec's "and along the Nile").
+
+**Wind-based river rule (Oct 18, Jack's direction: general mechanisms, no railroading):**
+- Prevailing wind from NCEP/NCAR reanalysis per cell (`windX`/`windY`).
+- One rule for every river:
+  - downstream 0.2 of land cost per km;
+  - upstream towed at ×4;
+  - with a tailwind up the river's course (over 40 km) the factor falls to 1 at 3 m/s.
+- The Nile sails (median factor 1.00) and the Tigris/Euphrates tow (4.00); no rule names a river.
+- Overlays: "Prevailing wind" with arrows, and "River network (upstream cost)".
+- Effect on held-out seeds (table above):
+  - consolidation then fragmentation 18 → 23/24 on Mesopotamia, 14 → 17/24 on the Near East;
+  - rivers as frontiers 23 → 20/24;
+  - Egypt 2 → 4/24. Egypt now unifies first in most runs (often by year 75) but holds only 25–175 years.
 
 **Near East map, per-km parameters and the Egypt target (to-dos 4 and 5, done; Egypt fails):**
 - **Map** (`public/maps/near_east.chmap`, docs/worldgen.md section 9):
   - The Nile enters as a 2,800 m³/s inflow at Wadi Halfa (`corrections/inflows.json`).
   - The valley routes on terrain. The delta has one guided branch, the Sebennytic (Herodotus' "straight" course), plus lagoon coast and northern-delta marsh corrections.
-  - The Aswan cataract lands on the main stem. The main stem is flagged for the wind rule (`wind` layer, River network overlay).
+  - The Aswan cataract lands on the main stem.
   - Lakes become sea and closed basins get sinks (`corrections/lakes.json`). Without them the Caspian was land and Iran's playas spilled straight fake rivers to the map edge.
 - **Per km** (core-rules.md, "Scale"):
   - λ and the river costs are in km; θ and R₀ are per 10 km hex, scaled by area.
@@ -45,11 +58,10 @@ Validation on held-out seeds 13–36 (3,000 years each, default config):
   - Slope is sampled at 1.25 km on every map (the 15 km grid had read 12% flatter).
   - The Mesopotamia box built at 15 km reproduces the 10 km results except rivers as frontiers (15/24 vs 23/24).
 - **Egypt target** (`sim/validation.ts`): Egypt (the region north of the First Cataract) must unify (one polity holding ≥ 50% of its people) before the alluvium does. Its longest unified spell must also be longer than the alluvium's, and at least 100 years.
-  - At the default config the delta unifies but the valley splits into nome-sized polities, so Egypt fails 2/24.
+  - Before the wind rule, the delta unified but the valley split into nome-sized polities: Egypt failed 2/24. With the wind rule: 4/24.
   - Richer valley land (floor slope) made it worse.
   - Cheaper rivers everywhere pass Egypt but unify the alluvium early (city-states 1/12).
-  - Only a Nile-specific discount works: `windUpstreamFactor` 0.3, upstream cheaper than downstream. It passes 23/24 with the Mesopotamian targets intact.
-  - That goes beyond the spec's "upstream cheap too", so it is **not adopted; Jack to decide** (question 6 below).
+  - A hand-set Nile discount (upstream ×0.3) passed 23/24; rejected by Jack as railroading.
 
 **Marsh layer and paint tool (to-do 1, done):**
 - **Marsh layer:** per-cell marsh fraction from `tools/pipeline/corrections/ancient_marsh.json`: the Ur–Eridu–Lagash fringe, the central marshes up to Amarah, and the Hawizeh. That is 125 hexes, 10% of the alluvium. It has a Marsh overlay. Tuned for history at Jack's direction:
@@ -180,8 +192,9 @@ session. Keep the c. 3000 BCE start ("keep it simple") for now.
      - Egypt 3/12 (default 2/24).
      - Mesopotamia map: city-states 11/12, consolidation 11/12, rivers 10/12.
      - Necessary but not sufficient.
+   - **Done:** the wind field from data replaced the hand-set flag (see "Wind-based
+     river rule" above). Egypt 4/24: it unifies first but doesn't hold.
    - Next candidates:
-     - a wind field from data instead of the hand-set Nile flag;
      - the spec's culture vector, so asabiyya grows only across cultural
        difference, not between neighboring nomes;
      - pastoralists, so desert edges become real metaethnic frontiers.

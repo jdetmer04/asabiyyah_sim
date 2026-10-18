@@ -61,7 +61,7 @@ Map pipeline setup: see [tools/README.md](tools/README.md).
   resistance and rivers as frontiers pass 24/24; consolidation then
   fragmentation 18/24. The Near East box (`?map=near_east`, 15 km hexes, with the
   Nile) is built and the "Egypt unifies easily" target runs on it; at the
-  default config Egypt rarely unifies (2/24). See docs/STATUS.md.
+  default config Egypt rarely unifies (4/24: it unifies first, but doesn't hold). See docs/STATUS.md.
 - Geometry pass: unfarmed land can't be claimed (borders follow the edge of
   farming), power projects over 12 neighbors (near-circular reach), local
   resistance is mostly cohesive people (rho P A), plus an "asabiyya by polity"

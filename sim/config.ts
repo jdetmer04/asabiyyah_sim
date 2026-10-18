@@ -50,10 +50,10 @@ export interface SimConfig {
   riverNavFlowRef: number;
   /** Cost per km of travel along a fully navigable river, downstream, as a multiple of flat land */
   riverTravelCost: number;
-  /** Upstream travel costs this many times downstream */
+  /** Upstream travel without a following wind (towing, rowing) costs this many times downstream */
   riverUpstreamFactor: number;
-  /** Upstream factor on wind-flagged rivers (the Nile: current north, prevailing wind south) */
-  windUpstreamFactor: number;
+  /** Prevailing wind (m/s) blowing upstream at which sailing upstream costs the same as going downstream */
+  windAssistRef: number;
   /** Cost to board or leave the river network (each way), in km of flat land */
   riverBoardKm: number;
 
@@ -135,9 +135,9 @@ export const defaultConfig: Readonly<SimConfig> = {
   ownedRiverFactor: 0.1,
   riverNavMinFlow: 100,
   riverNavFlowRef: 500,
-  riverTravelCost: 0.3,
-  riverUpstreamFactor: 2,
-  windUpstreamFactor: 1,
+  riverTravelCost: 0.2,
+  riverUpstreamFactor: 4,
+  windAssistRef: 3,
   riverBoardKm: 20,
 
   initialPopFraction: 0.1,

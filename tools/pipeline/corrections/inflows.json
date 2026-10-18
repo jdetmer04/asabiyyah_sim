@@ -1,6 +1,6 @@
 {
-  "description": "Rivers entering the grid from beyond its padding, added as a fixed discharge at the lowest corner of the hex containing each point (see inflows.py). The Nile's sources are far south of every box, so its mean pre-dam discharge at Aswan (~2,800 m^3/s, i.e. ~88 km^3/yr) enters on the valley floor near Wadi Halfa, inside the near_east southern padding and ~10 rows from the grid edge. wind: true flags its main stem for the sim's wind rule (upstream sailing on the prevailing north wind). Points outside a box's full grid are ignored, so this does nothing on the Mesopotamia map.",
+  "description": "Rivers entering the grid from beyond its padding, added as a fixed discharge at the lowest corner of the hex containing each point (see inflows.py). The Nile's sources are far south of every box, so its mean pre-dam discharge at Aswan (~2,800 m^3/s, i.e. ~88 km^3/yr) enters on the valley floor near Wadi Halfa, inside the near_east southern padding and ~10 rows from the grid edge. Points outside a box's full grid are ignored, so this does nothing on the Mesopotamia map.",
   "inflows": [
-    { "name": "Nile", "lon": 31.35, "lat": 21.80, "flow": 2800, "wind": true }
+    { "name": "Nile", "lon": 31.35, "lat": 21.80, "flow": 2800 }
   ]
 }

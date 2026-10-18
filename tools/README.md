@@ -58,7 +58,7 @@ c. 3000 BCE: hexes inside its polygon whose mean elevation today is at most
 4 m become sea, so the coast reaches Ur and Lagash. `--no-coast` keeps the
 modern coastline.
 
-## Lakes, sinks, inflows and the wind flag
+## Lakes, sinks, inflows and wind
 
 - `pipeline/corrections/lakes.json`: WorldClim has data over lakes, so they come
   out as land and their closed basins spill fake rivers. Lake polygons (Caspian,
@@ -66,9 +66,10 @@ modern coastline.
   Konya, Aleppo, Damascus, Azraq, the Karakum edge) make a hex's lowest corner an
   outlet. `--no-lakes` skips both; `--basin-report` lists filled pits that spill
   a river (closed basins, but also gorges and guide ends).
-- `pipeline/corrections/inflows.json`: rivers entering from beyond the grid. With
-  `"wind": true` the inflow's main stem (down to the sea) is exported as the
-  per-vertex `wind` layer, where the sim makes upstream travel cheap.
+- `pipeline/corrections/inflows.json`: rivers entering from beyond the grid.
+- `wind.py`: the prevailing wind per cell (`windX`/`windY`, m/s, grid frame), the
+  annual mean vector of NCEP/NCAR long-term monthly means. The sim makes upstream
+  river travel cheap where it blows up a river's course.
 
 ## Marsh, cataracts and painted edits
 
