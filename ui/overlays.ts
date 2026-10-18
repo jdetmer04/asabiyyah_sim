@@ -99,6 +99,25 @@ export const overlays: Overlay[] = [
     },
   },
   {
+    id: "political",
+    label: "Political",
+    unit: "polity",
+    dynamic: true,
+    values: ({ map, fields }) => (fields ? Float32Array.from(fields.owner) : new Float32Array(map.land.length)),
+    style: () => ({ palette: Palette.Political, min: 0, max: 1, log: false }),
+  },
+  {
+    id: "projection",
+    label: "Projection (owner's power)",
+    unit: "Π",
+    dynamic: true,
+    values: ({ map, fields }) => fields?.proj ?? new Float32Array(map.land.length),
+    style: (v, m) => {
+      const [, hi] = landRange(v, m);
+      return { palette: Palette.Sequential, min: 0, max: Math.max(hi, 1), log: true };
+    },
+  },
+  {
     id: "density",
     label: "Population density",
     unit: "people/km²",

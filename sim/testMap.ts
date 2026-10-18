@@ -1,4 +1,4 @@
-import { cellCenter, createGrid, vertexCount } from "./grid";
+import { cellCenter, createGrid, edgeCorners, vertexCount, vertexId, vertexPosition } from "./grid";
 import type { WorldMap } from "./map";
 import { Rng } from "./rng";
 
@@ -53,10 +53,20 @@ export function makeTestMap(width = 64, height = 48, seed = 1): WorldMap {
     }
   }
 
-  // No vertex network on the test map yet.
+  // Vertex network: each river edge links its two corner vertices, flowing south.
   const nv = vertexCount(width, height);
   const vertexFlow = new Float32Array(nv);
   const vertexDown = new Int32Array(nv).fill(-1);
+  for (let e = 0; e < riverFlow.length; e++) {
+    if (riverFlow[e] <= 0) continue;
+    const cell = Math.floor(e / 3);
+    const [ka, kb] = edgeCorners(e % 3);
+    let up = vertexId(grid, cell, ka);
+    let down = vertexId(grid, cell, kb);
+    if (vertexPosition(grid, up)[1] > vertexPosition(grid, down)[1]) [up, down] = [down, up];
+    vertexDown[up] = down;
+    vertexFlow[up] = riverFlow[e];
+  }
 
   return { width, height, hexKm: 10, elevation, rainfall, slope, land, riverFlow, vertexFlow, vertexDown };
 }

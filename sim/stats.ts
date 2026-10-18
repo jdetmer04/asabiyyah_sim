@@ -6,16 +6,30 @@ export interface SimStats {
   totalPopulation: number;
   /** Share of people living in cells with any river (irrigation) access */
   riverShare: number;
+  /** Living polities */
+  polityCount: number;
+  /** Largest polity's share of total population */
+  largestShare: number;
 }
 
 export function computeStats(ctx: SimContext): SimStats {
-  const { P } = ctx.state;
+  const { P, owner, polities } = ctx.state;
   const { riverAccess } = ctx.statics;
+  const polityPop = new Float64Array(polities.length + 1);
   let total = 0;
   let river = 0;
   for (let i = 0; i < P.length; i++) {
     total += P[i];
     if (riverAccess[i] > 0) river += P[i];
+    polityPop[owner[i]] += P[i];
   }
-  return { year: ctx.state.year, totalPopulation: total, riverShare: total > 0 ? river / total : 0 };
+  let largest = 0;
+  for (let k = 1; k < polityPop.length; k++) largest = Math.max(largest, polityPop[k]);
+  return {
+    year: ctx.state.year,
+    totalPopulation: total,
+    riverShare: total > 0 ? river / total : 0,
+    polityCount: polities.filter((p) => p.deathYear === null).length,
+    largestShare: total > 0 ? largest / total : 0,
+  };
 }

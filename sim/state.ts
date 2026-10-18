@@ -1,8 +1,13 @@
 import type { HexGrid } from "./grid";
 import type { WorldMap } from "./map";
+import { MinHeap } from "./heap";
 import type { Rng } from "./rng";
+import type { MoveGraph } from "./rules/movement";
 
-/** A polity is a label on a set of cells. Ids are stable and never reused. */
+/**
+ * A polity is a label on a set of cells. Ids start at 1 and are never reused;
+ * polity k is always polities[k - 1], and dead ones stay in the list.
+ */
 export interface Polity {
   id: number;
   /** Cell index of the capital. */
@@ -26,6 +31,8 @@ export interface DerivedStatics {
   riverAccess: Float32Array;
   /** Per edge: movement cost across it (Infinity = impassable) */
   crossCost: Float32Array;
+  /** Graph that power projects over: cells, ownership-aware river crossings, river network */
+  moveGraph: MoveGraph;
 }
 
 /** Per-tick working buffers; never part of a snapshot. */
@@ -36,10 +43,26 @@ export interface Scratch {
   u: Float64Array;
   /** Migration deltas */
   dP: Float64Array;
+  /** Dijkstra: distance per graph node (Infinity between searches), visited list, queue */
+  dist: Float64Array;
+  touched: Int32Array;
+  heap: MinHeap;
+  /** Strongest adjacent challenger per cell and its projected power (Rule 4) */
+  bestK: Int32Array;
+  bestPi: Float32Array;
 }
 
-export function createScratch(cellCount: number): Scratch {
-  return { Y: new Float32Array(cellCount), u: new Float64Array(cellCount), dP: new Float64Array(cellCount) };
+export function createScratch(cellCount: number, nodeCount: number): Scratch {
+  return {
+    Y: new Float32Array(cellCount),
+    u: new Float64Array(cellCount),
+    dP: new Float64Array(cellCount),
+    dist: new Float64Array(nodeCount).fill(Infinity),
+    touched: new Int32Array(nodeCount),
+    heap: new MinHeap(4096),
+    bestK: new Int32Array(cellCount),
+    bestPi: new Float32Array(cellCount),
+  };
 }
 
 /** Dynamic state: everything a snapshot must capture. Struct of arrays. */

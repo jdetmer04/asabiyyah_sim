@@ -12,6 +12,9 @@ export type ToWorker =
 export interface Fields {
   P: Float32Array;
   S: Float32Array;
+  owner: Int32Array;
+  /** Owner's projected power per cell */
+  proj: Float32Array;
 }
 
 export type FromWorker =

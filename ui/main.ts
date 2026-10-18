@@ -8,6 +8,7 @@ import { overlays, type Overlay } from "./overlays";
 import { buildParamPanel } from "./params";
 import { TimePlot } from "./plot";
 import type { Fields, FromWorker, ToWorker } from "./protocol";
+import { borderLines } from "./render/edgeLayer";
 import { Palette, type HexStyle } from "./render/hexLayer";
 import { Renderer } from "./render/renderer";
 
@@ -31,6 +32,7 @@ const playBtn = $<HTMLButtonElement>("#play");
 const speedSel = $<HTMLSelectElement>("#speed");
 const overlaySel = $<HTMLSelectElement>("#overlay");
 const riversBox = $<HTMLInputElement>("#rivers");
+const bordersBox = $<HTMLInputElement>("#borders");
 const labelsBox = $<HTMLInputElement>("#labels");
 const labelsLayer = $<HTMLDivElement>("#labels-layer");
 const legendEl = $<HTMLDivElement>("#legend");
@@ -69,6 +71,7 @@ const LEGEND_STOPS: Record<HexStyle["palette"], string> = {
   [Palette.Terrain]: "#5c854d, #c2b37a 25%, #8c6b4d 60%, #ebe8e3",
   [Palette.Sequential]: "#440154, #3b528b 25%, #21918c 50%, #5ec962 75%, #fde725",
   [Palette.Diverging]: "#b3332b, #edebe0 50%, #296ba6",
+  [Palette.Political]: "",
 };
 
 let current: Overlay = overlays[0];
@@ -77,6 +80,10 @@ function showOverlay(): void {
   const values = current.values({ map, grid, statics, fields });
   const style = current.style(values, map);
   renderer.setOverlay(values, style);
+  if (style.palette === Palette.Political) {
+    legendEl.innerHTML = `<div class="muted">One flat color per polity; borders on edges. Gray = unclaimed.</div>`;
+    return;
+  }
   legendEl.innerHTML = `
     <div class="bar" style="background: linear-gradient(to right, ${LEGEND_STOPS[style.palette]})"></div>
     <div class="ends"><span>${fmt(style.min)}</span><span>${current.unit}${style.log ? " (log)" : ""}</span><span>${fmt(style.max)}</span></div>`;
@@ -90,11 +97,14 @@ overlaySel.onchange = () => {
 showOverlay();
 
 riversBox.onchange = () => renderer.setShowRivers(riversBox.checked);
+bordersBox.onchange = () => renderer.setShowBorders(bordersBox.checked);
 $<HTMLButtonElement>("#fit").onclick = () => renderer.fitMap();
 
 // ---- Plot and parameters ----
 
 const plot = new TimePlot($("#pop-plot"), fmtBig);
+const polityPlot = new TimePlot($("#polity-plot"), (v) => v.toFixed(0));
+const largestPlot = new TimePlot($("#largest-plot"), (v) => `${(v * 100).toFixed(0)}%`);
 
 buildParamPanel($("#params"), config, (changes) => {
   Object.assign(config, changes);
@@ -157,8 +167,11 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
   if (msg.type === "state") {
     const { stats } = msg;
     fields = msg.fields;
-    if (msg.reset) plot.clear();
+    if (msg.reset) for (const p of [plot, polityPlot, largestPlot]) p.clear();
     plot.push(stats.year, stats.totalPopulation);
+    polityPlot.push(stats.year, stats.polityCount);
+    largestPlot.push(stats.year, stats.largestShare);
+    renderer.setBorders(borderLines(grid, map.land, fields.owner));
     yearEl.textContent = `Year ${stats.year}`;
     statsEl.innerHTML = `
       <dt>population</dt><dd>${fmtBig(stats.totalPopulation)}</dd>
@@ -184,8 +197,19 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       ["P", fmt(c.P)],
       ["S", fmt(c.S)],
       ["A", c.A.toFixed(3)],
-      ["owner", String(c.owner)],
+      ["owner", c.owner ? `#${c.owner}` : "unclaimed"],
+      ["owner's Π here", fmt(c.proj)],
     ];
+    if (c.polity) {
+      const p = c.polity;
+      rows.push(
+        ["polity center", `${p.center}`],
+        ["founded", `year ${p.birthYear}`],
+        ["polity power", fmt(p.power)],
+        ["polity cells", `${p.cells}`],
+        ["polity people", fmtBig(p.population)],
+      );
+    }
     inspectEl.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
   }
 };

@@ -1,7 +1,7 @@
 import { cellCenter, HEX_RADIUS, type HexGrid } from "../../sim/grid";
 import type { WorldMap } from "../../sim/map";
 import { Camera } from "./camera";
-import { EdgeLayer, riverLines } from "./edgeLayer";
+import { EdgeLayer, riverLines, type EdgeLine } from "./edgeLayer";
 import { HexLayer, Palette, type HexStyle } from "./hexLayer";
 
 /** Owns the WebGL2 context and draws the map on demand. */
@@ -10,8 +10,10 @@ export class Renderer {
   private readonly gl: WebGL2RenderingContext;
   private readonly hexes: HexLayer;
   private readonly rivers: EdgeLayer;
+  private readonly borders: EdgeLayer;
   private style: HexStyle = { palette: Palette.Terrain, min: 0, max: 1, log: false };
   private showRivers = true;
+  private showBorders = true;
   private pending = false;
   /** Called after each draw, e.g. to reposition HTML labels. */
   onDraw: (() => void) | null = null;
@@ -27,6 +29,7 @@ export class Renderer {
     this.hexes = new HexLayer(gl, grid.width, grid.height, map.land, map.elevation);
     this.rivers = new EdgeLayer(gl, grid);
     this.rivers.setLines(riverLines(grid, map.riverFlow));
+    this.borders = new EdgeLayer(gl, grid, 1.5);
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
     this.fitMap();
@@ -41,6 +44,16 @@ export class Renderer {
   setOverlay(values: Float32Array, style: HexStyle): void {
     this.hexes.setValues(values);
     this.style = style;
+    this.requestDraw();
+  }
+
+  setBorders(lines: readonly EdgeLine[]): void {
+    this.borders.setLines(lines);
+    this.requestDraw();
+  }
+
+  setShowBorders(show: boolean): void {
+    this.showBorders = show;
     this.requestDraw();
   }
 
@@ -80,6 +93,7 @@ export class Renderer {
     // Grid lines appear once hexes are big enough to read (~14px to ~30px wide).
     const gridAlpha = Math.min(1, Math.max(0, (this.camera.zoom - 14) / 16));
     this.hexes.draw(view, this.style, gridAlpha);
+    if (this.showBorders) this.borders.draw(view, this.camera.zoom);
     if (this.showRivers) this.rivers.draw(view, this.camera.zoom);
     this.onDraw?.();
   }

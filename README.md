@@ -35,6 +35,12 @@ Map pipeline setup: see [tools/README.md](tools/README.md).
   population settles at carrying capacity, concentrates along the rivers, and
   shifts toward them as β rises. Live sliders for β, r and m; density and
   surplus overlays; total-population plot.
+- **Milestone 3 (polities): exit check passes** (`checks/milestone3.test.ts`):
+  polities are founded on land with ~7x the mean Ymax, borders between
+  polities lie on big rivers ~2.5x and on ridges ~1.8x more often than chance,
+  and no cell flickers; ~350 simulated years/s. Political and projection
+  overlays, borders on edges, polity plots and inspect. Without Rule 5 the map
+  freezes once polities meet; that's milestone 4.
 - Not yet done from the spec's world section: the in-app paint tool and a
   marsh layer.
 

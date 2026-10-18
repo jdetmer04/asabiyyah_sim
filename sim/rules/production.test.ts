@@ -41,7 +41,8 @@ describe("carrying capacity", () => {
     const Ymax = 1000;
     const L = defaultConfig.laborPerFood * Ymax;
     const K = x * L;
-    expect(output(Ymax, L, K)).toBeCloseTo(defaultConfig.foodPerPerson * K, 3);
+    const keep = 1 - defaultConfig.setAsideShare;
+    expect(keep * output(Ymax, L, K)).toBeCloseTo(defaultConfig.foodPerPerson * K, 3);
     expect(K).toBeGreaterThan(0);
   });
 });

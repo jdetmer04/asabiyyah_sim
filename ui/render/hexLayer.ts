@@ -1,7 +1,7 @@
 import { cornerOffset } from "../../sim/grid";
 import { createFloatTexture, createProgram, uniforms, uploadFloatTexture } from "./gl";
 
-export const Palette = { Terrain: 0, Sequential: 1, Diverging: 2 } as const;
+export const Palette = { Terrain: 0, Sequential: 1, Diverging: 2, Political: 3 } as const;
 export type Palette = (typeof Palette)[keyof typeof Palette];
 
 export interface HexStyle {
@@ -72,6 +72,15 @@ vec3 terrain(float t) {
   return mix(c, d, (t - 0.6) / 0.4);
 }
 
+// Polity id -> stable color (follows the polity, never its rank). Golden-ratio
+// hue steps keep consecutive ids apart; borders separate equal-looking neighbors.
+vec3 polityColor(float id) {
+  float h = fract(id * 0.6180339887);
+  float l = 0.5 + 0.1 * (mod(id, 3.0) - 1.0);
+  vec3 k = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+  return l + 0.42 * (k - 0.5) * (1.0 - abs(2.0 * l - 1.0));
+}
+
 float elevAt(ivec2 p) {
   ivec2 size = textureSize(u_elev, 0);
   return texelFetch(u_elev, clamp(p, ivec2(0), size - 1), 0).r;
@@ -82,6 +91,9 @@ void main() {
   vec3 color;
   if (land < 0.5) {
     color = vec3(0.11, 0.21, 0.32);
+  } else if (u_palette == 3) {
+    float id = texelFetch(u_values, v_cell, 0).r;
+    color = id < 0.5 ? vec3(0.22, 0.22, 0.21) : polityColor(id);
   } else {
     float v = texelFetch(u_values, v_cell, 0).r;
     float lo = u_range.x, hi = u_range.y;

@@ -34,6 +34,12 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 - Start condition (v0): farming already everywhere suitable; every cell starts at `initialPopFraction` x L.
 - Carrying capacity: L = laborPerFood x Ymax, so K = x* L with x* from `capacityPerLabor()` (sim/rules/production.ts).
 - Migration caps a cell's yearly outflow at `maxOutflowFraction` of its people (u can blow up where Y is ~0).
+- Rule 2 has a set-aside share sigma (`setAsideShare`, user-approved change to the spec): dP = r (Y(1-sigma) - cP)/c, so equilibrium surplus is S = sigma Y instead of 0. Without it Rules 3-5 have nothing to extract.
+- Irrigation access is scaled by flatness (`irrigationSlopeScale`): canals need flat land, which is what puts peak density on the southern alluvium.
+- Rule 4 resistance is R = R0 + rho P A (`baseResistance` R0 is our addition) so empty desert isn't claimed for free.
+- tau (extraction) = 1: power is the full cohesion-weighted surplus. With small tau a lone founder can never out-project its neighbors' resistance once population has settled.
+- Movement graph (sim/rules/movement.ts): boarding + leaving the river network costs at least a full river crossing, so the network is never a free way across a contested river. Holding both banks cuts the crossing cost to `ownedRiverFactor`.
+- Polity ids start at 1 and polity k is always `polities[k - 1]`.
 
 ## Milestone checks
 `checks/*.test.ts` run the sim on `public/maps/*.chmap` and assert each milestone's exit criteria; they run with `npm test`.

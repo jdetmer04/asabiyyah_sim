@@ -136,3 +136,17 @@ export function riverLines(grid: HexGrid, riverFlow: Float32Array): EdgeLine[] {
   }
   return lines;
 }
+
+/** Political borders: edges between land cells with different owners, at least one owned. */
+export function borderLines(grid: HexGrid, land: Uint8Array, owner: Int32Array): EdgeLine[] {
+  const lines: EdgeLine[] = [];
+  for (let i = 0; i < grid.cellCount; i++) {
+    if (!land[i]) continue;
+    for (let d = 0; d < 3; d++) {
+      const j = grid.neighbors[i * 6 + d];
+      if (j < 0 || !land[j] || owner[i] === owner[j]) continue;
+      lines.push({ cell: i, dir: d, width: 0.14, color: [0.06, 0.06, 0.08, 0.9] });
+    }
+  }
+  return lines;
+}

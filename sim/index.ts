@@ -40,6 +40,8 @@ export interface CellInfo {
   A: number;
   owner: number;
   proj: number;
+  /** The owning polity, if any */
+  polity: (Polity & { cells: number; population: number }) | null;
 }
 
 export interface Sim {
@@ -57,23 +59,34 @@ export interface Sim {
   readonly state: Readonly<DynamicState>;
 }
 
-export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): Sim {
+/** Builds the sim's internal context at year 0. Exported for rule-level tests; apps use init(). */
+export function createContext(map: WorldMap, cfg: SimConfig, seed: number): SimContext {
   validateMap(map);
   const grid = gridFor(map);
-  const cfg: SimConfig = { ...defaultConfig, ...config };
-  const log = new EventLog();
+  const statics = computeStatics(map, grid, cfg);
   const ctx: SimContext = {
     map,
     grid,
-    statics: computeStatics(map, grid, cfg),
-    scratch: createScratch(grid.cellCount),
+    statics,
+    scratch: createScratch(grid.cellCount, statics.moveGraph.nodeCount),
     rng: new Rng(seed),
     state: createDynamicState(grid.cellCount),
   };
 
   // Farming already established wherever land can feed people (spec open question: start condition).
-  const { P } = ctx.state;
-  for (let i = 0; i < grid.cellCount; i++) P[i] = cfg.initialPopFraction * ctx.statics.L[i];
+  const { P, A } = ctx.state;
+  for (let i = 0; i < grid.cellCount; i++) {
+    P[i] = cfg.initialPopFraction * ctx.statics.L[i];
+    if (map.land[i]) A[i] = cfg.initialAsabiyya;
+  }
+  return ctx;
+}
+
+export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): Sim {
+  const cfg: SimConfig = { ...defaultConfig, ...config };
+  const log = new EventLog();
+  const ctx = createContext(map, cfg, seed);
+  const { grid } = ctx;
 
   return {
     config: cfg,
@@ -145,7 +158,20 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         A: s.A[cell],
         owner: s.owner[cell],
         proj: s.proj[cell],
+        polity: polityInfo(s, s.owner[cell]),
       };
     },
   };
+}
+
+function polityInfo(s: DynamicState, id: number): CellInfo["polity"] {
+  if (id === 0) return null;
+  let cells = 0;
+  let population = 0;
+  for (let i = 0; i < s.owner.length; i++) {
+    if (s.owner[i] !== id) continue;
+    cells++;
+    population += s.P[i];
+  }
+  return { ...s.polities[id - 1], cells, population };
 }

@@ -15,7 +15,14 @@ function postState(reset: boolean): void {
   if (!sim) return;
   const P = sim.state.P.slice();
   const S = sim.state.S.slice();
-  ctx.postMessage({ type: "state", stats: sim.stats(), fields: { P, S }, reset }, [P.buffer, S.buffer]);
+  const owner = sim.state.owner.slice();
+  const proj = sim.state.proj.slice();
+  ctx.postMessage({ type: "state", stats: sim.stats(), fields: { P, S, owner, proj }, reset }, [
+    P.buffer,
+    S.buffer,
+    owner.buffer,
+    proj.buffer,
+  ]);
 }
 
 ctx.onmessage = (e) => {

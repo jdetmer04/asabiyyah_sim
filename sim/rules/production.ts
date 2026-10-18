@@ -91,12 +91,12 @@ export function production(ctx: SimContext, config: SimConfig): void {
 }
 
 /**
- * Carrying capacity as a multiple of L: the x > 0 with 1 - e^(-x) = k x,
- * where k = c * L / Ymax = foodPerPerson * laborPerFood. K = x * L.
+ * Carrying capacity as a multiple of L: the x > 0 with (1 - sigma)(1 - e^(-x)) = c (L / Ymax) x,
+ * i.e. 1 - e^(-x) = k x with k = foodPerPerson * laborPerFood / (1 - setAsideShare). K = x * L.
  * Returns 0 if k >= 1 (land can never feed its workers).
  */
 export function capacityPerLabor(config: SimConfig): number {
-  const k = config.foodPerPerson * config.laborPerFood;
+  const k = (config.foodPerPerson * config.laborPerFood) / (1 - config.setAsideShare);
   if (k >= 1 || k <= 0) return 0;
   // f(x) = 1 - e^-x - k x is positive on (0, x*) and negative after; bisect on (0, 1/k].
   let lo = 1e-9;

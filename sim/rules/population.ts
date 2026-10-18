@@ -3,15 +3,21 @@ import type { SimContext } from "../state";
 import { output } from "./production";
 
 /**
- * Rule 2, growth: dP = r S / c. Since S = Y - cP with Y <= Ymax, this is
- * logistic growth toward carrying capacity, and P can't go negative
- * (dP >= -r P for r <= 1).
+ * Rule 2, growth: dP = r (Y (1 - sigma) - c P) / c.
+ * A fixed share sigma of output (granaries, temples, elites) never turns into
+ * population growth, so at equilibrium S = Y - cP = sigma Y > 0: there is
+ * always a surplus for polities to extract (Rules 3-5). With sigma = 0 this
+ * is the spec's original dP = r S / c, under which S -> 0 everywhere.
+ * Logistic toward carrying capacity; P can't go negative (dP >= -r P).
  */
 export function growth(ctx: SimContext, config: SimConfig): void {
-  const { P, S } = ctx.state;
+  const { P } = ctx.state;
+  const Y = ctx.scratch.Y;
   const k = config.growthRate / config.foodPerPerson;
+  const keep = 1 - config.setAsideShare;
+  const c = config.foodPerPerson;
   for (let i = 0; i < P.length; i++) {
-    P[i] = Math.max(0, P[i] + k * S[i]);
+    P[i] = Math.max(0, P[i] + k * (Y[i] * keep - c * P[i]));
   }
 }
 

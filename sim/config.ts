@@ -33,11 +33,26 @@ export interface SimConfig {
   /** River flow (m^3/s) at which crossing costs the full riverCrossCost */
   riverCrossFlowRef: number;
 
+  /** River crossing cost multiplier when the searching polity holds both banks */
+  ownedRiverFactor: number;
+  /** Rivers with less flow (m^3/s) are not part of the travel network */
+  riverNavMinFlow: number;
+  /** Flow at which a river is fully navigable (cheapest to travel) */
+  riverNavFlowRef: number;
+  /** Cost per hex-width of travel along a fully navigable river, downstream (land is >= 1) */
+  riverTravelCost: number;
+  /** Upstream travel costs this many times downstream */
+  riverUpstreamFactor: number;
+  /** Cost to board or leave the river network (each way) */
+  riverBoardCost: number;
+
   // ---- Rule 2: population ----
   /** Starting population as a fraction of L, on cells that can produce food */
   initialPopFraction: number;
   /** Cap on the share of a cell's people that can leave in one year */
   maxOutflowFraction: number;
+  /** sigma: share of output that never feeds population growth; equilibrium surplus S = sigma Y */
+  setAsideShare: number;
   /** r: population growth rate per year */
   growthRate: number;
   /** c: food needed per person per year */
@@ -56,6 +71,10 @@ export interface SimConfig {
   adminReach: number;
   /** Projected power below this is cut off, keeping each Dijkstra local. */
   projectionFloor: number;
+  /** Asabiyya everywhere at start (Rule 5 dynamics arrive in milestone 4) */
+  initialAsabiyya: number;
+  /** R0: resistance of land with no people (keeps empty desert from being claimed for free) */
+  baseResistance: number;
   /** rho: local resistance per cohesive person */
   resistancePerPerson: number;
   /** h: border hysteresis */
@@ -71,7 +90,7 @@ export interface SimConfig {
 }
 
 export const defaultConfig: Readonly<SimConfig> = {
-  yieldPerKm2: 8,
+  yieldPerKm2: 12,
   rainMin: 200,
   rainFull: 500,
   slopeScale: 0.05,
@@ -83,21 +102,30 @@ export const defaultConfig: Readonly<SimConfig> = {
   laborPerFood: 0.5,
 
   crossSlopeCost: 20,
-  riverCrossCost: 2,
+  riverCrossCost: 8,
   riverCrossFlowRef: 500,
+  ownedRiverFactor: 0.1,
+  riverNavMinFlow: 100,
+  riverNavFlowRef: 500,
+  riverTravelCost: 0.3,
+  riverUpstreamFactor: 2,
+  riverBoardCost: 2,
 
   initialPopFraction: 0.1,
   maxOutflowFraction: 0.2,
+  setAsideShare: 0.2,
   growthRate: 0.02,
   foodPerPerson: 1,
   irrigationBonus: 3,
   migrationRate: 0.05,
-  foundingThreshold: 100,
+  foundingThreshold: 150,
   foundingProbability: 0.01,
-  extractionRate: 0.1,
-  adminReach: 5,
+  extractionRate: 1,
+  adminReach: 3,
   projectionFloor: 0.01,
-  resistancePerPerson: 0.01,
+  initialAsabiyya: 0.5,
+  baseResistance: 50,
+  resistancePerPerson: 0.1,
   hysteresis: 0.2,
   asabiyyaGrowth: 0.05,
   asabiyyaDecay: 0.02,
