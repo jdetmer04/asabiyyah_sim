@@ -12,7 +12,10 @@ import type { SimContext } from "../state";
  * g falls off with slope: 1 / (1 + (slope / slopeScale)^2).
  * riverAccess is 0..1: cells touching a river edge get sqrt(flow / flowRef)
  * (capped at 1), which then spreads across flat land (canal irrigation),
- * multiplied by irrigationDecay per hex, up to irrigationReachKm.
+ * multiplied by irrigationDecay per hex, up to irrigationReachKm. Canals
+ * need very flat ground, so access is finally scaled by flatness,
+ * 1 / (1 + (slope / irrigationSlopeScale)^2): wide on the alluvium, thin
+ * where rivers run in incised valleys.
  * L, the labor scale, is proportional to Ymax so carrying capacity is too.
  */
 export interface ProductionStatics {
@@ -52,6 +55,7 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
     }
     riverAccess.set(next);
   }
+  for (let i = 0; i < n; i++) riverAccess[i] /= 1 + (map.slope[i] / config.irrigationSlopeScale) ** 2;
 
   const areaKm2 = (Math.sqrt(3) / 2) * map.hexKm * map.hexKm;
   const rainSpan = Math.max(1e-6, config.rainFull - config.rainMin);

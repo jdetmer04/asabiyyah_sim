@@ -1,7 +1,8 @@
 /**
  * Milestone 2 exit check on the real Mesopotamia map: population settles
  * near carrying capacity, concentrates along the rivers, and changing beta
- * visibly moves it.
+ * visibly moves it. Also pins the calibration: a plausible total, with the
+ * densest land on the southern alluvium (the spec's "alluvial concentration").
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -61,6 +62,22 @@ describe("milestone 2 on the Mesopotamia map", () => {
     const share = base.stats().riverShare;
     console.log(`irrigated cells: ${((100 * irrigatedLand) / land).toFixed(1)}% of land, ${(100 * share).toFixed(1)}% of people`);
     expect(share).toBeGreaterThan((2 * irrigatedLand) / land);
+  });
+
+  it("has a plausible total for the region c. 3000 BCE (1-4 million)", () => {
+    const total = base.stats().totalPopulation;
+    expect(total).toBeGreaterThan(1e6);
+    expect(total).toBeLessThan(4e6);
+  });
+
+  it("is densest on the southern alluvium, not the rain-fed north", () => {
+    const cells = [];
+    for (let i = 0; i < map.land.length; i++) if (map.land[i]) cells.push(i);
+    cells.sort((a, b) => base.state.P[b] - base.state.P[a]);
+    const top = cells.slice(0, 100);
+    const south = top.filter((i) => map.lat![i] < 33.5).length;
+    console.log(`densest 100 cells: ${south} south of 33.5N`);
+    expect(south).toBeGreaterThanOrEqual(80);
   });
 
   it("moves when beta changes", () => {

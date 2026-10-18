@@ -20,6 +20,8 @@ export interface SimConfig {
   irrigationReachKm: number;
   /** Cells steeper than this don't receive spread irrigation */
   irrigationMaxSlope: number;
+  /** Slope at which irrigation access halves (canals need flat land) */
+  irrigationSlopeScale: number;
   /** L / Ymax: people needed to work the land per unit of potential food */
   laborPerFood: number;
 
@@ -69,14 +71,15 @@ export interface SimConfig {
 }
 
 export const defaultConfig: Readonly<SimConfig> = {
-  yieldPerKm2: 30,
+  yieldPerKm2: 8,
   rainMin: 200,
   rainFull: 500,
   slopeScale: 0.05,
   irrigationFlowRef: 200,
   irrigationDecay: 0.6,
-  irrigationReachKm: 30,
-  irrigationMaxSlope: 0.01,
+  irrigationReachKm: 60,
+  irrigationMaxSlope: 0.003,
+  irrigationSlopeScale: 0.003,
   laborPerFood: 0.5,
 
   crossSlopeCost: 20,
@@ -87,7 +90,7 @@ export const defaultConfig: Readonly<SimConfig> = {
   maxOutflowFraction: 0.2,
   growthRate: 0.02,
   foodPerPerson: 1,
-  irrigationBonus: 1.5,
+  irrigationBonus: 3,
   migrationRate: 0.05,
   foundingThreshold: 100,
   foundingProbability: 0.01,
