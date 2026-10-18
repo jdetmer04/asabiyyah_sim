@@ -2,10 +2,12 @@
 
   1. Lay a hex grid over the box in an equal-area projection (plus padding).
   2. Average elevation, rainfall and slope over each hex; land = where
-     WorldClim has data, minus coastline corrections (the ancient Gulf head).
+     WorldClim has data, minus coastline corrections (the ancient Gulf head,
+     the Nile delta lagoons) and lakes (WorldClim has data over them).
      Painted edits (land/sea, rainfall) apply here; marsh comes from polygons.
   3. Burn guide lines (ancient river courses) into the routing elevation,
-     route runoff along hex vertices and threshold flow onto edges.
+     route runoff plus inflows from beyond the grid (the Nile) along hex
+     vertices and threshold flow onto edges.
   4. Crop to the box, apply painted river edges and cataract marks, export
      one .chmap file, and check river placement against modern river towns.
 """
@@ -22,25 +24,49 @@ from .boxes import BOXES
 from .export import write_chmap
 from .fetch import RAW
 from .frame import Frame, make_frame
-from .grid import ROW_H, cell_centers, corner_offset, edge_corners, neighbor_table, vertex_count
+from .grid import ROW_H, cell_centers, corner_offset, edge_corners, neighbor_table, vertex_count, vertex_position
 from .cataracts import DEFAULT_CATARACTS, cataract_layer, load_cataracts, parse_cataracts, vertex_positions
 from .coast import DEFAULT_COAST, apply_coast, load_coast
 from .guides import DEFAULT_GUIDES, burn, guide_cells, load_guides
+from .inflows import DEFAULT_INFLOWS, load_inflows
 from .landmarks import RIVER_CHECKS, SITES
 from .marsh import DEFAULT_MARSH, load_marsh, marsh_from_polygons, parse_marsh
 from .paint import DEFAULT_PAINT, apply_land_cells, apply_rainfall, apply_river_edges, cells_at, load_paint, parse_rainfall
-from .rivers import RiverNetwork, route
-from .sample import annual_rainfall, hex_fraction, hex_mean, hex_percentile_low, make_fine_grid, slope_magnitude, warp
+from .rivers import RiverNetwork, main_stem, route, spilled_basins
+from .sample import (
+    SLOPE_RES_M,
+    annual_rainfall,
+    hex_fraction,
+    hex_mean,
+    hex_percentile_low,
+    land_pixels,
+    make_fine_grid,
+    slope_magnitude,
+    warp,
+)
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_ELEVATION = RAW / "ETOPO_2022_v1_60s_N90W180_surface.tif"
 DEFAULT_RAINFALL = RAW / "wc2.1_2.5m_prec.zip"
+# Report filled pits at least this deep (m) that spill a river: likely closed basins.
+SPILL_REPORT_DEPTH = 30.0
+SHORE_SITES = ("Ur", "Eridu", "Lagash", "Buto")
+DEFAULT_LAKES = Path(__file__).resolve().parent / "corrections" / "lakes.json"
 
 
 def crop_cells(frame: Frame, full: np.ndarray) -> np.ndarray:
     grid = full.reshape(frame.full_height, frame.full_width)
     p = frame.pad
     return np.ascontiguousarray(grid[p : p + frame.height, p : p + frame.width]).ravel()
+
+
+def inner_to_full_vertex(frame: Frame) -> np.ndarray:
+    """Full-grid vertex id of every inner-grid vertex."""
+    w, h, p, fw = frame.width, frame.height, frame.pad, frame.full_width
+    v = np.arange(vertex_count(w, h))
+    cell, t = np.divmod(v, 2)
+    r, c = np.divmod(cell, w + 2)
+    return ((r + p) * (fw + 2) + (c + p)) * 2 + t
 
 
 def crop_rivers(frame: Frame, net: RiverNetwork, min_flow: float):
@@ -61,11 +87,6 @@ def crop_rivers(frame: Frame, net: RiverNetwork, min_flow: float):
     vertex_flow = np.zeros(n_vert, dtype=np.float32)
     vertex_down = np.full(n_vert, -1, dtype=np.int32)
 
-    def to_full(vid: int) -> int:
-        cell, t = divmod(vid, 2)
-        r, c = divmod(cell, w + 2)
-        return ((r + p) * (fw + 2) + (c + p)) * 2 + t
-
     def to_inner(fvid: int) -> int:
         cell, t = divmod(fvid, 2)
         r, c = divmod(cell, fw + 2)
@@ -74,8 +95,9 @@ def crop_rivers(frame: Frame, net: RiverNetwork, min_flow: float):
             return -1
         return (r * (w + 2) + c) * 2 + t
 
+    full_ids = inner_to_full_vertex(frame)
     for v in range(n_vert):
-        fv = to_full(v)
+        fv = int(full_ids[v])
         vertex_flow[v] = net.vertex_flow[fv]
         d = net.vertex_down[fv]
         vertex_down[v] = to_inner(int(d)) if d >= 0 else -1
@@ -123,6 +145,13 @@ def main() -> None:
     )
     parser.add_argument("--coast", type=Path, default=DEFAULT_COAST, help="coastline corrections JSON")
     parser.add_argument("--no-coast", action="store_true", help="keep the modern coastline")
+    parser.add_argument("--lakes", type=Path, default=DEFAULT_LAKES, help="lake polygons JSON (turned to sea)")
+    parser.add_argument("--no-lakes", action="store_true", help="keep lakes as land")
+    parser.add_argument("--inflows", type=Path, default=DEFAULT_INFLOWS, help="rivers entering from beyond the grid JSON")
+    parser.add_argument("--no-inflows", action="store_true", help="no inflows")
+    parser.add_argument(
+        "--basin-report", action="store_true", help="list filled pits that spill a river (closed basins, but also gorges and guide ends)"
+    )
     parser.add_argument("--guides", type=Path, default=DEFAULT_GUIDES, help="river guide lines JSON")
     parser.add_argument("--no-guides", action="store_true", help="route on terrain alone")
     parser.add_argument("--burn-depth", type=float, default=60.0, help="m to cut guide channels below terrain")
@@ -160,10 +189,21 @@ def main() -> None:
         n_sea = apply_coast(load_coast(args.coast), full_lon, full_lat, elevation, land)
         n_cells = apply_land_cells(frame, json.loads(args.coast.read_text()).get("cells", []), land)
         print(f"  coastline correction: {n_sea} hexes to sea, {n_cells} set by cell")
+    if not args.no_lakes:
+        lakes = load_coast(args.lakes)
+        for lake in lakes:
+            print(f"  lake {lake.name}: {apply_coast([lake], full_lon, full_lat, elevation, land)} hexes to sea")
     if "coast" in paint:
         print(f"  painted land/sea: {apply_land_cells(frame, paint['coast'].get('cells', []), land)} hexes changed")
     rainfall = np.where(land, np.nan_to_num(hex_mean(fine, rain_f, n_full)), 0.0)
-    slope = np.where(land, np.nan_to_num(hex_mean(fine, slope_magnitude(elev_f, fine.res), n_full, land_f)), 0.0)
+    if fine.res == SLOPE_RES_M:
+        slope_f, slope_grid, slope_land = slope_magnitude(elev_f, fine.res), fine, land_f
+    else:
+        slope_grid = make_fine_grid(frame, SLOPE_RES_M)
+        slope_f = slope_magnitude(warp(str(args.elevation), frame, slope_grid), SLOPE_RES_M)
+        slope_land = land_pixels(args.rainfall, frame, slope_grid)
+        print(f"  slope grid {slope_grid.width} x {slope_grid.height} at {SLOPE_RES_M / 1000:.2f} km")
+    slope = np.where(land, np.nan_to_num(hex_mean(slope_grid, slope_f, n_full, slope_land)), 0.0)
     if "rainfall" in paint:
         n_rain = apply_rainfall(frame, parse_rainfall(paint["rainfall"]), full_lon, full_lat, rainfall, land)
         print(f"  painted rainfall: {n_rain} hexes set")
@@ -187,8 +227,39 @@ def main() -> None:
         cells = guide_cells(frame, g)
         burn(route_elev, land, cells, args.burn_depth)
         print(f"  burned guide {g.name}: {len(cells)} hexes")
-    net = route(frame.full_width, frame.full_height, route_elev, land, runoff_m, cell_area)
+    inflows, inflow_cells = [], []
+    listed = [] if args.no_inflows else load_inflows(args.inflows)
+    for inflow, cell in zip(listed, cells_at(frame, [(i.lon, i.lat) for i in listed], full=True)):
+        if cell < 0:
+            continue
+        if not land[cell]:
+            print(f"  inflow {inflow.name}: lands on sea, skipped")
+            continue
+        inflows.append(inflow)
+        inflow_cells.append((int(cell), inflow.flow))
+    sink_cells = []
+    if not args.no_lakes:
+        sinks = json.loads(args.lakes.read_text()).get("sinks", [])
+        sink_cells = [int(c) for c in cells_at(frame, [(k["lon"], k["lat"]) for k in sinks], full=True) if c >= 0 and land[c]]
+        print(f"  sinks: {len(sink_cells)} on the grid ({len(sinks)} listed)")
+    net = route(frame.full_width, frame.full_height, route_elev, land, runoff_m, cell_area, inflow_cells, sink_cells)
     print(f"  routed rivers ({time.time() - t0:.1f}s)")
+    for v, depth, flow in spilled_basins(net, SPILL_REPORT_DEPTH, args.min_flow) if args.basin_report else []:
+        vx, vy = vertex_position(frame.full_width, v)
+        vlon, vlat = frame.hex_to_lonlat(np.array([vx]), np.array([vy]))
+        print(f"  closed basin spills: pit near {vlon[0]:.2f}E {vlat[0]:.2f}N, {depth:.0f} m deep, {flow:.0f} m3/s")
+    # Wind flag: the main stem of each "wind" inflow, from its entry to the sea.
+    wind_full = np.zeros(net.vertex_flow.size, dtype=np.uint8)
+    for inflow, v in zip(inflows, net.inflow_vertices):
+        stem = main_stem(net.vertex_down, v)
+        if inflow.wind:
+            wind_full[stem] = 1
+        ex, ey = vertex_position(frame.full_width, stem[-1])
+        elon, elat = frame.hex_to_lonlat(np.array([ex]), np.array([ey]))
+        print(
+            f"  inflow {inflow.name}: {inflow.flow:.0f} m3/s, main stem {len(stem)} vertices, "
+            f"ends near {elon[0]:.2f}E {elat[0]:.2f}N with {net.vertex_flow[stem[-1]]:.0f} m3/s"
+        )
 
     edge_flow, vertex_flow, vertex_down = crop_rivers(frame, net, args.min_flow)
     w, h = frame.width, frame.height
@@ -200,6 +271,8 @@ def main() -> None:
     mx, my = frame.lonlat_to_inner_hex([m.lon for m in marks], [m.lat for m in marks]) if marks else ([], [])
     cataract = cataract_layer(marks, mx, my, vx, vy, vertex_flow)
     print(f"  cataracts: {int(cataract.sum())} on the map ({len(marks)} marks)")
+    wind = wind_full[inner_to_full_vertex(frame)]
+    print(f"  wind flag: {int(wind.sum())} vertices on the map")
     lon, lat = crop_cells(frame, full_lon), crop_cells(frame, full_lat)
     sx, sy = frame.lonlat_to_inner_hex([s[1] for s in SITES], [s[2] for s in SITES])
     landmarks = [
@@ -223,6 +296,8 @@ def main() -> None:
             "guides": None if args.no_guides else args.guides.name,
             "burnDepth": args.burn_depth,
             "coast": None if args.no_coast else args.coast.name,
+            "lakes": None if args.no_lakes else args.lakes.name,
+            "inflows": None if args.no_inflows else args.inflows.name,
             "marsh": None if args.no_marsh else args.marsh.name,
             "cataracts": None if args.no_cataracts else args.cataracts.name,
             "paint": args.paint.name if paint else None,
@@ -243,6 +318,7 @@ def main() -> None:
         "lat": lat.astype(np.float32),
         "marsh": crop_cells(frame, marsh).astype(np.float32),
         "cataract": cataract,
+        "wind": wind,
     }
     out = args.out or REPO / "public" / "maps" / f"{box.name}.chmap"
     write_chmap(out, header, arrays)
@@ -251,11 +327,12 @@ def main() -> None:
     print(f"  max edge flow {edge_flow.max():.0f} m3/s ({time.time() - t0:.1f}s)")
     print("River check (modern towns upstream, ancient sites in the south):")
     print("\n".join(check_rivers(frame, edge_flow)))
+    # Ancient shores: how far the coast corrections put these sites from the sea.
     land_inner = arrays["land"].astype(bool)
-    for name in ("Ur", "Eridu", "Lagash"):
-        _, slon, slat = next(s for s in SITES if s[0] == name)
-        d = np.hypot((lon - slon) * math.cos(math.radians(slat)), lat - slat) * 111
-        print(f"  {name}: nearest sea {d[~land_inner].min():.0f} km")
+    for m in landmarks:
+        if m["name"] in SHORE_SITES and 0 <= m["x"] < w and 0 <= m["y"] < h * ROW_H:
+            d = np.hypot((lon - m["lon"]) * math.cos(math.radians(m["lat"])), lat - m["lat"]) * 111
+            print(f"  {m['name']}: nearest sea {d[~land_inner].min():.0f} km")
 
 
 if __name__ == "__main__":

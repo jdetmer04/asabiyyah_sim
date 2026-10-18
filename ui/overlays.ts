@@ -87,6 +87,13 @@ export const overlays: Overlay[] = [
     style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
   {
+    id: "riverNet",
+    label: "River network",
+    unit: "· 1 navigable, 2 wind-flagged (cheap upstream); red marks are cataracts ·",
+    values: ({ map, grid, statics }) => riverNetwork(map, grid, statics),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 2, log: false }),
+  },
+  {
     id: "ymax",
     label: "Ymax (food potential)",
     unit: "food/yr",
@@ -106,7 +113,7 @@ export const overlays: Overlay[] = [
   {
     id: "moveCost",
     label: "Movement cost",
-    unit: "mean edge cost",
+    unit: "mean edge cost (1 = 10 km of flat land)",
     values: ({ grid, statics }) => meanEdgeCost(grid, statics),
     style: (v, m) => {
       const [lo, hi] = landRange(v, m);
@@ -203,6 +210,19 @@ function density(map: WorldMap, fields: Fields | null): Float32Array {
   if (!fields) return out;
   const area = (Math.sqrt(3) / 2) * map.hexKm * map.hexKm;
   for (let i = 0; i < out.length; i++) out[i] = fields.P[i] / area;
+  return out;
+}
+
+/** Per cell: 0 off the river travel network, 1 touching it, 2 touching a wind-flagged (Nile) vertex. */
+function riverNetwork(map: WorldMap, grid: HexGrid, statics: DerivedStatics): Float32Array {
+  const out = new Float32Array(grid.cellCount);
+  const g = statics.moveGraph;
+  for (let i = 0; i < grid.cellCount; i++) {
+    for (let q = g.cellVertStart[i]; q < g.cellVertStart[i + 1]; q++) {
+      const v = g.cellVerts[q] - grid.cellCount;
+      out[i] = Math.max(out[i], map.wind?.[v] ? 2 : 1);
+    }
+  }
   return out;
 }
 

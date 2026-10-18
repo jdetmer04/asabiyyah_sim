@@ -1,4 +1,4 @@
-import type { SimConfig } from "../config";
+import { hexScale, type SimConfig } from "../config";
 import type { EventLog } from "../events";
 import type { SimContext } from "../state";
 import { resistance } from "./asabiyya";
@@ -8,7 +8,7 @@ import { resistance } from "./asabiyya";
  * overawe it, Pi_owner(j) < R_j. Each connected group of revolting cells
  * (same old owner) becomes a new polity centered on its highest-surplus cell,
  * with parentId = the old polity, or goes unclaimed if its total surplus is
- * below theta.
+ * below theta (per 10 km hex, so scaled by cell area).
  *
  * Only cells whose owner didn't change in this pass's allegiance step are
  * considered, since proj (the owner's Pi) was computed for the old owners.
@@ -61,7 +61,7 @@ export function fission(ctx: SimContext, config: SimConfig, log: EventLog): void
       total += Math.max(0, S[c]);
       if (S[c] > S[center]) center = c;
     }
-    if (total < config.foundingThreshold) {
+    if (total < config.foundingThreshold * hexScale(map.hexKm).area) {
       for (const c of group) owner[c] = 0;
       continue;
     }

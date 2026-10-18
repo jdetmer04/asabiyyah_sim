@@ -1,34 +1,55 @@
 # Status and to-dos
 
-Last updated 2026-10-18, after the paint tool and marsh layer (second session that day). Design spec:
+Last updated 2026-10-18, after the Near East map, per-km parameters and the Egypt target (third session that day). Design spec:
 [core-rules.md](core-rules.md). Working rules and decisions: [CLAUDE.md](../CLAUDE.md).
 
 ## Where things stand
 
 Milestones 1–6 from the spec are done for the **Mesopotamia box** (102 × 115
-hexes at 10 km), each with an automated exit check in `checks/`:
+hexes at 10 km), each with an automated exit check in `checks/`. The **Near East
+box** (211 × 154 at 15 km, with the Nile) is built and scored; its Egypt target
+fails at the default config (see "Near East map" below).
 
 | Milestone | Check | Result |
 | --- | --- | --- |
-| 1 Map and viewer | pipeline river report | 22/22 on-map river sites within 10.4 km (Diyarbakir falls off the map) |
+| 1 Map and viewer | pipeline river report | Mesopotamia 23/23 on-map river sites within 1.5 hexes; Near East 37/37 (13 on the Nile) |
 | 2 Population | `milestone2.test.ts` | P/K = 1.00; densest 100 cells on the alluvium |
 | 3 Polities | `milestone3.test.ts` (Rule 5 off) | borders on rivers 1.6x, ridges 1.2x; no flicker |
 | 4 Asabiyya and fission | `milestone4.test.ts` | rise-and-fall on every tested seed |
 | 5 Timeline and event log | `milestone5.test.ts` | scrub back + replay is identical |
 | 6 Tuning and validation | `milestone6.test.ts`, `npm run batch` | see below |
 
-Validation on held-out seeds 13–36 (3,000 years each), with the marsh layer:
+Validation on held-out seeds 13–36 (3,000 years each, default config):
 
-| Target | Result | Before the marsh layer |
-| --- | --- | --- |
-| Alluvial concentration | 24/24 | 24/24 |
-| City-states first | 22/24 (two runs unify at year 275, threshold 300) | 24/24 |
-| Highland resistance | 24/24 | 24/24 |
-| Rivers as frontiers | 21/24 | 24/24 |
-| Consolidation then fragmentation | 19/24 | 18/24 |
-| Egypt unifies easily | not run (needs the Near East box) | not run |
+| Target | Mesopotamia | Near East | Near East, `windUpstreamFactor` 0.3 | Mesopotamia before lakes (marsh layer) |
+| --- | --- | --- | --- | --- |
+| Alluvial concentration | 24/24 | 24/24 | 24/24 | 24/24 |
+| City-states first | 24/24 | 23/24 | 23/24 | 22/24 |
+| Highland resistance | 24/24 | 24/24 | 24/24 | 24/24 |
+| Rivers as frontiers | 23/24 | 24/24 | 21/24 | 21/24 |
+| Consolidation then fragmentation | 18/24 | 14/24 | 14/24 | 19/24 |
+| Egypt unifies easily | n/a | **2/24** | 23/24 | not run |
+| Births per century | 51.7 | 68.5 (larger map) | 67.2 | 52.0 |
 
-Births per century: 52.0 (46.6 before). Tuning seeds 1–12: consolidation 8/12.
+"Mesopotamia" is the map rebuilt with lakes as sinks (Lake Urmia's basin had been spilling ~250 m³/s into the Tigris). On the Near East map, alluvial concentration counts the alluvium or Egypt (the spec's "and along the Nile").
+
+**Near East map, per-km parameters and the Egypt target (to-dos 4 and 5, done; Egypt fails):**
+- **Map** (`public/maps/near_east.chmap`, docs/worldgen.md section 9):
+  - The Nile enters as a 2,800 m³/s inflow at Wadi Halfa (`corrections/inflows.json`).
+  - The valley routes on terrain. The delta has one guided branch, the Sebennytic (Herodotus' "straight" course), plus lagoon coast and northern-delta marsh corrections.
+  - The Aswan cataract lands on the main stem. The main stem is flagged for the wind rule (`wind` layer, River network overlay).
+  - Lakes become sea and closed basins get sinks (`corrections/lakes.json`). Without them the Caspian was land and Iran's playas spilled straight fake rivers to the map edge.
+- **Per km** (core-rules.md, "Scale"):
+  - λ and the river costs are in km; θ and R₀ are per 10 km hex, scaled by area.
+  - The 10 km map is bit-identical to before: same state hashes after 600 and 1,500 years.
+  - Slope is sampled at 1.25 km on every map (the 15 km grid had read 12% flatter).
+  - The Mesopotamia box built at 15 km reproduces the 10 km results except rivers as frontiers (15/24 vs 23/24).
+- **Egypt target** (`sim/validation.ts`): Egypt (the region north of the First Cataract) must unify (one polity holding ≥ 50% of its people) before the alluvium does. Its longest unified spell must also be longer than the alluvium's, and at least 100 years.
+  - At the default config the delta unifies but the valley splits into nome-sized polities, so Egypt fails 2/24.
+  - Richer valley land (floor slope) made it worse.
+  - Cheaper rivers everywhere pass Egypt but unify the alluvium early (city-states 1/12).
+  - Only a Nile-specific discount works: `windUpstreamFactor` 0.3, upstream cheaper than downstream. It passes 23/24 with the Mesopotamian targets intact.
+  - That goes beyond the spec's "upstream cheap too", so it is **not adopted; Jack to decide** (question 6 below).
 
 **Marsh layer and paint tool (to-do 1, done):**
 - **Marsh layer:** per-cell marsh fraction from `tools/pipeline/corrections/ancient_marsh.json`: the Ur–Eridu–Lagash fringe, the central marshes up to Amarah, and the Hawizeh. That is 125 hexes, 10% of the alluvium. It has a Marsh overlay. Tuned for history at Jack's direction:
@@ -65,8 +86,9 @@ and their reasoning are in CLAUDE.md.
 - **Milestone 3 river metric** dropped from ~2.4x to ~1.6x after the farmed-land
   rule (its baseline is now mostly river corridor); thresholds were lowered. The
   long-lived-border metric in `sim/validation.ts` is the better measure (2.7–7.6x).
-- **λ and crossing costs are per hex, not per km**, so parameters won't transfer
-  to the 15 km Near East grid without conversion.
+- **Egypt doesn't unify at the default config** (above). Also on the Near East map: consolidation of the alluvium is rarer (14/24), and the delta has a single channel (no Pelusiac/Canopic branches, since routing has no distributaries).
+- **Scale effects left alone:** the asabiyya frontier band is one hex wide (so 15 km wide on the Near East map), and migration and expansion speed are per edge. Rivers as frontiers transfers worst to 15 km (15/24 on the 15 km Mesopotamia box).
+- **Near East performance:** ~75 simulated years/s per process (32k cells), so a 24-seed batch takes ~2 minutes.
 - Asabiyya mostly matters through power; its effect on resistance (ρPA) is real
   now, but the frontier still means "any different owner", not a different people.
 - Owned cells that become unfarmed after a config change (e.g. β → 0) stay owned.
@@ -88,15 +110,16 @@ Map pipeline (details in [worldgen.md](worldgen.md), section 8):
 - The grid is a projected rectangle sized at mid-latitude, so it doesn't cover
   its lat/lon box exactly (Diyarbakir falls off Mesopotamia; the Near East box
   would lose its 42°N corners and gain land outside 26–60°E).
-- Closed basins with runoff get invented outflow rivers (the priority flood
-  fills every depression to its lowest rim), e.g. the Dead Sea/Jordan.
-- Slope is measured at hex width / 8, so it changes with hex size; slope-based
-  parameters need rechecking for a 15 km map.
+- Closed basins need listing by hand (`lakes.json` polygons and sinks): the
+  priority flood spills any unlisted one as an invented river. `--basin-report`
+  lists spilling pits but can't tell basins from gorges and guide ends.
+- Lake Moeris (Faiyum) can't be a lake: as an outlet it captures the whole Nile.
+  Lake Nasser stays land (the Nile crosses its flat surface to Aswan).
 - `parseChmap` requires every original array, including lon/lat, which `WorldMap`
   marks optional; `marsh` and `cataract` are optional, and new layers should be too.
 - Small: off-map landmarks are exported unfiltered; `check_rivers` would crash
-  with no river edges; the Ur/Eridu/Lagash sea printout is hard-coded; a guide
-  ending inland leaves a 60 m pit.
+  with no river edges; a guide ending inland leaves a 60 m pit. One global
+  `RIVER_CHECKS`/`SITES` list serves both boxes.
 - The spec says hex-center sampling and a HydroSHEDS check; the pipeline uses
   per-hex averages, routes on each hex's lowest pixel, and checks against
   landmark points instead.
@@ -113,11 +136,12 @@ session. Keep the c. 3000 BCE start ("keep it simple") for now.
 3. **Toward persistent entities:** cities as a first-class layer (a capital's
    cell keeps an identity across owners), so history reads as "Uruk was taken
    by…" rather than "polity #412 split from #388". Design before building.
-4. Convert per-hex parameters (λ, crossing costs) to per-km, so maps of other
-   hex sizes work without retuning.
-5. **Near East box and the Egypt target** (finishes milestone 6): Nile inflow at
-   the southern boundary, ancient delta coast, Aswan cataract, wind flag, Egypt
-   target in `sim/validation.ts`. Checklist in [worldgen.md](worldgen.md).
+4. ~~Per-km parameters~~ (done, Oct 18).
+5. ~~Near East box and the Egypt target~~ (built Oct 18; the target fails at the
+   default config). Next: Jack's decision on a Nile-specific travel discount
+   (question 6), then a `checks/` exit test that asserts the Egypt pass rate.
+   Also open: measure the First Cataract as Egypt's southern frontier; more delta
+   branches (needs distributaries in routing).
 6. Spec backlog: tech scalars (λ growing with connected population), culture
    vector (frontier keyed to cultural difference), pastoralists, climate shocks,
    secular cycles; later a ~5000 BCE start with settlement techs diffusing from
@@ -136,3 +160,21 @@ session. Keep the c. 3000 BCE start ("keep it simple") for now.
    later idea.
 5. Marsh food and refuge strength: follow the history. Marsh feeds at about 40% of
    irrigated farmland; it is a strong refuge but not an impenetrable one (cost 4).
+
+## Open questions (2026-10-18, Near East session)
+
+6. **Egypt and the wind flag.** The Egypt test only passes with a Nile-specific
+   travel discount: `windUpstreamFactor` 0.3, so upstream on the Nile costs less
+   than downstream. That passes 23/24 with the Mesopotamian targets intact. The
+   spec only says the flag makes "upstream travel cheap too" (factor 1, which
+   passes 2/24). Options:
+   - (a) allow factors below 1;
+   - (b) add a separate Nile travel discount for both directions (sailing season, the
+     Nile as one highway);
+   - (c) keep the spec and accept that Egypt fails.
+
+   Which, and how big?
+7. **Mesopotamia map rebuilt with lakes as sinks.** It removes the fake Urmia
+   outflow (Tigris at Baghdad 1,325 → 1,075 m³/s; the real pre-dam figure is
+   ~1,240). Results are as good as before (table above). OK to keep?
+

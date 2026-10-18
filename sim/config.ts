@@ -1,6 +1,11 @@
 /**
  * All sim parameters in one object, exposed as live sliders in the UI.
  * Symbols follow docs/core-rules.md. Values are placeholders until tuned.
+ *
+ * Scale: nothing here is per hex, so maps of any hex size share one config.
+ * Distances are in km. Amounts that grow with cell area (theta, R0) and the
+ * irrigation decay are given for a REF_HEX_KM hex (10 km, 86.6 km^2, where
+ * they were tuned) and scaled by area or distance on other maps.
  */
 export interface SimConfig {
   // ---- Rule 1: production (see sim/rules/production.ts) ----
@@ -14,7 +19,7 @@ export interface SimConfig {
   slopeScale: number;
   /** River flow (m^3/s) that gives full irrigation access on its banks */
   irrigationFlowRef: number;
-  /** Irrigation access multiplier per hex away from the river */
+  /** Irrigation access multiplier per 10 km away from the river (per hex on the 10 km map) */
   irrigationDecay: number;
   /** How far irrigation spreads from a river across flat land, km */
   irrigationReachKm: number;
@@ -28,13 +33,13 @@ export interface SimConfig {
   marshYield: number;
 
   // ---- Movement (see sim/rules/movement.ts) ----
-  /** Extra crossing cost per unit of slope */
+  /** Extra travel cost per unit of slope, as a multiple of flat-land cost per km */
   crossSlopeCost: number;
-  /** Extra cost to cross a full-size river */
-  riverCrossCost: number;
-  /** River flow (m^3/s) at which crossing costs the full riverCrossCost */
+  /** Extra cost to cross a full-size river, in km of flat land */
+  riverCrossKm: number;
+  /** River flow (m^3/s) at which crossing costs the full riverCrossKm */
   riverCrossFlowRef: number;
-  /** Extra cost to cross an edge between two fully marsh cells (scaled by their mean marsh fraction) */
+  /** Extra travel cost through full marsh (scaled by the mean marsh fraction of the two cells), as a multiple of flat-land cost per km */
   marshCrossCost: number;
 
   /** River crossing cost multiplier when the searching polity holds both banks */
@@ -43,12 +48,14 @@ export interface SimConfig {
   riverNavMinFlow: number;
   /** Flow at which a river is fully navigable (cheapest to travel) */
   riverNavFlowRef: number;
-  /** Cost per hex-width of travel along a fully navigable river, downstream (land is >= 1) */
+  /** Cost per km of travel along a fully navigable river, downstream, as a multiple of flat land */
   riverTravelCost: number;
   /** Upstream travel costs this many times downstream */
   riverUpstreamFactor: number;
-  /** Cost to board or leave the river network (each way) */
-  riverBoardCost: number;
+  /** Upstream factor on wind-flagged rivers (the Nile: current north, prevailing wind south) */
+  windUpstreamFactor: number;
+  /** Cost to board or leave the river network (each way), in km of flat land */
+  riverBoardKm: number;
 
   // ---- Rule 2: population ----
   /** Starting population as a fraction of L, on cells that can produce food */
@@ -65,19 +72,19 @@ export interface SimConfig {
   irrigationBonus: number;
   /** m: migration rate */
   migrationRate: number;
-  /** theta: surplus threshold for founding a polity */
+  /** theta: surplus threshold for founding a polity, per 10 km hex (scaled by cell area) */
   foundingThreshold: number;
   /** p: base yearly probability of founding a polity */
   foundingProbability: number;
   /** tau: extraction rate */
   extractionRate: number;
-  /** lambda: administrative reach (cost-distance scale of power decay) */
-  adminReach: number;
+  /** lambda: administrative reach, km of flat land (cost-distance scale of power decay) */
+  adminReachKm: number;
   /** Projected power below this is cut off, keeping each Dijkstra local. Keep it below the smallest local resistance, so the cutoff never changes an outcome. */
   projectionFloor: number;
   /** Asabiyya everywhere at start (Rule 5 dynamics arrive in milestone 4) */
   initialAsabiyya: number;
-  /** R0: baseline resistance of any farmed cell, on top of rho P A (unfarmed land can't be claimed at all) */
+  /** R0: baseline resistance of farmed land per 10 km hex, on top of rho P A (unfarmed land can't be claimed at all) */
   baseResistance: number;
   /** rho: local resistance per cohesive person */
   resistancePerPerson: number;
@@ -99,6 +106,15 @@ export interface SimConfig {
   snapshotInterval: number;
 }
 
+/** Hex size (km) that the area-dependent parameters are given for. */
+export const REF_HEX_KM = 10;
+
+/** Linear and area scale of a map's hexes relative to REF_HEX_KM (exactly 1 on the 10 km map). */
+export function hexScale(hexKm: number): { s: number; area: number } {
+  const s = hexKm / REF_HEX_KM;
+  return { s, area: s * s };
+}
+
 export const defaultConfig: Readonly<SimConfig> = {
   yieldPerKm2: 12,
   rainMin: 200,
@@ -113,7 +129,7 @@ export const defaultConfig: Readonly<SimConfig> = {
   marshYield: 0.7,
 
   crossSlopeCost: 20,
-  riverCrossCost: 20,
+  riverCrossKm: 200,
   riverCrossFlowRef: 500,
   marshCrossCost: 4,
   ownedRiverFactor: 0.1,
@@ -121,7 +137,8 @@ export const defaultConfig: Readonly<SimConfig> = {
   riverNavFlowRef: 500,
   riverTravelCost: 0.3,
   riverUpstreamFactor: 2,
-  riverBoardCost: 2,
+  windUpstreamFactor: 1,
+  riverBoardKm: 20,
 
   initialPopFraction: 0.1,
   maxOutflowFraction: 0.2,
@@ -133,7 +150,7 @@ export const defaultConfig: Readonly<SimConfig> = {
   foundingThreshold: 150,
   foundingProbability: 0.01,
   extractionRate: 1,
-  adminReach: 3,
+  adminReachKm: 30,
   projectionFloor: 1,
   initialAsabiyya: 0.5,
   baseResistance: 10,

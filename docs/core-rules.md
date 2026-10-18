@@ -1,6 +1,6 @@
 # Chronicle v2 — Core Rules
 
-Oct 17, 2026 · @Jack · revised Oct 18, 2026 after milestones 1–6; marsh layer and paint tool added Oct 18
+Oct 17, 2026 · @Jack · revised Oct 18, 2026 after milestones 1–6; marsh layer and paint tool added Oct 18; Near East map, per-km parameters and the Egypt target added Oct 18
 
 > **Revisions.** Rules that turned out to be wrong or to produce clearly undesirable behavior in the Mesopotamia runs were revised. Each change is marked in place with the original rule and why it was replaced. Parameter values live in `sim/config.ts`; the reasoning behind tuned values is in `CLAUDE.md`.
 
@@ -34,7 +34,7 @@ The world is a hex grid built automatically from real elevation and rainfall ras
 
 - **Hexes, not squares.** Six equidistant neighbors give roughly isotropic distances, so cost fields don't produce diamond-shaped empires. Stored as offset rows in flat arrays.
 - **Rivers and ridges live on edges.** Each cell has 6 edges (3 stored per cell to avoid duplication). An edge carries a crossing cost; a river edge is expensive to cross.
-- **Scale.** First box: Mesopotamia, roughly 29–38°N by 38–49°E, at about 10 km per hex, which is about 10,000 cells. Second box: the wider Near East including the Nile, roughly 24–42°N by 26–60°E, at about 15 km, which is about 35,000 cells.
+- **Scale.** First box: Mesopotamia, roughly 29–38°N by 38–49°E, at about 10 km per hex, which is about 10,000 cells. Second box: the wider Near East including the Nile, roughly 24–42°N by 26–60°E, at about 15 km, which is about 35,000 cells. *(Built: 102 × 115 = 11,730 cells and 211 × 154 = 32,494 cells. Parameters are per km, so one config serves both; see "Scale" under Movement costs.)*
 
 ### Map pipeline (run once, offline)
 
@@ -188,16 +188,26 @@ Rivers are therefore internal arteries for whoever holds both banks and defensiv
 
 - Moving vertex-to-vertex along a river is cheap, scaled by navigability (flow).
 - A cell touching a river can board or leave the network for a fixed cost. Boarding plus leaving costs at least a full river crossing, so the network is never a free way across a contested river (a river vertex touches cells on both banks).
-- Downstream can be cheaper than upstream. A per-river wind flag makes upstream travel cheap too, as on the Nile, where the current runs north and the prevailing wind blows south. *(Not built yet: no wind flag; needed with the Near East map.)*
-- A cataract mark (paint tool, or `tools/pipeline/corrections/cataracts.json`) cuts the network at a vertex: the river has no downstream link there, though boarding above and below still works. The First Cataract at Aswan should then emerge as a long-lived southern frontier of Egypt. *(Built Oct 18. The Aswan mark is in the corrections file and takes effect on the Near East map; Mesopotamia has none.)*
+- Downstream can be cheaper than upstream. A per-river wind flag makes upstream travel cheap too, as on the Nile, where the current runs north and the prevailing wind blows south. *(Built Oct 18: the pipeline flags the Nile's main stem from where its inflow enters to the sea, a per-vertex `wind` layer; there upstream costs `windUpstreamFactor` (default 1, i.e. the same as downstream) instead of `riverUpstreamFactor` (2). See "Egypt" under Validation targets for what it does and doesn't achieve.)*
+- A cataract mark (paint tool, or `tools/pipeline/corrections/cataracts.json`) cuts the network at a vertex: the river has no downstream link there, though boarding above and below still works. The First Cataract at Aswan should then emerge as a long-lived southern frontier of Egypt. *(Built Oct 18. On the Near East map the Aswan mark lands on the Nile's main stem; in sampled runs polity borders do sit near it, not yet measured systematically.)*
 
 This lets power reach far up and down a valley while dropping off fast into the desert or hills beside it: the shape of a riverine state.
+
+### Scale: costs and amounts per km, not per hex
+
+> **Revised (Oct 18, 2026).** Originally every movement cost and λ was "per hex", and θ, R₀ were amounts per cell, so the 10 km Mesopotamia tuning didn't carry over to the 15 km Near East map. Now:
+> - **Distances are in km of flat land.** One flat step costs hexKm, slope and marsh terms multiply that (they slow travel per km), and λ (`adminReachKm`, 30), a river crossing (`riverCrossKm`, 200) and boarding (`riverBoardKm`, 20) are fixed distances. River travel (`riverTravelCost`) is a rate per km. Internally the sim counts in units of 10 km, so the 10 km map does exactly the arithmetic it did before: results there are bit-identical.
+> - **Area amounts are per 10 km hex** (86.6 km²) and scale with cell area: θ (founding needs S > θ·a and its yearly probability is a times higher, so founding per km² doesn't depend on hex size; a breakaway group needs θ·a), R₀, and the irrigation decay (0.6 per 10 km).
+> - **ρ P A stays per cell**: R_j is the resistance of the cell's own people, as the spec writes it. Dividing it by cell area as well (the "fully invariant" choice) was tried. On the Mesopotamia box rebuilt at 15 km, polities then hardly ever split: 7.6 births per century against 51.6 at 10 km, rivers as frontiers 4/12. The reason is that the asabiyya frontier is one hex wide, so 50% wider in km, and a polity two or three hexes across is all frontier. With ρPA per cell, the same 15 km box gives 40 births per century and, on held-out seeds 13–36, 24/24, 22/24, 17/24, 24/24 and 15/24 on the five Mesopotamia targets (10 km: 24, 24, 18, 24, 23). Rivers as frontiers is the one that doesn't transfer well.
+> - **Slope** is measured by the pipeline at a fixed 1.25 km on every map (at hex/8, the 15 km grid read ~12% flatter on the same ground), so slope parameters carry over unchanged.
+>
+> Not scale-free, and left alone: the asabiyya frontier band (one hex), migration speed (per edge), and expansion speed (one ring of cells per field pass).
 
 ### Rule 4 — Allegiance
 
 Each cell belongs to whoever projects the most power there, with friction. Polities can only take cells adjacent to their territory.
 
-- An unclaimed cell j joins polity k if Π\_k(j) > R\_j, where R\_j = R₀ + ρ × P\_j × A\_j is local resistance, and only if j is farmed land (Ymax > 0).
+- An unclaimed cell j joins polity k if Π\_k(j) > R\_j, where R\_j = R₀ + ρ × P\_j × A\_j is local resistance (R₀ per 10 km hex, scaled by cell area; see "Scale"), and only if j is farmed land (Ymax > 0).
 - An owned cell switches to challenger k only if Π\_k(j) > (1 + h) × Π\_owner(j). The hysteresis h stops borders from flickering.
 
 Because d jumps at contested river crossings and at ridge edges, the point where two fields are equal tends to sit on those edges. Geographic borders need no special code.
@@ -240,7 +250,7 @@ Observed (Mesopotamia, held-out seeds): one polity holds more than half the allu
 | m | Migration rate |
 | θ, p | Surplus threshold and probability for founding a polity |
 | τ | Extraction rate (set to 1) |
-| λ | Administrative reach (in hex-width cost units; needs converting to km before other hex sizes) |
+| λ | Administrative reach, km of flat land (`adminReachKm`) |
 | ρ | Local resistance per cohesive person |
 | R₀ | Baseline local resistance (added) |
 | h | Border hysteresis |
@@ -317,7 +327,7 @@ Six milestones, each ending in something to watch and an exit check; nothing mov
 5. **Timeline and event log.** Snapshots, scrubber, event list. Exit: scrubbing back and replaying gives identical history.
 6. **Tuning and validation.** Live sliders, batch runs over seeds, comparison against the targets below. Then expand to the Near East box.
 
-Status (Oct 18, 2026): milestones 1–6 pass their exit checks on the Mesopotamia box (`checks/milestone*.test.ts`). The Near East expansion is not started; see `docs/STATUS.md` and `docs/worldgen.md`.
+Status (Oct 18, 2026): milestones 1–6 pass their exit checks on the Mesopotamia box (`checks/milestone*.test.ts`). The Near East box is built (`public/maps/near_east.chmap`, with the Nile, its delta, the Aswan cataract and the wind flag) and scored; "Egypt unifies easily" fails at the default config (see below). See `docs/STATUS.md` and `docs/worldgen.md`.
 
 ## Validation targets
 
@@ -334,7 +344,12 @@ The sim is validated qualitatively against well-known patterns, across many seed
 
 The Egypt-versus-Mesopotamia contrast is the strongest single test, because it should come from geography alone.
 
-Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each, with the marsh layer): alluvial concentration and highland resistance pass 24/24; city-states first 22/24; rivers as frontiers 21/24; consolidation then fragmentation 19/24; Egypt not run yet (needs the Near East map). Before the marsh layer, city-states first and rivers as frontiers passed 24/24 and consolidation 18/24. "Rivers as frontiers" is measured on borders that last 200+ years.
+Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each). Mesopotamia map (with the marsh layer, and since Oct 18 lakes as sinks): alluvial concentration, city-states first and highland resistance pass 24/24; rivers as frontiers 23/24; consolidation then fragmentation 18/24. Near East map, same config: 24/24, 23/24, 24/24, 24/24 and 14/24, and Egypt unifies easily 2/24. "Rivers as frontiers" is measured on borders that last 200+ years.
+
+**Egypt (Oct 18).** Scored on the Near East map against the alluvium in the same run. "Unified" means one polity holds at least 50% of the region's people. Egypt passes if it unifies first and its longest unified spell is longer than the alluvium's and at least 100 years. At the default config the delta usually falls to one polity but the valley splits into a dozen nome-sized polities. Egypt touches 50% for 25–75 years early on and never holds it. Findings:
+- *Food isn't the problem.* At 15 km a valley hex mixes the floodplain with desert cliffs, so it has low irrigation access. Experimentally measuring slope on the valley floor only nearly tripled the valley's Ymax (to the alluvium's density), and Egypt fragmented *more*: more surplus, more founders.
+- *Reach along a 700 km corridor is.* Aswan to Memphis by river at `riverTravelCost` 0.3 is ~210 km of flat-land cost, a power decay of about e⁷ at λ = 30 km. Making all rivers cheaper (0.15, boarding 10 km) passes Egypt 10/12. It also unifies the alluvium early: city-states first 1/12, rivers as frontiers 0/12. This is the spec's warning: "too cheap and every river valley unifies instantly".
+- *A per-river rule works.* Only the wind-flagged Nile made cheaper (`windUpstreamFactor` 0.3, upstream cheaper than downstream) passes Egypt 23/24 on held-out seeds 13–36. The Mesopotamian targets stay at 24, 23, 14, 24 and 21/24. This answers the open question in favor of a per-river flag. But the flag must make the Nile cheaper overall, not just upstream equal to downstream, which goes beyond this spec's wording; not adopted pending Jack's decision.
 
 ## Backlog and open questions
 
@@ -355,7 +370,7 @@ Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each, with
 
 ### Open questions
 
-- **River tuning:** how cheap should along-river travel be relative to land, and how big the boarding cost? Too cheap and every river valley unifies instantly; too expensive and the Egypt test fails. Also: a wind flag per river, or a general rule? *Still open; the Egypt test will decide it.*
+- **River tuning:** how cheap should along-river travel be relative to land, and how big the boarding cost? Too cheap and every river valley unifies instantly; too expensive and the Egypt test fails. Also: a wind flag per river, or a general rule? *Tested Oct 18 (Validation targets, "Egypt"): a general cheaper-river rule unifies Mesopotamia too; a per-river flag that makes the Nile cheaper than other rivers passes Egypt and keeps the Mesopotamian targets. How much cheaper, and whether the flag may go below "upstream = downstream", is Jack's call.*
 - Should marsh lower food potential (Ymax)? *Decided Oct 18 (Jack: follow the history): yes, marsh feeds at about 40% of irrigated farmland; see Rule 1.*
 - Should extraction (τ) reduce the population's own surplus? It adds a real feedback (heavy states starve their peasants) but also a new failure mode. Leaving it out of v0. *Still out; the set-aside share σ in Rule 2 plays a related role.*
 - Does a polity's capital stay put, or drift toward its surplus center over time? *v0: it stays put and moves only when captured or lost.*

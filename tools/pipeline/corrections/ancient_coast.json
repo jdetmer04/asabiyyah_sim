@@ -1,5 +1,5 @@
 {
-  "description": "Head of the Gulf c. 3000 BCE. Hexes inside a polygon whose mean elevation today is at or below maxElevation (m) become sea. After the mid-Holocene highstand the Gulf and its lagoons reached the low ground east of Ur and Eridu; the delta (and the Karun's fan) has since built out ~150 km. Approximate: the true shore was a broad zone of marsh and lagoon, which a later marsh layer should represent.",
+  "description": "Coastline corrections c. 3000 BCE: the head of the Gulf (below) and the Nile delta lagoons (see that polygon's notes). Head of the Gulf c. 3000 BCE. Hexes inside a polygon whose mean elevation today is at or below maxElevation (m) become sea. After the mid-Holocene highstand the Gulf and its lagoons reached the low ground east of Ur and Eridu; the delta (and the Karun's fan) has since built out ~150 km. Approximate: the true shore was a broad zone of marsh and lagoon, which a later marsh layer should represent.",
   "polygons": [
     {
       "name": "Gulf head",
@@ -13,6 +13,17 @@
         [48.00, 29.00],
         [47.90, 29.90],
         [46.00, 30.60]
+      ]
+    },
+    {
+      "name": "Nile delta lagoons",
+      "notes": "WorldClim has data over the modern lagoons (Maryut, Idku, Burullus, Manzala), so they come out as land at or below 0 m. The northern delta c. 3000 BCE was a belt of lagoons and marsh behind sand barriers, roughly at today's coast; every hex at or below 0 m north of ~31.1N becomes open water, and the marsh layer covers the fringe.",
+      "maxElevation": 0,
+      "points": [
+        [29.70, 31.08],
+        [32.40, 31.08],
+        [32.40, 31.90],
+        [29.70, 31.90]
       ]
     }
   ]

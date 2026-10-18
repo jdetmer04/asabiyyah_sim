@@ -2,7 +2,7 @@
  * Batch runs over seeds, scored against the validation targets
  * (sim/validation.ts). Seeds are spread over parallel child processes.
  *
- *   npm run batch -- --seeds 1-12 --years 3000 --config '{"adminReach":4}'
+ *   npm run batch -- --seeds 1-12 --years 3000 --config '{"adminReachKm":40}'
  *
  * Options:
  *   --seeds   list or range, e.g. "1-12" or "1,5,9" (default 1-8)
@@ -132,7 +132,7 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     const per = results.map((r) => `${r.seed}${r.targets[t].pass ? "✓" : "✗"}`).join(" ");
     lines.push(`| ${name} | ${passes}/${results.length} | ${per} |`);
   });
-  lines.push("| Egypt unifies easily | not run | needs the Near East map |");
+  if (!names.includes("Egypt unifies easily")) lines.push("| Egypt unifies easily | not run | no Nile on this map (use --map near_east) |");
   const mean = (f: (r: RunScore) => number) => results.reduce((a, r) => a + f(r), 0) / Math.max(1, results.length);
   lines.push(
     "",

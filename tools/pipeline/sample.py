@@ -19,6 +19,10 @@ from .frame import Frame
 from .grid import ROW_H, cell_at
 
 FINE_PER_HEX = 8
+# Slope is measured at one fixed resolution for every box, so slope-based sim
+# parameters transfer between hex sizes (at hex/8 the 15 km grid read ~12% flatter
+# than the 10 km grid on the same ground). 1.25 km = the 10 km box's fine grid.
+SLOPE_RES_M = 1250.0
 
 
 @dataclass
@@ -30,8 +34,8 @@ class FineGrid:
     cell: np.ndarray  # full-grid cell index of each fine pixel, -1 outside
 
 
-def make_fine_grid(frame: Frame) -> FineGrid:
-    res = frame.hex_m / FINE_PER_HEX
+def make_fine_grid(frame: Frame, res: float | None = None) -> FineGrid:
+    res = res or frame.hex_m / FINE_PER_HEX
     # Cover the full grid plus one hex of margin.
     x0, y0 = frame.hex_to_m(np.array(-1.0), np.array(-1.0))
     x1, y1 = frame.hex_to_m(np.array(frame.full_width + 1.0), np.array((frame.full_height + 1) * ROW_H))
@@ -61,12 +65,22 @@ def warp(src_path: str, frame: Frame, fine: FineGrid) -> np.ndarray:
     return out
 
 
-def annual_rainfall(zip_path: Path, frame: Frame, fine: FineGrid) -> np.ndarray:
-    """Sum the 12 WorldClim monthly precipitation rasters (mm/yr). NaN = sea."""
+def monthly_rasters(zip_path: Path) -> list[str]:
     with zipfile.ZipFile(zip_path) as z:
         names = sorted(n for n in z.namelist() if n.endswith(".tif"))
     if len(names) != 12:
         raise ValueError(f"expected 12 monthly rasters in {zip_path}, found {len(names)}")
+    return names
+
+
+def land_pixels(zip_path: Path, frame: Frame, fine: FineGrid) -> np.ndarray:
+    """Where WorldClim has data (one month is enough: all share the sea mask)."""
+    return np.isfinite(warp(f"zip://{zip_path}!{monthly_rasters(zip_path)[0]}", frame, fine))
+
+
+def annual_rainfall(zip_path: Path, frame: Frame, fine: FineGrid) -> np.ndarray:
+    """Sum the 12 WorldClim monthly precipitation rasters (mm/yr). NaN = sea."""
+    names = monthly_rasters(zip_path)
     total = np.zeros((fine.height, fine.width), dtype=np.float32)
     for name in names:
         total += warp(f"zip://{zip_path}!{name}", frame, fine)

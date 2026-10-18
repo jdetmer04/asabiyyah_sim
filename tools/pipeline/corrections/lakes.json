@@ -1,0 +1,35 @@
+{
+  "description": "Lakes. WorldClim has rainfall data over inland water, so lakes come out as land; worse, the routing fills every closed basin and spills it over its lowest divide, inventing outflow rivers. Hexes inside a polygon whose mean elevation (m) is at or below maxElevation become sea, i.e. impassable water and river outlets, which makes the terminal lakes sinks. ETOPO has bathymetry for the Caspian and the Dead Sea and the water surface for the others, so the thresholds sit just above each lake's surface (Caspian -28 m, Dead Sea about -430 m today and higher c. 3000 BCE, Van 1,640 m, Urmia 1,270 m, Tuz Golu 905 m, Sevan 1,900 m). Sinks are terminal playas and marshes of closed basins without standing water to speak of: the lowest corner of the hex containing each point becomes an outlet, so the basin's runoff ends there and the land stays land. Lake Moeris (Faiyum) is left out on purpose: as an outlet it captures the whole Nile, because the Faiyum's rim at Hawara is lower than the valley's route to the sea; as land it is a filled pit that takes no flow. Lake Nasser is a modern reservoir and stays land; routing crosses its flat surface to Aswan within about a hex of the old valley, and only ~4 rows of it are on the near_east grid.",
+  "polygons": [
+    { "name": "Caspian Sea", "maxElevation": -24,
+      "points": [[46.5, 44.9], [53.5, 47.5], [56.0, 46.0], [55.5, 41.5], [54.5, 36.6], [50.5, 36.6], [48.6, 38.2], [48.8, 41.8], [46.5, 44.0]] },
+    { "name": "Dead Sea", "maxElevation": -300,
+      "points": [[35.3, 31.0], [35.65, 31.0], [35.7, 31.85], [35.4, 31.85]] },
+    { "name": "Lake Van", "maxElevation": 1660,
+      "points": [[42.2, 38.3], [43.0, 38.2], [43.7, 38.6], [43.3, 39.1], [42.7, 39.05], [42.0, 38.8]] },
+    { "name": "Lake Urmia", "maxElevation": 1280,
+      "points": [[45.0, 37.0], [46.0, 37.1], [46.0, 38.4], [45.3, 38.4], [44.95, 37.8]] },
+    { "name": "Tuz Golu", "maxElevation": 912,
+      "points": [[33.1, 38.4], [33.8, 38.4], [33.8, 39.2], [33.1, 39.2]] },
+    { "name": "Lake Sevan", "maxElevation": 1915,
+      "points": [[44.85, 40.05], [45.7, 40.05], [45.7, 40.65], [44.85, 40.65]] }
+  ],
+  "sinks": [
+    { "name": "Daryacheh-ye Namak (Qom)", "lon": 51.75, "lat": 34.75 },
+    { "name": "Hoz-e Soltan", "lon": 50.85, "lat": 34.95 },
+    { "name": "Dasht-e Kavir", "lon": 54.0, "lat": 34.6 },
+    { "name": "Gavkhouni (Zayandeh Rud)", "lon": 52.85, "lat": 32.25 },
+    { "name": "Bakhtegan (Kor)", "lon": 53.9, "lat": 29.35 },
+    { "name": "Maharloo (Shiraz)", "lon": 52.8, "lat": 29.5 },
+    { "name": "Jaz Murian", "lon": 58.8, "lat": 27.4 },
+    { "name": "Dasht-e Lut (Shahdad)", "lon": 58.6, "lat": 30.5 },
+    { "name": "Karakum foreland (Kopet Dag streams)", "lon": 58.8, "lat": 38.6 },
+    { "name": "Konya plain", "lon": 33.5, "lat": 37.6 },
+    { "name": "Akshehir-Eber", "lon": 31.4, "lat": 38.55 },
+    { "name": "Burdur", "lon": 30.2, "lat": 37.72 },
+    { "name": "Acigol", "lon": 29.85, "lat": 37.82 },
+    { "name": "Sabkhat al-Jabbul (Aleppo)", "lon": 37.55, "lat": 36.05 },
+    { "name": "Ateibeh (Barada, Damascus)", "lon": 36.6, "lat": 33.5 },
+    { "name": "Azraq", "lon": 36.8, "lat": 31.83 }
+  ]
+}

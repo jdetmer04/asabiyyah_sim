@@ -4,7 +4,8 @@
  * into per-target numbers and pass/fail. Thresholds are deliberately loose:
  * the targets are patterns across seeds, not dates.
  *
- * Not covered here: "Egypt unifies easily" (needs the Near East map).
+ * "Egypt unifies easily" is scored only on maps that contain the Nile valley
+ * (near_east); elsewhere the target is left out.
  */
 import type { HexGrid } from "./grid";
 import type { WorldMap } from "./map";
@@ -14,23 +15,44 @@ export const SAMPLE_EVERY = 25;
 
 /** Regions the targets talk about, as cell masks. */
 export interface Regions {
-  /** Southern alluvium: low (< 60 m), south of 34°N, east of 43.5°E. */
+  /** Southern alluvium: low (< 60 m) land in 28.5–34°N, 43.5–49.5°E (the Mesopotamia box, so the near_east map's Gulf coasts stay out). */
   core: Uint8Array;
   /** Highlands: farmed land above 700 m (Zagros, Taurus foothills). */
   highland: Uint8Array;
+  /** Egypt: land from the First Cataract (24.05°N) to the sea, 29–33.6°E. Only the Nile valley, the Faiyum and the delta are farmed there. Empty off the near_east map. */
+  egypt: Uint8Array;
+  /** Number of land cells in `egypt` (0: the Egypt target isn't scored). */
+  egyptCells: number;
 }
+
+/** Minimum land cells for the map to count as containing Egypt. */
+const MIN_EGYPT_CELLS = 50;
+/** Years Egypt must stay unified at a stretch for "Egypt unifies easily" (about a dynasty). */
+export const EGYPT_MIN_SPELL = 100;
 
 export function regions(map: WorldMap): Regions {
   const n = map.land.length;
   const core = new Uint8Array(n);
   const highland = new Uint8Array(n);
+  const egypt = new Uint8Array(n);
+  let egyptCells = 0;
   if (!map.lat || !map.lon) throw new Error("validation needs a map with lat/lon");
   for (let i = 0; i < n; i++) {
     if (!map.land[i]) continue;
-    if (map.elevation[i] < 60 && map.lat[i] < 34 && map.lon[i] > 43.5) core[i] = 1;
+    const lat = map.lat[i];
+    const lon = map.lon[i];
+    if (map.elevation[i] < 60 && lat >= 28.5 && lat < 34 && lon > 43.5 && lon < 49.5) core[i] = 1;
     if (map.elevation[i] > 700) highland[i] = 1;
+    if (lat >= 24.05 && lat < 31.8 && lon > 29 && lon < 33.6) {
+      egypt[i] = 1;
+      egyptCells++;
+    }
   }
-  return { core, highland };
+  if (egyptCells < MIN_EGYPT_CELLS) {
+    egypt.fill(0);
+    egyptCells = 0;
+  }
+  return { core, highland, egypt, egyptCells };
 }
 
 interface Sample {
@@ -43,6 +65,8 @@ interface Sample {
   largest: number;
   /** Highland population ruled by polities centered in the lowlands, as a share of highland population */
   highlandForeign: number;
+  /** Largest single polity's share of Egypt's population (0 off the near_east map) */
+  egyptLargest: number;
 }
 
 export class RunRecorder {
@@ -68,10 +92,12 @@ export class RunRecorder {
   /** Call every SAMPLE_EVERY years. */
   sample(sim: Sim): void {
     const { P, owner, polities } = sim.state;
-    const { core, highland } = this.regions;
+    const { core, highland, egypt } = this.regions;
     const { map, grid } = this;
     const nPol = polities.length + 1;
     const corePop = new Float64Array(nPol);
+    const egyptPop = new Float64Array(nPol);
+    let egyptTotal = 0;
     const pop = new Float64Array(nPol);
     let coreTotal = 0;
     let total = 0;
@@ -85,6 +111,10 @@ export class RunRecorder {
         coreTotal += P[i];
         corePop[k] += P[i];
       }
+      if (egypt[i]) {
+        egyptTotal += P[i];
+        egyptPop[k] += P[i];
+      }
       if (highland[i] && map.land[i]) {
         hlTotal += P[i];
         if (k && map.elevation[polities[k - 1].center] < 400) hlForeign += P[i];
@@ -93,7 +123,9 @@ export class RunRecorder {
     let coreLargest = 0;
     let coreSignificant = 0;
     let largest = 0;
+    let egyptLargest = 0;
     for (let k = 1; k < nPol; k++) {
+      if (egyptTotal > 0) egyptLargest = Math.max(egyptLargest, egyptPop[k] / egyptTotal);
       if (coreTotal > 0) {
         coreLargest = Math.max(coreLargest, corePop[k] / coreTotal);
         if (corePop[k] / coreTotal >= 0.05) coreSignificant++;
@@ -106,6 +138,7 @@ export class RunRecorder {
       coreSignificant,
       largest,
       highlandForeign: hlTotal > 0 ? hlForeign / hlTotal : 0,
+      egyptLargest,
     });
 
     // Border ages and river frontiers.
@@ -152,16 +185,17 @@ export interface RunScore {
 
 /** Scores a finished run. `densestInCore` is computed from the final state. */
 export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap): RunScore {
-  const { core } = regions(map);
+  const { core, egypt, egyptCells } = regions(map);
   const s = rec.samples;
   const after = (y: number) => s.filter((x) => x.year >= y);
 
-  // 1. Alluvial concentration: densest 100 cells, share in the core.
+  // 1. Alluvial concentration: densest 100 cells, share in the alluvium (or, on
+  // maps with the Nile, in the alluvium or Egypt: the spec's "and along the Nile").
   const cells: number[] = [];
   for (let i = 0; i < map.land.length; i++) if (map.land[i]) cells.push(i);
   cells.sort((a, b) => sim.state.P[b] - sim.state.P[a]);
   const top = cells.slice(0, 100);
-  const inCore = top.filter((i) => core[i]).length / top.length;
+  const inCore = top.filter((i) => core[i] || egypt[i]).length / top.length;
 
   // 2. City-states before territorial states.
   const firstLarge = s.find((x) => x.coreLargest >= 0.5)?.year ?? Infinity;
@@ -194,12 +228,35 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
   const mean = shares.reduce((a, b) => a + b, 0) / Math.max(1, shares.length);
   const sd = Math.sqrt(shares.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, shares.length));
 
+  // 5. Egypt unifies easily: the Nile valley unifies sooner and stays unified
+  // longer than the alluvium, in the same run ("unified" = one polity holds
+  // >= 50% of the region's people, as for consolidation). Egypt's longest
+  // spell must also last EGYPT_MIN_SPELL years, so a brief crossing of 50% on
+  // a map where the alluvium never unifies doesn't count.
+  const egyptUnity = unity(s, (x) => x.egyptLargest);
+  const coreUnity = unity(s, (x) => x.coreLargest);
+
   const fmtYear = (y: number) => (y === Infinity ? "never" : `year ${y}`);
+  const egyptTarget: TargetResult[] = egyptCells
+    ? [
+        {
+          name: "Egypt unifies easily",
+          pass: egyptUnity.first < coreUnity.first && egyptUnity.longest > coreUnity.longest && egyptUnity.longest >= EGYPT_MIN_SPELL,
+          value:
+            `Egypt first unified ${fmtYear(egyptUnity.first)}, longest spell ${egyptUnity.longest} y, unified ${(100 * egyptUnity.share).toFixed(0)}% of the time; ` +
+            `alluvium ${fmtYear(coreUnity.first)}, ${coreUnity.longest} y, ${(100 * coreUnity.share).toFixed(0)}%`,
+        },
+      ]
+    : [];
   return {
     seed,
     years: sim.year,
     targets: [
-      { name: "Alluvial concentration", pass: inCore >= 0.8, value: `${(100 * inCore).toFixed(0)}% of densest 100 cells in the alluvium` },
+      {
+        name: "Alluvial concentration",
+        pass: inCore >= 0.8,
+        value: `${(100 * inCore).toFixed(0)}% of densest 100 cells in the alluvium${egyptCells ? " or Egypt" : ""}`,
+      },
       {
         name: "City-states before territorial states",
         pass: firstLarge >= 300 && meanCityStates >= 3,
@@ -220,8 +277,30 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
         pass: riverX >= 1.5,
         value: `long-lived borders on big rivers ${riverX.toFixed(2)}x chance`,
       },
+      ...egyptTarget,
     ],
     birthsPerCentury: (100 * births) / Math.max(1, sim.year),
     largestShareSd: sd,
   };
+}
+
+/**
+ * Unification of a region from samples of its largest polity's share: first
+ * sample year at >= 50%, the longest run of consecutive samples at >= 50% (in
+ * years), and the share of samples at >= 50%.
+ */
+function unity(samples: Sample[], share: (x: Sample) => number): { first: number; longest: number; share: number } {
+  let first = Infinity;
+  let longest = 0;
+  let run = 0;
+  let count = 0;
+  for (const x of samples) {
+    if (share(x) >= 0.5) {
+      first = Math.min(first, x.year);
+      run++;
+      count++;
+      longest = Math.max(longest, run * SAMPLE_EVERY);
+    } else run = 0;
+  }
+  return { first, longest, share: samples.length ? count / samples.length : 0 };
 }

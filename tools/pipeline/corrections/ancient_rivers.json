@@ -26,6 +26,19 @@
         [46.17, 31.55, "Girsu (Tello)"],
         [46.40, 31.41, "Lagash (al-Hiba)"]
       ]
+    },
+    {
+      "name": "Nile (Sebennytic branch)",
+      "notes": "Routing gives one channel per outlet, so the delta gets one main branch. Herodotus describes the Sebennytic as the Nile's 'straight' course through the middle of the delta, with the Pelusiac to the east and the Canopic to the west; this guide follows it from Memphis past the ancient apex near Heliopolis, Athribis, Busiris and Sebennytos to its mouth at the Burullus lagoon. Without it the flood drains the Nile along the western desert edge to Abu Qir. The c. 3000 BCE course is uncertain to a hex or two; the other branches are not represented. The valley above Memphis routes on terrain.",
+      "points": [
+        [31.25, 29.85, "Memphis"],
+        [31.22, 30.12, "ancient delta apex, near Heliopolis"],
+        [31.19, 30.47, "Athribis (Benha)"],
+        [31.24, 30.91, "Busiris (Abusir Bana)"],
+        [31.24, 30.97, "Sebennytos (Samannud)"],
+        [30.98, 31.45, "Sebennytic mouth, Burullus lagoon"],
+        [30.95, 31.65, "sea"]
+      ]
     }
   ]
 }

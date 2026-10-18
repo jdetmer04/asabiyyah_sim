@@ -18,6 +18,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e '.[dev]'
 python -m pipeline.fetch                          # rasters into tools/data/raw/ (~540 MB)
 python -m pipeline.build_map --box mesopotamia    # -> public/maps/mesopotamia.chmap
+python -m pipeline.build_map --box near_east      # -> public/maps/near_east.chmap
 pytest                                            # pipeline unit tests
 ```
 
@@ -30,9 +31,10 @@ pytest                                            # pipeline unit tests
 Generated maps are committed; the rasters are not (`tools/data/raw/` is in
 `.gitignore`). The app, `npm test` and `npm run batch` then work without Python, GDAL
 or half a gigabyte of downloads. The committed map is also a test fixture: every
-`checks/milestone*.test.ts` reads `public/maps/mesopotamia.chmap`, so a rebuild can
-change milestone results; rerun `npm test` after one. Each header records the build
-flags (`params`); `mesopotamia.chmap` was built with all defaults.
+`checks/milestone*.test.ts` reads `public/maps/mesopotamia.chmap` (and
+`checks/neareast.test.ts` reads `near_east.chmap`), so a rebuild can change milestone
+results; rerun `npm test` after one. Each header records the build flags (`params`);
+both maps were built with all defaults.
 
 ## 2. Source data
 
@@ -95,8 +97,11 @@ each source onto it, bilinear, nodata -> NaN. Per hex:
 
 - `elevation`: `hex_mean` of all pixels (bathymetry included in coastal hexes).
 - `rainfall`: `hex_mean` of land pixels, mm/yr; 0 on sea hexes.
-- `slope`: `slope_magnitude` (rise/run via `np.gradient` at fine resolution),
-  averaged over land pixels; 0 on sea hexes.
+- `slope`: `slope_magnitude` (rise/run via `np.gradient`), averaged over land
+  pixels; 0 on sea hexes. Always measured at `SLOPE_RES_M` = 1.25 km, whatever the
+  hex size: on the 10 km box that is the fine grid itself; other boxes warp
+  elevation (and a one-month WorldClim land mask) onto a second 1.25 km grid. At
+  hex/8 the 15 km grid read ~12% flatter on the same ground; now within 1%.
 - Routing elevation: `hex_percentile_low(..., q=--route-percentile)`, default 0 =
   the lowest pixel in the hex. The mean blurs valley floors away; the minimum keeps
   them. Used for routing only, not exported.
@@ -110,6 +115,11 @@ unchanged. `--no-coast` skips it; `--coast FILE` replaces
 [ancient_coast.json](../tools/pipeline/corrections/ancient_coast.json). A coast file
 may also list `cells: [[lon, lat, 1 or 0], ...]` that set land (1) or sea (0) on the
 hex containing each point, either way.
+
+Lakes ([lakes.json](../tools/pipeline/corrections/lakes.json), `--lakes`,
+`--no-lakes`) use the same polygon format and code right after the coast. WorldClim
+has data over every lake, so without them the Caspian, Van, Urmia, Tuz Gölü, Sevan and
+the Dead Sea are land, and their closed basins spill fake rivers (section 8).
 
 ### 3.3a Painted edits, rainfall and marsh
 
@@ -159,6 +169,23 @@ Only the routing elevation is burned. `--no-guides` routes on terrain alone.
 
 Flow only accumulates (no evaporation, infiltration or channel loss), and each
 vertex has one receiver, so the network is a forest and a delta gets one channel.
+
+Two additions ([inflows.py](../tools/pipeline/inflows.py), `route(..., inflows, sinks)`):
+- **Inflows** ([inflows.json](../tools/pipeline/corrections/inflows.json),
+  `--inflows`, `--no-inflows`): a fixed discharge added at the lowest corner
+  (`lowest_corner`) of the full-grid hex containing a point, for rivers whose
+  sources lie beyond the padding. The Nile: 2,800 m^3/s at Wadi Halfa (31.35°E,
+  21.8°N), ~10 rows above the full-grid edge. The cell must be land.
+- **Sinks** (`sinks` in lakes.json): the lowest corner of a hex becomes an outlet,
+  so a closed basin's water ends there and the land stays land (playas, terminal
+  marshes).
+
+After routing, each inflow's main stem (`main_stem`: its entry vertex down the
+receiver chain to the outlet) is printed, and for `"wind": true` inflows flagged in
+a per-vertex `wind` layer (cropped like `vertexFlow`). `--basin-report` prints
+filled pits at least 30 m deep that spill at least `--min-flow`
+(`spilled_basins`): a hint for missing sinks, though gorges and guide ends show up
+too.
 
 ### 3.6 Crop and export
 
@@ -223,8 +250,8 @@ then each array at an 8-byte-aligned offset from the start of the file
 
 Header: `name`, `width`, `height`, `hexKm`, `projection` (proj4), `box`
 (`latMin/latMax/lonMin/lonMax`), `sources`, `params` (`runoffThreshold`,
-`runoffCoef`, `minFlow`, `routePercentile`, `guides`, `burnDepth`, `coast`, `marsh`,
-`cataracts`, `paint`: file names, null when disabled), `paintEdits` (the full
+`runoffCoef`, `minFlow`, `routePercentile`, `guides`, `burnDepth`, `coast`, `lakes`,
+`inflows`, `marsh`, `cataracts`, `paint`: file names, null when disabled), `paintEdits` (the full
 paint.json that was applied, or null), `landmarks` (`{name, lon, lat, x, y}`),
 `version: 1`, and
 `arrays: {name: {dtype, offset, length}}` (length in elements). The writer iterates
@@ -240,6 +267,7 @@ until the header length is stable, since offsets depend on it.
 | `lon`, `lat` | f32 | cells | degrees at cell centers |
 | `marsh` | f32 | cells | marsh fraction 0..1 (optional) |
 | `cataract` | u8 | vertices | 1 = cuts the river travel network (optional) |
+| `wind` | u8 | vertices | 1 = wind-flagged main stem: upstream as cheap as downstream (optional) |
 
 Only `float32`, `int32`, `uint8` are supported (`DTYPES`; anything else is a
 `KeyError`). The reader checks magic and `version === 1`, copies each array into its
@@ -247,8 +275,8 @@ own buffer, and returns a `WorldMap` ([sim/map.ts](../sim/map.ts); `validateMap`
 checks lengths). It uses only `name`, `width`, `height`, `hexKm`, `landmarks` and
 `arrays`, plus `paintEdits` for the paint tool. It ignores unknown arrays and throws
 on any missing required one, including `lon` and `lat`, which `WorldMap` declares
-optional. `marsh` and `cataract` are read with an optional getter, so maps built before
-them still load; new layers should do the same.
+optional. `marsh`, `cataract` and `wind` are read with an optional getter, so maps
+built before them still load; new layers should do the same.
 
 ## 6. River check report
 
@@ -267,9 +295,10 @@ edge carrying at least 25% of it. `ok` = within 1.5 hexes (15 km at 10 km hexes,
 22.5 km at 15 km); `inf` = nothing within 3 hexes. `FAR` with a big flow usually
 means the river is nearby but displaced (merged into its neighbor on flats); a small
 flow means only a tributary is near and the main river is missing. The `river` label
-is not checked. STATUS.md's "22/22" is because Diyarbakir (37.91°N), one of 23
-entries, is outside the projected grid. The trailing nearest-sea lines for Ur, Eridu
-and Lagash check the Gulf-head correction.
+is not checked. Mesopotamia passes 23/23 on-map entries (Diyarbakir, 37.91°N, is
+off its grid); near_east passes 37/37, including Carchemish and 13 Nile sites from
+Aswan to Sebennytos. The trailing nearest-sea lines (`SHORE_SITES`: Ur, Eridu,
+Lagash, Buto, when on the grid) check the coast corrections.
 
 ## 7. Corrections workflow
 
@@ -320,8 +349,16 @@ Encoded now (c. 3000 BCE):
   - the Hawizeh: 1.0 at or below 6 m, 0.5 at or below 8 m.
 
   Together that is 125 hexes, 51 of them full marsh, about 10% of the alluvium's cells.
-- **Cataracts** (`cataracts.json`): only the First Cataract at Aswan, which is off
-  the Mesopotamia grid and ready for the Near East box.
+- **Cataracts** (`cataracts.json`): only the First Cataract at Aswan; on the
+  near_east map it snaps onto the Nile's main stem.
+- **Nile** (near_east only):
+  - Inflow at Wadi Halfa (above). The valley from Aswan to Memphis routes on terrain.
+  - A guide for the Sebennytic branch: Memphis, the ancient apex near Heliopolis, Athribis, Busiris, Sebennytos, then the Burullus mouth. Without it the flood drains the Nile along the western desert edge to Abu Qir.
+  - The "Nile delta lagoons" coast polygon turns land at or below 0 m north of 31.08°N to sea (the modern lagoons are land in WorldClim).
+  - The "Northern Nile delta" marsh polygon gives 1.0 at or below 2 m and 0.5 at or below 4 m (46 hexes).
+- **Lakes and sinks** (`lakes.json`):
+  - Lakes become sea: Caspian, Dead Sea, Van, Urmia, Tuz Gölü, Sevan.
+  - Sinks: Namak, Hoz-e Soltan, Kavir, Gavkhouni, Bakhtegan, Maharloo, Jaz Murian, Lut, the Kopet Dag foreland, Konya, Akşehir-Eber, Burdur, Acıgöl, Jabbul, Ateibeh, Azraq.
 
 ### 7a. Paint tool and paint.json
 
@@ -363,12 +400,14 @@ The live preview approximates the pipeline in two ways:
 - **Flat alluvium needs guides.** On flats the flood drains along the shortest path
   back to where it arrived, unrelated to levee-built courses (Mesopotamia, the Nile
   delta).
-- **No endorheic basins.** Every depression fills and spills over its lowest divide,
-  so a closed basin with runoff makes a fake outflow river. No-data water bodies in
-  WorldClim are sea and so outlets; others are pits. For the Near East check the
-  Dead Sea (the Jordan would spill to the Mediterranean or Aqaba), Van, Urmia, Tuz
-  Gölü, the Caspian (-28 m) and Lake Nasser. A coast polygon with a low
-  `maxElevation` can turn a terminal lake into sea.
+- **Closed basins only where listed.** Every depression fills and spills over its
+  lowest divide, so a closed basin with runoff makes a fake outflow river unless
+  `lakes.json` turns its lake to sea or lists a sink. WorldClim has data over all
+  lakes (even the Caspian), so every lake is "land" until listed. Before the fix,
+  Lake Urmia's basin sent ~250 m^3/s into the Tigris on the Mesopotamia map, and
+  Iran's playas drew straight rivers to the near_east map's eastern edge.
+  - Lake Moeris (Faiyum) is deliberately not listed: as an outlet it captures the whole Nile.
+  - Lake Nasser (a reservoir) stays land; the Nile crosses its flat surface to Aswan within about a hex of the old valley.
 - **No losses, no distributaries** (3.5).
 - **Projected rectangle vs lat/lon box.** Sized at mid-latitude and rectangular in
   LAEA, the grid misses the box corners: Mesopotamia loses Diyarbakir (37.91°N). The
@@ -379,99 +418,67 @@ The live preview approximates the pipeline in two ways:
   edges. Area is exact and shape distortion is only ~1–2% at the corners, so the
   issues are coverage and orientation. Use the `lat`/`lon` arrays, not rows, for
   anything latitude-dependent.
-- **Slope depends on hex size.** It is computed at `hex_m / 8`, finer than ETOPO at
-  10 km (interpolated) and about native at 15 km, so the same terrain gives other
-  values. Recheck slope parameters (`slopeScale`, `crossSlopeCost`,
-  `irrigationSlopeScale`, `irrigationMaxSlope`) per box.
+- **Slope is a hex mean.** It is sampled at a fixed 1.25 km on every box (3.2), so
+  slope parameters carry over. But a 15 km hex on the Nile mixes the flat
+  floodplain with desert cliffs: valley hexes read ~0.0065, above the canal limit,
+  so their irrigation access is low. (Measuring the valley floor instead was tried;
+  see core-rules.md, "Egypt". It didn't help Egypt unify.)
 - **Coastal hexes:** mean elevation includes bathymetry, so partly-sea land hexes
   read low and fall to the coast correction more easily. The land mask is only as
   precise as WorldClim (~4.6 km).
-- **Per-hex sim parameters** (STATUS.md: λ and crossing costs are per hex). In
-  `sim/config.ts`, movement costs are in units where a flat land step costs 1
-  (`adminReach`, `crossSlopeCost`, `riverCrossCost`, `riverBoardCost`,
-  `riverTravelCost` per hex-width), `irrigationDecay` is per hex, and absolute
-  per-cell amounts (`foundingThreshold`, `baseResistance`, `projectionFloor`) meet
-  populations and surpluses that grow with cell area (2.25x at 15 km, since `Ymax`
-  uses `yieldPerKm2 * areaKm2`). Per km already: `yieldPerKm2`,
-  `irrigationReachKm`. Flow thresholds (m^3/s) transfer.
-- **Mesopotamia-specific code.** One global `RIVER_CHECKS`/`SITES` list; the
-  Ur/Eridu/Lagash printout is hard-coded; `sim/validation.ts` defines the alluvium as
-  `< 60 m, < 34°N, > 43.5°E` (excludes the Nile); all checks load `mesopotamia.chmap`.
+- **Sim parameters are per km** (done Oct 18; core-rules.md, "Scale"). Distances
+  are in km (`adminReachKm`, `riverCrossKm`, `riverBoardKm`); θ, R₀ and
+  `irrigationDecay` are per 10 km hex and scaled by area or distance. Flow
+  thresholds (m^3/s) transfer. What doesn't: the one-hex asabiyya frontier band
+  and per-edge migration.
+- **Shared lists.** One global `RIVER_CHECKS`/`SITES` list serves both boxes
+  (off-grid entries are skipped by the report and the UI). `sim/validation.ts`
+  bounds the alluvium to the Mesopotamia box (28.5–34°N, 43.5–49.5°E) and defines
+  Egypt as 24.05–31.8°N, 29–33.6°E.
 - **Runtime.** `route` and `crop_rivers` loop in plain Python; the near_east full
   grid has ~106k vertices (1.6x Mesopotamia's ~67k).
 
-## 9. Adding the Near East box
+## 9. The Near East box
 
-`near_east` already exists in `boxes.py`; `--box near_east` writes
-`public/maps/near_east.chmap`, and the default guides and Gulf coast apply to it.
-But Egypt would get no Nile: its rainfall is far below the 200 mm runoff threshold
-and the Nile's sources are outside the grid.
+Built Oct 18, 2026: `python -m pipeline.build_map --box near_east` writes
+`public/maps/near_east.chmap` (211 x 154 hexes at 15 km, ~7 s). The checklist, with
+what was done:
 
-### Pipeline work (`tools/pipeline`)
+### Pipeline (`tools/pipeline`)
 
-1. **Nile inflow.** Aswan (24.09°N) is ~5 rows inside the near_east southern edge;
-   the southern padding (inner rows 154–177) reaches only ~21°N. Inject the mean
-   pre-dam discharge, ~2,800 m^3/s, on the valley floor inside the padding but away
-   from the full-grid edge, e.g. near Wadi Halfa (31.35°E, 21.8°N; inner row ~167,
-   ~10 rows from the bottom). Boundary vertices are outlets: anything injected there
-   leaves the map. Two options:
-   - Minimal, in `build_map.py` between computing `runoff_m` and calling `route()`:
-     add `Q * SECONDS_PER_YEAR / cell_area` m to `runoff_m` of the injection cell.
-     The cell must be `land` (`route` ignores sea runoff), and each of its six
-     corners gets Q/6, which may drain different ways near a divide.
-   - Cleaner, in `rivers.py`: an `inflows` argument to `route()` (cell -> m^3/s),
-     added to the cell's lowest corner in `v_runoff` before accumulation, read from a
-     corrections file (`{"inflows": [{"name": "Nile", "lon": 31.35, "lat": 21.8,
-     "flow": 2800}]}`) via an `--inflows` flag and recorded in header `params`.
+1. **Nile inflow.** *Done:* `inflows.json` + `inflows.py`, the "cleaner" option:
+   2,800 m^3/s at Wadi Halfa, added at the hex's lowest corner. It flows north and
+   reaches the sea with all 2,800 m^3/s.
+   - Lake Nasser is land in WorldClim (not an outlet), with its reservoir surface in ETOPO. Routing crosses that flat to Aswan within about a hex of the old valley, and only ~4 rows of it are on the grid.
+   - The valley from Aswan to Memphis routes on terrain alone; all 11 valley checks are within 1.5 hexes.
+2. **Euphrates/Tigris carried over.** *Done:* all river checks pass at 15 km; the
+   southern guides stay separate.
+3. **Delta guide and coast.** *Done:* one guided branch (Sebennytic), a lagoon coast
+   polygon and a northern-delta marsh polygon (section 7). Terminal lakes:
+   `lakes.json` (lakes to sea, sinks), section 8.
+4. **Nile check landmarks.** *Done:* 13 Nile `RIVER_CHECKS` (Aswan to Sebennytos)
+   plus Carchemish; Egyptian, Levantine, Anatolian and Iranian `SITES`. The shore
+   printout covers `SHORE_SITES` on the grid (Buto added).
+5. **Cataract layer.** *Done:* the Aswan mark lands on the main stem
+   (`checks/neareast.test.ts`).
+6. **Wind flag data.** *Done:* `"wind": true` on the Nile inflow flags its main stem
+   (148 vertices on the map) in the `wind` layer.
 
-   Verify the water goes north (the flood must reach the injection vertex from the
-   Mediterranean before the southern boundary): print `vertexFlow` at Aswan and
-   Cairo (~2,800 expected); add a guide from the injection point to Aswan if needed.
-   Check Lake Nasser: if WorldClim has no data there it is "sea", an outlet that
-   swallows the inflow, and `coast.py` cannot turn sea back to land (new code).
-   ETOPO may also show the reservoir surface rather than the ancient valley floor.
-2. **Euphrates/Tigris carried over.** Nothing to add; both correction files apply by
-   default, and the headwaters are inside the box, so no inflow is needed. Re-read
-   the report at 15 km: the two southern guides are only ~3–4 hexes apart near
-   Uruk/Girsu and must not merge.
-3. **Nile delta guides and coast.** The valley above Cairo is incised and should
-   route on terrain; the flat delta needs guides. The c. 3000 BCE branches (e.g.
-   Canopic, Pelusiac) differ from today's Rosetta and Damietta, and routing gives one
-   channel per outlet, so guide one main branch (more needs a distributary concept).
-   Add an ancient delta coast polygon for the northern lagoon and marsh fringe (needs
-   historical research). Decide on terminal lakes (section 8).
-4. **Nile check landmarks.** Add to `RIVER_CHECKS` (approximate, verify): Aswan
-   (32.90, 24.09), Edfu (32.87, 24.98), Luxor (32.64, 25.70), Qena (32.72, 26.16),
-   Asyut (31.18, 27.18), Minya (30.75, 28.10), Beni Suef (31.10, 29.07), Cairo
-   (31.24, 30.04), plus points on the guided delta branch. Add `SITES` such as
-   Memphis, Abydos, Hierakonpolis, Thebes, Elephantine. Guard or generalize the
-   Ur/Eridu/Lagash printout.
-5. **Cataract layer.** *Done (Oct 18):* `cataract` (u8 per vertex) from
-   `cataracts.json`, which already lists Aswan. Check where the Aswan mark snaps once
-   the Nile is routed (the build log prints how many marks landed on the map).
-6. **Wind flag data (optional).** Rivers are not labeled. One way: a per-vertex `u8`
-   flag on every vertex reached by following `vertexDown` from a seed (the Nile
-   injection vertex) to the sea, which is exactly the main stem.
+### Sim and UI (`sim/`, `ui/`)
 
-### Sim and UI work (`sim/`, `ui/`)
+7. **Read new layers.** *Done:* `wind` is optional in `parseChmap`/`WorldMap`;
+   "River network" overlay (1 navigable, 2 wind-flagged; cataracts as red marks).
+8. **Cataracts cut the network.** Built earlier; borders do sit near Aswan in sampled
+   runs, not yet measured.
+9. **Per-river wind flag.** *Done:* `upCost` per vertex; on wind-flagged links
+   upstream costs `windUpstreamFactor` (default 1) times downstream.
+10. **Per-km parameters.** *Done* (core-rules.md, "Scale"); the 10 km map is
+    bit-identical.
+11. **Validation.** *Done:* "Egypt unifies easily" in `sim/validation.ts`, and
+    `checks/neareast.test.ts` (map structure and that the target is scored).
+    Expect ~75 simulated years/s per process; a 24-seed batch takes ~2 minutes.
 
-7. **Read new layers.** *Done for marsh and cataract (Oct 18)*: optional getters,
-   `WorldMap` fields, `validateMap` checks, a Marsh overlay and cataract markers. A
-   wind flag would follow the same pattern.
-8. **Cataracts cut the network.** *Done (Oct 18)* in `buildMoveGraph`. The spec
-   expects the First Cataract to become Egypt's long-lived southern frontier. Check
-   that on the Near East map.
-9. **Per-river wind flag.** Upstream cost is one global `riverUpstreamFactor`
-   (`downCost * upstreamFactor` in `sim/rules/power.ts`). Make it per vertex (~1 on
-   flagged vertices) so the Nile is cheap both ways. The spec leaves "per-river flag
-   or general rule" open for the Egypt test to decide.
-10. **Recalibrate per-hex parameters** (section 8), ideally by converting them to
-    per km so one config serves both boxes; confirm the Mesopotamia checks still pass.
-11. **Validation and checks.** Add the "Egypt unifies easily" target to
-    `sim/validation.ts` with its own regions (by `lat`/`lon` and river access; the
-    current alluvium test requires > 43.5°E) and a `checks/` test on
-    `near_east.chmap`. Expect ~3x Mesopotamia's per-year cost (32k vs 12k cells).
-
-Suggested order: 1, 3, 4 (a Nile in the right place, checked by the report), then 2,
-then 5–9, then 10–11. Commit the new `.chmap` with its corrections and update
-[STATUS.md](STATUS.md).
+**Result:** at the default config Egypt passes 2/24 held-out seeds. A Nile-only
+discount (`windUpstreamFactor` 0.3) passes 23/24; cheaper rivers everywhere unify
+Mesopotamia as well. Details and the open decision: core-rules.md (Validation
+targets, "Egypt") and STATUS.md (question 6).

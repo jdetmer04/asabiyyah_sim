@@ -23,7 +23,7 @@ npm run dev        # viewer at http://localhost:5173
 npm test           # sim unit tests + milestone checks on the real map
 npm run typecheck  # also enforces no-DOM in sim/
 npm run batch -- --seeds 1-12 --years 3000                 # validation over seeds
-npm run batch -- --seeds 1-12 --config '{"adminReach":3.5}' # with overrides (the app's "Copy JSON")
+npm run batch -- --seeds 1-12 --config '{"adminReachKm":35}' # with overrides (the app's "Copy JSON")
 ```
 
 Batch reports go to `reports/` (git-ignored).
@@ -59,8 +59,9 @@ Map pipeline setup: see [tools/README.md](tools/README.md).
   a parallel batch runner scoring runs against the spec's validation targets.
   On held-out seeds 13-36: alluvial concentration, city-states first, highland
   resistance and rivers as frontiers pass 24/24; consolidation then
-  fragmentation 18/24. Not yet run: "Egypt unifies easily" (needs the Near
-  East box).
+  fragmentation 18/24. The Near East box (`?map=near_east`, 15 km hexes, with the
+  Nile) is built and the "Egypt unifies easily" target runs on it; at the
+  default config Egypt rarely unifies (2/24). See docs/STATUS.md.
 - Geometry pass: unfarmed land can't be claimed (borders follow the edge of
   farming), power projects over 12 neighbors (near-circular reach), local
   resistance is mostly cohesive people (rho P A), plus an "asabiyya by polity"

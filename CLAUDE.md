@@ -24,7 +24,12 @@ Historical corrections live in `tools/pipeline/corrections/`:
 - `paint.json`, exported by the app's paint tool and applied last if present.
 
 Rerun the pipeline after changing any of them and check its river report.
-Layers added after the first maps (`marsh`, `cataract`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
+Layers added after the first maps (`marsh`, `cataract`, `wind`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
+Two maps: `mesopotamia` (10 km) and `near_east` (15 km, `?map=near_east`). Both are built with all defaults; every correction file applies to both (entries off a box's grid are ignored). The others:
+- `lakes.json`: lakes become sea, and `sinks` end closed basins. WorldClim has data over lakes, and the priority flood spills every closed basin as a fake river.
+- `inflows.json`: the Nile enters at Wadi Halfa, and its main stem is exported as the per-vertex `wind` layer.
+
+Slope is always sampled at 1.25 km (`SLOPE_RES_M`).
 
 ## Paint tool
 `ui/paint.ts` is the controller; `ui/paintEdits.ts` holds the edit model, `applyEdits` and the paint.json format (mirrored by `tools/pipeline/paint.py`).
@@ -43,6 +48,7 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 ## Commands
 - `npm test`, `npm run typecheck`, `npm run dev`, `npm run build`
 - Pipeline: `cd tools && pip install -e '.[dev]' && pytest`
+- `npm run batch -- --map near_east --seeds 13-36` (about 2 min); `npx tsx scripts/statehash.ts mesopotamia 7 600` prints a state hash to confirm a refactor changes nothing
 
 ## Decisions on the spec's open questions
 - Start condition (v0): farming already everywhere suitable; every cell starts at `initialPopFraction` x L.
@@ -57,6 +63,12 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 - tau (extraction) = 1: power is the full cohesion-weighted surplus. With small tau a lone founder can never out-project its neighbors' resistance once population has settled.
 - Movement graph (sim/rules/movement.ts): boarding + leaving the river network costs at least a full river crossing, so the network is never a free way across a contested river. Holding both banks cuts the crossing cost to `ownedRiverFactor`.
 - Polity ids start at 1 and polity k is always `polities[k - 1]`.
+- Scale (Revised Oct 18, core-rules.md "Scale"): no parameter is per hex.
+  - Distances are in km: `adminReachKm`, `riverCrossKm`, `riverBoardKm`; slope, marsh and river travel are rates per km.
+  - The sim counts costs in units of 10 km (`COST_UNIT_KM`), so the 10 km map is bit-identical to the old per-hex code (`scripts/statehash.ts` checks this).
+  - Per 10 km hex, scaled by cell area: θ (and founding probability), R₀; irrigationDecay is per 10 km.
+  - ρPA stays per cell: dividing it by area made 15 km polities almost never split (frontier band is one hex wide).
+- Egypt target: Nile-only cheap travel passes it, general cheap rivers don't (core-rules.md, Validation targets). `windUpstreamFactor` stays 1 (the spec's "upstream cheap too") until Jack decides; 0.3 passes 23/24.
 - Rule 5: asabiyya has a floor (`asabiyyaMin`) so logistic frontier growth can restart. The revolting group that contains its owner's center doesn't split off (otherwise a too-weak polity re-founds itself under a new id every pass). Losing the center costs `centerLossPenalty` of asabiyya on all the polity's cells.
 - `rule5: false` turns off asabiyya dynamics and fission, reproducing milestone 3's rules; checks/milestone3.test.ts uses it.
 - Tried and rejected: requiring conquerors to beat local resistance R_j to take an owned cell (more churn, not less).
@@ -74,4 +86,7 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 `sim/timeline.ts` wraps a Sim: snapshots every `snapshotInterval` years, stats every 5, and the authoritative event history (the sim's own EventLog loses events when a later snapshot is restored directly). Seeking restores the nearest earlier snapshot and replays. Config changes discard everything after the current year. Anything new in the dynamic state must go into `Snapshot` or replays will diverge; checks/milestone5.test.ts catches that.
 
 ## Validation
-`sim/validation.ts` scores a run against the spec's targets (regions: alluvium = < 60 m, < 34°N, > 43.5°E; highlands = farmed land > 700 m). `npm run batch` runs seeds in parallel child processes and writes reports/. When tuning, check held-out seeds too (the spec warns against single-seed overfitting). `asabiyyaMin` (floor) and `asabiyyaDecay` are the main levers for rise-and-fall; bigger `adminReach` makes empires that never break and weakens river frontiers.
+`sim/validation.ts` scores a run against the spec's targets. Regions:
+- alluvium: < 60 m, 28.5–34°N, 43.5–49.5°E;
+- highlands: farmed land > 700 m;
+- Egypt: land 24.05–31.8°N, 29–33.6°E. Egypt is scored only on maps that have it, and it also counts for alluvial concentration. `npm run batch` runs seeds in parallel child processes and writes reports/. When tuning, check held-out seeds too (the spec warns against single-seed overfitting). `asabiyyaMin` (floor) and `asabiyyaDecay` are the main levers for rise-and-fall; bigger `adminReach` makes empires that never break and weakens river frontiers.

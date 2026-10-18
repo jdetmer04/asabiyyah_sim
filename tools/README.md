@@ -39,11 +39,15 @@ pipeline.
    projection centered on the box, padded by ~350 km (rounded to an even number of hexes, so ~312–360 km) so upstream catchments
    outside the box still feed its rivers.
 2. `sample.py`: rasters are warped to a fine grid (8 px per hex width) and
-   averaged per hex. Slope is the mean fine-pixel slope.
+   averaged per hex. Slope is the mean fine-pixel slope, always measured at
+   1.25 km (`SLOPE_RES_M`) so it means the same on 10 km and 15 km maps.
 3. `rivers.py`: routing runs on hex vertices, so rivers follow hex edges.
    Vertex elevation is the mean of the touching hexes' *minimum* elevation
    (valley floors). A priority flood from sea/boundary outlets fills pits and
    gives each vertex a receiver; runoff = coef x max(0, rain - threshold).
+   Inflows (`corrections/inflows.json`, `inflows.py`: the Nile, ~2,800 m^3/s
+   near Wadi Halfa) add discharge from beyond the grid; sinks
+   (`corrections/lakes.json`) end closed basins.
 4. `export.py`: the `.chmap` file (JSON header + typed arrays); read by
    `ui/mapFile.ts`.
 
@@ -54,11 +58,23 @@ c. 3000 BCE: hexes inside its polygon whose mean elevation today is at most
 4 m become sea, so the coast reaches Ur and Lagash. `--no-coast` keeps the
 modern coastline.
 
+## Lakes, sinks, inflows and the wind flag
+
+- `pipeline/corrections/lakes.json`: WorldClim has data over lakes, so they come
+  out as land and their closed basins spill fake rivers. Lake polygons (Caspian,
+  Dead Sea, Van, Urmia, Tuz Gölü, Sevan) become sea; `sinks` (Iranian playas,
+  Konya, Aleppo, Damascus, Azraq, the Karakum edge) make a hex's lowest corner an
+  outlet. `--no-lakes` skips both; `--basin-report` lists filled pits that spill
+  a river (closed basins, but also gorges and guide ends).
+- `pipeline/corrections/inflows.json`: rivers entering from beyond the grid. With
+  `"wind": true` the inflow's main stem (down to the sea) is exported as the
+  per-vertex `wind` layer, where the sim makes upstream travel cheap.
+
 ## Marsh, cataracts and painted edits
 
 - `pipeline/corrections/ancient_marsh.json` (`marsh.py`): marsh polygons for the
   lower alluvium c. 3000 BCE, around the Gulf fringe, the central marshes and the
-  Hawizeh. They set a per-hex marsh fraction from elevation; marsh adds crossing
+  Hawizeh, and for the northern Nile delta. They set a per-hex marsh fraction from elevation; marsh adds crossing
   cost in the sim.
 - `pipeline/corrections/cataracts.json` (`cataracts.py`): rapids that cut river
   travel. It lists Aswan for the Near East map; there are none in Mesopotamia.
@@ -74,7 +90,7 @@ elevation-only routing merges the Euphrates into the Tigris near Baghdad.
 `pipeline/corrections/ancient_rivers.json` holds hand-specified [lon, lat]
 waypoints for the c. 3000 BCE courses (Euphrates past Sippar, Kish, Nippur,
 Shuruppak, Uruk, Ur; Tigris via Kut and the Shatt al-Gharraf to Girsu and
-Lagash). `guides.py` burns each into the routing elevation as a channel 60 m
+Lagash; the Nile's Sebennytic branch across the delta). `guides.py` burns each into the routing elevation as a channel 60 m
 deep that falls strictly along the line. `--no-guides` routes on terrain alone;
 `--guides FILE` swaps in other courses (e.g. a different era).
 

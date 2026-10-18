@@ -19,12 +19,35 @@ SITES = [
     ("Nineveh", 43.152, 36.359),
     ("Susa", 48.258, 32.189),
     ("Ebla", 36.798, 35.798),
+    # Egypt (near_east map)
+    ("Elephantine", 32.886, 24.085),
+    ("Hierakonpolis", 32.78, 25.10),
+    ("Naqada", 32.73, 25.90),
+    ("Thebes", 32.64, 25.70),
+    ("Abydos", 31.92, 26.19),
+    ("Memphis", 31.255, 29.845),
+    ("Heliopolis", 31.29, 30.13),
+    ("Buto", 30.73, 31.20),
+    ("Sais", 30.77, 30.97),
+    ("Mendes", 31.52, 30.96),
+    # Levant, Anatolia, Iran (near_east map)
+    ("Byblos", 35.65, 34.12),
+    ("Jericho", 35.44, 31.87),
+    ("Megiddo", 35.18, 32.58),
+    ("Arad", 35.13, 31.28),
+    ("Ugarit", 35.78, 35.60),
+    ("Tell Brak", 41.06, 36.67),
+    ("Kanesh", 35.63, 38.85),
+    ("Troy", 26.24, 39.96),
+    ("Godin Tepe", 48.07, 34.52),
+    ("Anshan", 52.41, 30.01),
 ]
 
 # Points that should sit on a routed river: modern towns where the course
 # hasn't moved much, and ancient sites for the c. 3000 BCE courses in the
 # south (see corrections/ancient_rivers.json). (name, lon, lat, river)
 RIVER_CHECKS = [
+    ("Carchemish", 38.01, 36.83, "Euphrates"),
     ("Raqqa", 39.01, 35.95, "Euphrates"),
     ("Deir ez-Zor", 40.14, 35.33, "Euphrates"),
     ("Mari", 40.888, 34.549, "Euphrates"),
@@ -48,4 +71,19 @@ RIVER_CHECKS = [
     ("Girsu", 46.17, 31.55, "Tigris"),
     ("Lagash", 46.406, 31.413, "Tigris"),
     ("Ahvaz", 48.68, 31.32, "Karun"),
+    # The Nile (near_east map): the valley above Memphis has barely moved;
+    # in the delta, sites on the guided c. 3000 BCE Sebennytic branch.
+    ("Aswan", 32.90, 24.09, "Nile"),
+    ("Kom Ombo", 32.93, 24.45, "Nile"),
+    ("Edfu", 32.87, 24.98, "Nile"),
+    ("Luxor", 32.64, 25.70, "Nile"),
+    ("Qena", 32.72, 26.16, "Nile"),
+    ("Sohag", 31.70, 26.56, "Nile"),
+    ("Asyut", 31.18, 27.18, "Nile"),
+    ("Minya", 30.75, 28.10, "Nile"),
+    ("Beni Suef", 31.10, 29.07, "Nile"),
+    ("Memphis", 31.255, 29.845, "Nile"),
+    ("Cairo", 31.24, 30.04, "Nile"),
+    ("Busiris", 31.24, 30.91, "Nile"),
+    ("Sebennytos", 31.24, 30.97, "Nile"),
 ]

@@ -1,4 +1,4 @@
-import type { SimConfig } from "../config";
+import { hexScale, type SimConfig } from "../config";
 import type { HexGrid } from "../grid";
 import type { WorldMap } from "../map";
 import type { SimContext } from "../state";
@@ -13,7 +13,7 @@ import type { SimContext } from "../state";
  * g falls off with slope: 1 / (1 + (slope / slopeScale)^2).
  * riverAccess is 0..1: cells touching a river edge get sqrt(flow / flowRef)
  * (capped at 1), which then spreads across flat land (canal irrigation),
- * multiplied by irrigationDecay per hex, up to irrigationReachKm. Canals
+ * multiplied by irrigationDecay per 10 km, up to irrigationReachKm. Canals
  * need very flat ground, so access is finally scaled by flatness,
  * 1 / (1 + (slope / irrigationSlopeScale)^2): wide on the alluvium, thin
  * where rivers run in incised valleys.
@@ -47,6 +47,9 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
 
   // Spread across flat land, one hex per pass (Jacobi-style, so cell order doesn't matter).
   const steps = Math.round(config.irrigationReachKm / map.hexKm);
+  // irrigationDecay is per 10 km: per hex it is decay^(hexKm / 10).
+  const { s: hexS } = hexScale(map.hexKm);
+  const decay = hexS === 1 ? config.irrigationDecay : config.irrigationDecay ** hexS;
   const next = new Float32Array(n);
   for (let s = 0; s < steps; s++) {
     next.set(riverAccess);
@@ -54,7 +57,7 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
       if (!map.land[i] || map.slope[i] > config.irrigationMaxSlope) continue;
       for (let d = 0; d < 6; d++) {
         const j = grid.neighbors[i * 6 + d];
-        if (j >= 0) next[i] = Math.max(next[i], riverAccess[j] * config.irrigationDecay);
+        if (j >= 0) next[i] = Math.max(next[i], riverAccess[j] * decay);
       }
     }
     riverAccess.set(next);

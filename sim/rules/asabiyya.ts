@@ -1,4 +1,4 @@
-import type { SimConfig } from "../config";
+import { hexScale, type SimConfig } from "../config";
 import type { SimContext } from "../state";
 
 /**
@@ -33,8 +33,14 @@ export function asabiyya(ctx: SimContext, config: SimConfig): void {
   }
 }
 
-/** Local resistance R_j = R0 + rho P_j A_j (shared by Rule 4 and fission). */
+/**
+ * Local resistance R_j = R0 + rho P_j A_j (shared by Rule 4 and fission): the
+ * resistance of the cell's cohesive people, so it grows with cell area as P
+ * does. R0 is given per 10 km hex and scaled by cell area. (Scaling all of R to
+ * a fixed area was tried: on the Mesopotamia box at 15 km, polities then
+ * hardly ever split; see docs/core-rules.md, "Scale".)
+ */
 export function resistance(ctx: SimContext, config: SimConfig, j: number): number {
   const { P, A } = ctx.state;
-  return config.baseResistance + config.resistancePerPerson * P[j] * A[j];
+  return config.baseResistance * hexScale(ctx.map.hexKm).area + config.resistancePerPerson * P[j] * A[j];
 }

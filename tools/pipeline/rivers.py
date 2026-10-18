@@ -5,7 +5,10 @@ run along edges. Each vertex gets the mean elevation of the hexes touching
 it. A priority flood from the outlets (vertices touching sea or the map
 boundary) fills depressions and gives every vertex a downstream receiver;
 runoff is then accumulated down that tree. An edge's flow is the flow of
-the vertex draining across it.
+the vertex draining across it. Inflows (rivers entering from beyond the
+grid, e.g. the Nile) add a fixed discharge at a cell's lowest corner, and
+sinks (terminal playas of closed basins) make a cell's lowest corner an
+outlet, so the basin's water ends there instead of spilling.
 """
 
 import heapq
@@ -26,6 +29,24 @@ class RiverNetwork:
     vertex_down: np.ndarray  # receiver vertex id, -1 for outlets
     edge_flow: np.ndarray  # (cells * 3) m^3/s along each edge, 0 if none
     edge_vertices: dict[int, tuple[int, int]]
+    inflow_vertices: list[int]  # the vertex each inflow entered at, in the order given
+    vertex_elev: np.ndarray  # routing elevation of each vertex (inf off the map)
+    vertex_filled: np.ndarray  # level after filling depressions; > vertex_elev in a filled pit
+
+
+def lowest_corner(width: int, cell: int, v_elev: np.ndarray) -> int:
+    """The corner of `cell` with the lowest vertex elevation (ties: lowest id)."""
+    row, col = divmod(cell, width)
+    corners = [vertex_id(width, col, row, k) for k in range(6)]
+    return min(corners, key=lambda v: (v_elev[v], v))
+
+
+def main_stem(vertex_down: np.ndarray, start: int) -> list[int]:
+    """Vertices from `start` down the receiver chain to its outlet (inclusive)."""
+    path = [start]
+    while vertex_down[path[-1]] >= 0:
+        path.append(int(vertex_down[path[-1]]))
+    return path
 
 
 def route(
@@ -35,8 +56,12 @@ def route(
     land: np.ndarray,
     runoff_m: np.ndarray,
     cell_area_m2: float,
+    inflows: list[tuple[int, float]] | None = None,
+    sinks: list[int] | None = None,
 ) -> RiverNetwork:
-    """`runoff_m` is per-cell yearly runoff depth in meters."""
+    """`runoff_m` is per-cell yearly runoff depth in meters; `inflows` are
+    (cell, m^3/s) pairs added at each cell's lowest corner; `sinks` are cells
+    whose lowest corner becomes an outlet."""
     n_cells = width * height
     n_vert = vertex_count(width, height)
 
@@ -72,6 +97,13 @@ def route(
         v_runoff[v] = sum(runoff_m[c] for c in cells if land[c]) * cell_area_m2 / 6
         # Outlet: on the map boundary (fewer than 3 cells) or touching sea.
         outlet[v] = len(cells) < 3 or not all(land[c] for c in cells)
+    for cell in sinks or []:
+        outlet[lowest_corner(width, cell, v_elev)] = True
+    inflow_vertices = []
+    for cell, q in inflows or []:
+        v = lowest_corner(width, cell, v_elev)
+        v_runoff[v] += q * SECONDS_PER_YEAR
+        inflow_vertices.append(v)
 
     # Priority flood. Ties pop in insertion order (deterministic), which on
     # flats routes water along the shortest path back to where it was reached.
@@ -111,4 +143,33 @@ def route(
     has_down = down_edge >= 0
     edge_flow[down_edge[has_down]] = flow_m3s[has_down]
 
-    return RiverNetwork(flow_m3s.astype(np.float32), down, edge_flow, edge_vertices)
+    return RiverNetwork(flow_m3s.astype(np.float32), down, edge_flow, edge_vertices, inflow_vertices, v_elev, filled)
+
+
+def spilled_basins(net: RiverNetwork, min_depth: float, min_flow: float) -> list[tuple[int, float, float]]:
+    """Filled depressions at least `min_depth` m deep whose spill carries at least
+    `min_flow` m^3/s: closed basins that routing has given an invented outflow.
+    Returns (deepest vertex, depth m, spill flow m^3/s), biggest flow first."""
+    on_map = np.isfinite(net.vertex_elev)
+    depth = np.zeros(on_map.size)
+    depth[on_map] = net.vertex_filled[on_map] - net.vertex_elev[on_map]
+    pond = depth > 1e-6
+    # Each pond vertex drains down a chain that stays in the pond until it spills;
+    # group vertices by the first non-pond vertex they reach (the spill target).
+    target = np.full(depth.size, -1, dtype=np.int64)
+    for v in np.flatnonzero(pond):
+        path = []
+        u = int(v)
+        while u >= 0 and pond[u] and target[u] < 0:
+            path.append(u)
+            u = int(net.vertex_down[u])
+        t = target[u] if u >= 0 and pond[u] else u
+        target[path] = t
+    found = []
+    for t in np.unique(target[pond]):
+        members = np.flatnonzero(pond & (target == t))
+        deepest = int(members[np.argmax(depth[members])])
+        flow = float(net.vertex_flow[members].max())
+        if depth[deepest] >= min_depth and flow >= min_flow:
+            found.append((deepest, float(depth[deepest]), flow))
+    return sorted(found, key=lambda f: -f[2])

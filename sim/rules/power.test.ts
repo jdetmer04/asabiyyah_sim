@@ -34,7 +34,7 @@ function riverPair(map: ReturnType<typeof makeTestMap>, grid: ReturnType<typeof 
 
 describe("Rule 3 projection", () => {
   it("crossing a river costs less when the polity holds both banks", () => {
-    const { map, grid, ctx, cfg } = setup({ riverCrossCost: 8, riverCrossFlowRef: 1 });
+    const { map, grid, ctx, cfg } = setup({ riverCrossKm: 80, riverCrossFlowRef: 1 });
     const { west, east, center } = riverPair(map, grid);
     ctx.state.polities[0].center = center;
     const owner = ctx.state.owner;
@@ -55,7 +55,7 @@ describe("Rule 3 projection", () => {
   });
 
   it("projects farther along a navigable river than across land", () => {
-    const { map, grid, ctx, cfg } = setup({ riverNavMinFlow: 1, riverNavFlowRef: 1, riverBoardCost: 0.5 });
+    const { map, grid, ctx, cfg } = setup({ riverNavMinFlow: 1, riverNavFlowRef: 1, riverBoardKm: 5 });
     // Center on the river bank in the top rows; compare a far-downstream bank cell with an equally far off-river cell.
     let top = -1;
     for (let i = 2 * map.width; i < 3 * map.width; i++) if (map.riverFlow[i * 3] > 0) top = i;
@@ -93,7 +93,7 @@ describe("Rule 3 projection", () => {
 
 describe("projection distances", () => {
   it("are close to Euclidean on flat land (12-neighbour moves)", () => {
-    const { map, grid, ctx, cfg } = setup({ riverCrossCost: 0, riverNavMinFlow: 1e9 });
+    const { map, grid, ctx, cfg } = setup({ riverCrossKm: 0, riverNavMinFlow: 1e9 });
     const center = Math.floor(map.height / 2) * map.width + Math.floor(map.width / 2);
     ctx.state.polities[0].center = center;
     ctx.state.polities[0].power = 1e9;
@@ -105,7 +105,7 @@ describe("projection distances", () => {
       const [x, y] = cellCenter(grid, i);
       const euclid = Math.hypot(x - cx, y - cy);
       if (euclid < 7.5 || euclid > 8.5) continue;
-      const dist = -cfg.adminReach * Math.log(ctx.state.proj[i] / 1e9);
+      const dist = -(cfg.adminReachKm / 10) * Math.log(ctx.state.proj[i] / 1e9);
       ratios.push(dist / euclid);
     }
     expect(ratios.length).toBeGreaterThan(20);

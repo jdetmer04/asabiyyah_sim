@@ -1,5 +1,6 @@
 import type { SimConfig } from "../config";
-import { DIAGONAL } from "./movement";
+import { hexScale } from "../config";
+import { COST_UNIT_KM, DIAGONAL } from "./movement";
 import type { EventLog } from "../events";
 import type { Polity, SimContext } from "../state";
 
@@ -27,7 +28,8 @@ export function computePower(ctx: SimContext, config: SimConfig): void {
 
 /**
  * For every living polity k (in id order), a Dijkstra over the movement graph
- * from k's center gives d_k(j), and Pi_k(j) = Power_k exp(-d_k(j) / lambda),
+ * from k's center gives d_k(j), and Pi_k(j) = Power_k exp(-d_k(j) / lambda)
+ * (d and lambda in movement cost units, see COST_UNIT_KM),
  * cut off where Pi falls below projectionFloor. Results land in:
  *   state.proj[j]      Pi of j's owner at j (0 if unreachable or unowned)
  *   scratch.bestK[j]   strongest polity *adjacent to j* other than its owner
@@ -40,7 +42,7 @@ export function projectFields(ctx: SimContext, config: SimConfig): void {
   const { owner, proj, polities } = ctx.state;
   const { dist, touched, heap, bestK, bestPi } = ctx.scratch;
   const n = grid.cellCount;
-  const lambda = config.adminReach;
+  const lambda = config.adminReachKm / COST_UNIT_KM;
   const floor = config.projectionFloor;
   proj.fill(0);
   bestK.fill(0);
@@ -99,7 +101,7 @@ export function projectFields(ctx: SimContext, config: SimConfig): void {
         if (g.down[v] >= 0) nTouched = relax(n + g.down[v], d + g.downCost[v], nTouched);
         for (let q = g.upStart[v]; q < g.upStart[v + 1]; q++) {
           const w = g.up[q];
-          nTouched = relax(n + w, d + g.downCost[w] * g.upstreamFactor, nTouched);
+          nTouched = relax(n + w, d + g.upCost[w], nTouched);
         }
       }
     }
@@ -140,15 +142,19 @@ export function touchesPolity(ctx: SimContext, j: number, k: number): boolean {
 /**
  * An unclaimed cell with surplus S > theta founds a polity with yearly
  * probability p (S - theta) / theta (compounded over the field interval).
+ * theta is per 10 km hex: a cell of a times that area compares S with
+ * a theta, and its probability is a times higher, so founding per km^2 doesn't
+ * depend on hex size.
  */
 export function founding(ctx: SimContext, config: SimConfig, log: EventLog): void {
   const { map } = ctx;
   const { owner, S, polities } = ctx.state;
-  const theta = config.foundingThreshold;
+  const { area } = hexScale(map.hexKm);
+  const theta = config.foundingThreshold * area;
   const year = ctx.state.year;
   for (let i = 0; i < owner.length; i++) {
     if (!map.land[i] || owner[i] !== 0 || S[i] <= theta) continue;
-    const yearly = Math.min(1, (config.foundingProbability * (S[i] - theta)) / theta);
+    const yearly = Math.min(1, (area * config.foundingProbability * (S[i] - theta)) / theta);
     const prob = 1 - (1 - yearly) ** config.fieldInterval;
     if (ctx.rng.next() >= prob) continue;
     const id = ctx.state.nextPolityId++;

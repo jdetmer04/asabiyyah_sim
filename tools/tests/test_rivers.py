@@ -34,3 +34,41 @@ def test_depression_is_filled_not_trapped():
     interior = np.flatnonzero(net.vertex_down >= 0)
     assert len(interior) > 0
     assert np.isfinite(net.vertex_flow).all()
+
+
+def test_inflow_enters_at_the_lowest_corner_and_reaches_the_sea():
+    from pipeline.rivers import main_stem
+
+    # Dry tilted plane draining south into a sea row; one inflow upstream.
+    w, h = 12, 10
+    rows = np.repeat(np.arange(h), w)
+    elevation = (h - rows) * 100.0
+    land = rows < h - 1
+    cell = 2 * w + 5
+    net = route(w, h, elevation, land, np.zeros(w * h), 1e8, inflows=[(cell, 2800.0)])
+    (v,) = net.inflow_vertices
+    stem = main_stem(net.vertex_down, v)
+    assert net.vertex_down[stem[-1]] < 0
+    assert abs(net.vertex_flow[stem[-1]] - 2800.0) < 1e-3
+    # Every vertex on the stem carries the whole inflow.
+    assert np.allclose(net.vertex_flow[stem], 2800.0, rtol=1e-6)
+
+
+def test_sink_ends_a_closed_basin_instead_of_spilling():
+    from pipeline.rivers import lowest_corner, spilled_basins
+
+    # A bowl: high rim, low middle, runoff everywhere; no sea.
+    w, h = 11, 11
+    rows, cols = np.divmod(np.arange(w * h), w)
+    elevation = 100.0 * np.hypot(rows - 5, cols - 5) + 1000.0
+    elevation[rows == 0] = 500.0  # a low northern rim: the basin spills that way
+    land = np.ones(w * h, dtype=bool)
+    runoff = np.full(w * h, 0.1)
+    centre = 5 * w + 5
+    spilled = route(w, h, elevation, land, runoff, 1e8)
+    assert spilled_basins(spilled, 30.0, 1.0)
+    sunk = route(w, h, elevation, land, runoff, 1e8, sinks=[centre])
+    assert not spilled_basins(sunk, 30.0, 1.0)
+    # The sink's lowest corner is an outlet and gathers the bowl's water.
+    v = lowest_corner(w, centre, sunk.vertex_elev)
+    assert sunk.vertex_down[v] < 0 and sunk.vertex_flow[v] > 0

@@ -39,4 +39,29 @@ describe("movement costs", () => {
     for (let u = 0; u < open.down.length; u++) if (u !== v && open.down[u] === cut.down[u]) same++;
     expect(same).toBe(open.down.length - 1);
   });
+
+  it("the wind flag sets the upstream cost factor on flagged river links", () => {
+    const map = makeTestMap(20, 30, 1);
+    const grid = createGrid(map.width, map.height);
+    const cfg = { ...defaultConfig, riverNavMinFlow: 0.5, riverUpstreamFactor: 2, windUpstreamFactor: 1 };
+    const plain = buildMoveGraph(map, grid, cfg);
+    const v = plain.down.findIndex((d) => d >= 0);
+    expect(plain.upCost[v]).toBeCloseTo(2 * plain.downCost[v], 6);
+    map.wind = new Uint8Array(vertexCount(map.width, map.height));
+    map.wind[v] = map.wind[plain.down[v]] = 1;
+    const windy = buildMoveGraph(map, grid, cfg);
+    expect(windy.upCost[v]).toBeCloseTo(windy.downCost[v], 6);
+  });
+
+  it("terrain costs scale with hex size, river crossings and boarding don't", () => {
+    const map = makeTestMap(20, 12, 1);
+    const grid = createGrid(map.width, map.height);
+    const g10 = buildMoveGraph(map, grid, defaultConfig);
+    const g15 = buildMoveGraph({ ...map, hexKm: 15 }, grid, defaultConfig);
+    const e = g10.riverCost.findIndex((c) => c > 0);
+    expect(e).toBeGreaterThanOrEqual(0);
+    expect(g15.landCost[e]).toBeCloseTo(1.5 * g10.landCost[e], 5);
+    expect(g15.riverCost[e]).toBe(g10.riverCost[e]);
+    expect(g15.boardCost).toBe(g10.boardCost);
+  });
 });
