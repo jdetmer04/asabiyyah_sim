@@ -161,20 +161,27 @@ session. Keep the c. 3000 BCE start ("keep it simple") for now.
 5. Marsh food and refuge strength: follow the history. Marsh feeds at about 40% of
    irrigated farmland; it is a strong refuge but not an impenetrable one (cost 4).
 
-## Open questions (2026-10-18, Near East session)
+## Answered and open (2026-10-18, Near East session)
 
-6. **Egypt and the wind flag.** The Egypt test only passes with a Nile-specific
-   travel discount: `windUpstreamFactor` 0.3, so upstream on the Nile costs less
-   than downstream. That passes 23/24 with the Mesopotamian targets intact. The
-   spec only says the flag makes "upstream travel cheap too" (factor 1, which
-   passes 2/24). Options:
-   - (a) allow factors below 1;
-   - (b) add a separate Nile travel discount for both directions (sailing season, the
-     Nile as one highway);
-   - (c) keep the spec and accept that Egypt fails.
-
-   Which, and how big?
-7. **Mesopotamia map rebuilt with lakes as sinks.** It removes the fake Urmia
-   outflow (Tigris at Baghdad 1,325 → 1,075 m³/s; the real pre-dam figure is
-   ~1,240). Results are as good as before (table above). OK to keep?
-
+7. Rebuilt Mesopotamia map with lakes as sinks: **keep** (Jack: more accurate).
+6. Egypt: Jack prefers no Egypt-specific rule ("dynamic systems should approach
+   history on their own behavior, not be railroaded"). So the Nile-only
+   `windUpstreamFactor` 0.3 is not adopted. Direction:
+   - Explain Egypt's early unification from general mechanisms that happen to
+     favor the Nile:
+     - prevailing wind against the current (sail upstream, drift downstream);
+     - circumscription by desert;
+     - one homogeneous culture along one corridor;
+     - an outer frontier facing desert and Nubian peoples.
+   - First test, one general transport rule for all rivers: downstream about 1/5
+     of land cost (Diocletian's edict ratio is about 1:5 river vs land), upstream
+     towing at 4x downstream, and wind-assisted upstream equal to downstream. With
+     `riverTravelCost` 0.2 and `riverUpstreamFactor` 4, seeds 1-12:
+     - Egypt 3/12 (default 2/24).
+     - Mesopotamia map: city-states 11/12, consolidation 11/12, rivers 10/12.
+     - Necessary but not sufficient.
+   - Next candidates:
+     - a wind field from data instead of the hand-set Nile flag;
+     - the spec's culture vector, so asabiyya grows only across cultural
+       difference, not between neighboring nomes;
+     - pastoralists, so desert edges become real metaethnic frontiers.
