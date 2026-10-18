@@ -16,7 +16,7 @@ export interface Polity {
   power: number;
 }
 
-/** Static per-cell values derived from the map at init (Rule 1 inputs). */
+/** Static fields derived from the map and config (recomputed when config changes). */
 export interface DerivedStatics {
   /** Maximum food output if fully worked */
   Ymax: Float32Array;
@@ -24,6 +24,22 @@ export interface DerivedStatics {
   L: Float32Array;
   /** 0..1 irrigation access from nearby rivers */
   riverAccess: Float32Array;
+  /** Per edge: movement cost across it (Infinity = impassable) */
+  crossCost: Float32Array;
+}
+
+/** Per-tick working buffers; never part of a snapshot. */
+export interface Scratch {
+  /** Output this tick */
+  Y: Float32Array;
+  /** Population pressure for migration */
+  u: Float64Array;
+  /** Migration deltas */
+  dP: Float64Array;
+}
+
+export function createScratch(cellCount: number): Scratch {
+  return { Y: new Float32Array(cellCount), u: new Float64Array(cellCount), dP: new Float64Array(cellCount) };
 }
 
 /** Dynamic state: everything a snapshot must capture. Struct of arrays. */
@@ -46,7 +62,8 @@ export interface DynamicState {
 export interface SimContext {
   readonly map: WorldMap;
   readonly grid: HexGrid;
-  readonly statics: DerivedStatics;
+  statics: DerivedStatics;
+  readonly scratch: Scratch;
   readonly rng: Rng;
   state: DynamicState;
 }

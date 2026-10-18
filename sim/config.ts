@@ -23,6 +23,19 @@ export interface SimConfig {
   /** L / Ymax: people needed to work the land per unit of potential food */
   laborPerFood: number;
 
+  // ---- Movement (see sim/rules/movement.ts) ----
+  /** Extra crossing cost per unit of slope */
+  crossSlopeCost: number;
+  /** Extra cost to cross a full-size river */
+  riverCrossCost: number;
+  /** River flow (m^3/s) at which crossing costs the full riverCrossCost */
+  riverCrossFlowRef: number;
+
+  // ---- Rule 2: population ----
+  /** Starting population as a fraction of L, on cells that can produce food */
+  initialPopFraction: number;
+  /** Cap on the share of a cell's people that can leave in one year */
+  maxOutflowFraction: number;
   /** r: population growth rate per year */
   growthRate: number;
   /** c: food needed per person per year */
@@ -66,6 +79,12 @@ export const defaultConfig: Readonly<SimConfig> = {
   irrigationMaxSlope: 0.01,
   laborPerFood: 0.5,
 
+  crossSlopeCost: 20,
+  riverCrossCost: 2,
+  riverCrossFlowRef: 500,
+
+  initialPopFraction: 0.1,
+  maxOutflowFraction: 0.2,
   growthRate: 0.02,
   foodPerPerson: 1,
   irrigationBonus: 1.5,

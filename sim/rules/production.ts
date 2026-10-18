@@ -1,7 +1,7 @@
 import type { SimConfig } from "../config";
 import type { HexGrid } from "../grid";
 import type { WorldMap } from "../map";
-import type { DerivedStatics } from "../state";
+import type { SimContext } from "../state";
 
 /**
  * Rule 1, static part: each cell's maximum food output.
@@ -15,7 +15,13 @@ import type { DerivedStatics } from "../state";
  * multiplied by irrigationDecay per hex, up to irrigationReachKm.
  * L, the labor scale, is proportional to Ymax so carrying capacity is too.
  */
-export function computeStatics(map: WorldMap, grid: HexGrid, config: SimConfig): DerivedStatics {
+export interface ProductionStatics {
+  Ymax: Float32Array;
+  L: Float32Array;
+  riverAccess: Float32Array;
+}
+
+export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: SimConfig): ProductionStatics {
   const n = grid.cellCount;
   const Ymax = new Float32Array(n);
   const L = new Float32Array(n);
@@ -58,4 +64,43 @@ export function computeStatics(map: WorldMap, grid: HexGrid, config: SimConfig):
   }
 
   return { Ymax, L, riverAccess };
+}
+
+/** Output of a cell with population p: Y = Ymax (1 - exp(-p / L)). */
+export function output(Ymax: number, L: number, p: number): number {
+  return L > 0 ? Ymax * (1 - Math.exp(-p / L)) : 0;
+}
+
+/**
+ * Rule 1, per tick: Y = Ymax (1 - e^(-P/L)), S = Y - c P.
+ * Writes S into state and Y into scratch.
+ */
+export function production(ctx: SimContext, config: SimConfig): void {
+  const { Ymax, L } = ctx.statics;
+  const { P, S } = ctx.state;
+  const Y = ctx.scratch.Y;
+  const c = config.foodPerPerson;
+  for (let i = 0; i < P.length; i++) {
+    Y[i] = output(Ymax[i], L[i], P[i]);
+    S[i] = Y[i] - c * P[i];
+  }
+}
+
+/**
+ * Carrying capacity as a multiple of L: the x > 0 with 1 - e^(-x) = k x,
+ * where k = c * L / Ymax = foodPerPerson * laborPerFood. K = x * L.
+ * Returns 0 if k >= 1 (land can never feed its workers).
+ */
+export function capacityPerLabor(config: SimConfig): number {
+  const k = config.foodPerPerson * config.laborPerFood;
+  if (k >= 1 || k <= 0) return 0;
+  // f(x) = 1 - e^-x - k x is positive on (0, x*) and negative after; bisect on (0, 1/k].
+  let lo = 1e-9;
+  let hi = 1 / k;
+  for (let n = 0; n < 60; n++) {
+    const mid = (lo + hi) / 2;
+    if (1 - Math.exp(-mid) - k * mid > 0) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
 }

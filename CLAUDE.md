@@ -29,3 +29,11 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 ## Commands
 - `npm test`, `npm run typecheck`, `npm run dev`, `npm run build`
 - Pipeline: `cd tools && pip install -e '.[dev]' && pytest`
+
+## Decisions on the spec's open questions
+- Start condition (v0): farming already everywhere suitable; every cell starts at `initialPopFraction` x L.
+- Carrying capacity: L = laborPerFood x Ymax, so K = x* L with x* from `capacityPerLabor()` (sim/rules/production.ts).
+- Migration caps a cell's yearly outflow at `maxOutflowFraction` of its people (u can blow up where Y is ~0).
+
+## Milestone checks
+`checks/*.test.ts` run the sim on `public/maps/*.chmap` and assert each milestone's exit criteria; they run with `npm test`.

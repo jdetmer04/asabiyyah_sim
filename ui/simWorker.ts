@@ -1,25 +1,46 @@
-import { init, type Sim } from "../sim/index";
+import { init, type Sim, type SimConfig, type WorldMap } from "../sim/index";
 import type { FromWorker, ToWorker } from "./protocol";
 
 // Typed minimally so the UI tsconfig doesn't need the WebWorker lib (which clashes with DOM).
 const ctx = self as unknown as {
-  postMessage(msg: FromWorker): void;
+  postMessage(msg: FromWorker, transfer?: Transferable[]): void;
   onmessage: ((e: MessageEvent<ToWorker>) => void) | null;
 };
 
 let sim: Sim | null = null;
+let map: WorldMap | null = null;
+let config: Partial<SimConfig> = {};
+
+function postState(reset: boolean): void {
+  if (!sim) return;
+  const P = sim.state.P.slice();
+  const S = sim.state.S.slice();
+  ctx.postMessage({ type: "state", stats: sim.stats(), fields: { P, S }, reset }, [P.buffer, S.buffer]);
+}
 
 ctx.onmessage = (e) => {
   const msg = e.data;
   switch (msg.type) {
     case "init":
-      sim = init(msg.map, msg.config, msg.seed);
-      ctx.postMessage({ type: "ready", year: sim.year });
+      map = msg.map;
+      config = { ...msg.config };
+      sim = init(map, config, msg.seed);
+      postState(true);
+      break;
+    case "reset":
+      if (!map) return;
+      sim = init(map, config, msg.seed);
+      postState(true);
       break;
     case "step":
       if (!sim) return;
       sim.step(msg.years);
-      ctx.postMessage({ type: "stepped", year: sim.year });
+      postState(false);
+      break;
+    case "setConfig":
+      if (!sim) return;
+      Object.assign(config, msg.changes);
+      sim.setConfig(msg.changes);
       break;
     case "query":
       if (!sim) return;

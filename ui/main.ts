@@ -1,33 +1,47 @@
-import { defaultConfig } from "../sim/config";
-import { createGrid, cellAt } from "../sim/grid";
-import { computeStatics } from "../sim/rules/production";
+import { defaultConfig, type SimConfig } from "../sim/config";
+import { cellAt, createGrid } from "../sim/grid";
 import type { WorldMap } from "../sim/map";
+import { computeStatics } from "../sim/statics";
 import { makeTestMap } from "../sim/testMap";
 import { loadMap } from "./mapFile";
 import { overlays, type Overlay } from "./overlays";
-import type { FromWorker, ToWorker } from "./protocol";
+import { buildParamPanel } from "./params";
+import { TimePlot } from "./plot";
+import type { Fields, FromWorker, ToWorker } from "./protocol";
 import { Palette, type HexStyle } from "./render/hexLayer";
 import { Renderer } from "./render/renderer";
 
 // ?map=<name> loads public/maps/<name>.chmap; ?map=test uses the synthetic map.
-const mapName = new URLSearchParams(location.search).get("map") ?? "mesopotamia";
+const params = new URLSearchParams(location.search);
+const mapName = params.get("map") ?? "mesopotamia";
+const seed = Number(params.get("seed") ?? 1);
 const map: WorldMap = mapName === "test" ? makeTestMap() : await loadMap(`${import.meta.env.BASE_URL}maps/${mapName}.chmap`);
 const grid = createGrid(map.width, map.height);
-// Static Rule 1 fields for overlays (the worker computes the same from the same config).
-const statics = computeStatics(map, grid, defaultConfig);
+
+// The UI keeps its own copy of config and statics for static overlays; the
+// worker recomputes the same from the same config.
+const config: SimConfig = { ...defaultConfig };
+let statics = computeStatics(map, grid, config);
+let fields: Fields | null = null;
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const canvas = $<HTMLCanvasElement>("#map");
 const yearEl = $<HTMLSpanElement>("#year");
 const playBtn = $<HTMLButtonElement>("#play");
+const speedSel = $<HTMLSelectElement>("#speed");
 const overlaySel = $<HTMLSelectElement>("#overlay");
 const riversBox = $<HTMLInputElement>("#rivers");
-const legendEl = $<HTMLDivElement>("#legend");
-const inspectEl = $<HTMLDListElement>("#inspect");
 const labelsBox = $<HTMLInputElement>("#labels");
 const labelsLayer = $<HTMLDivElement>("#labels-layer");
+const legendEl = $<HTMLDivElement>("#legend");
+const statsEl = $<HTMLDListElement>("#stats");
+const inspectEl = $<HTMLDListElement>("#inspect");
 
 const renderer = new Renderer(canvas, grid, map);
+
+const fmt = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toPrecision(3));
+const fmtBig = (v: number) =>
+  v >= 1e6 ? `${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(v >= 1e4 ? 0 : 1)}k` : v.toFixed(0);
 
 // ---- Site labels (HTML over the canvas) ----
 
@@ -41,10 +55,8 @@ const siteEls = (map.landmarks ?? []).map((lm) => {
 renderer.onDraw = () => {
   const cam = renderer.camera;
   for (const { lm, el } of siteEls) {
-    const sx = (lm.x - cam.cx) * cam.zoom + cam.width / 2;
-    const sy = (lm.y - cam.cy) * cam.zoom + cam.height / 2;
-    el.style.left = `${sx}px`;
-    el.style.top = `${sy}px`;
+    el.style.left = `${(lm.x - cam.cx) * cam.zoom + cam.width / 2}px`;
+    el.style.top = `${(lm.y - cam.cy) * cam.zoom + cam.height / 2}px`;
   }
 };
 labelsBox.onchange = () => {
@@ -59,27 +71,42 @@ const LEGEND_STOPS: Record<HexStyle["palette"], string> = {
   [Palette.Diverging]: "#b3332b, #edebe0 50%, #296ba6",
 };
 
-const fmt = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toPrecision(3));
+let current: Overlay = overlays[0];
 
-function showOverlay(o: Overlay): void {
-  const values = o.values(map, statics);
-  const style = o.style(values, map);
+function showOverlay(): void {
+  const values = current.values({ map, grid, statics, fields });
+  const style = current.style(values, map);
   renderer.setOverlay(values, style);
   legendEl.innerHTML = `
     <div class="bar" style="background: linear-gradient(to right, ${LEGEND_STOPS[style.palette]})"></div>
-    <div class="ends"><span>${fmt(style.min)}</span><span>${o.unit}${style.log ? " (log)" : ""}</span><span>${fmt(style.max)}</span></div>`;
+    <div class="ends"><span>${fmt(style.min)}</span><span>${current.unit}${style.log ? " (log)" : ""}</span><span>${fmt(style.max)}</span></div>`;
 }
 
 for (const o of overlays) overlaySel.add(new Option(o.label, o.id));
-overlaySel.onchange = () => showOverlay(overlays.find((o) => o.id === overlaySel.value)!);
-showOverlay(overlays[0]);
+overlaySel.onchange = () => {
+  current = overlays.find((o) => o.id === overlaySel.value)!;
+  showOverlay();
+};
+showOverlay();
 
 riversBox.onchange = () => renderer.setShowRivers(riversBox.checked);
 $<HTMLButtonElement>("#fit").onclick = () => renderer.fitMap();
 
+// ---- Plot and parameters ----
+
+const plot = new TimePlot($("#pop-plot"), fmtBig);
+
+buildParamPanel($("#params"), config, (changes) => {
+  Object.assign(config, changes);
+  statics = computeStatics(map, grid, config);
+  send({ type: "setConfig", changes });
+  showOverlay();
+});
+
 // ---- Pan, zoom, click to inspect ----
 
 let drag: { x: number; y: number; moved: boolean } | null = null;
+let selected = -1;
 
 canvas.addEventListener("pointerdown", (e) => {
   canvas.setPointerCapture(e.pointerId);
@@ -101,7 +128,10 @@ canvas.addEventListener("pointerup", (e) => {
   if (drag && !drag.moved) {
     const [wx, wy] = renderer.camera.screenToWorld(e.offsetX, e.offsetY);
     const cell = cellAt(grid, wx, wy);
-    if (cell >= 0) send({ type: "query", cell });
+    if (cell >= 0) {
+      selected = cell;
+      send({ type: "query", cell });
+    }
   }
   drag = null;
   canvas.classList.remove("dragging");
@@ -124,9 +154,18 @@ let playing = false;
 
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const msg = e.data;
-  if (msg.type === "ready" || msg.type === "stepped") {
-    yearEl.textContent = `Year ${msg.year}`;
-    if (playing) requestAnimationFrame(() => send({ type: "step", years: 1 }));
+  if (msg.type === "state") {
+    const { stats } = msg;
+    fields = msg.fields;
+    if (msg.reset) plot.clear();
+    plot.push(stats.year, stats.totalPopulation);
+    yearEl.textContent = `Year ${stats.year}`;
+    statsEl.innerHTML = `
+      <dt>population</dt><dd>${fmtBig(stats.totalPopulation)}</dd>
+      <dt>in irrigated cells</dt><dd>${(stats.riverShare * 100).toFixed(1)}%</dd>`;
+    if (current.dynamic) showOverlay();
+    if (selected >= 0) send({ type: "query", cell: selected });
+    if (playing) requestAnimationFrame(() => send({ type: "step", years: Number(speedSel.value) }));
   } else if (msg.type === "cell") {
     const c = msg.info;
     const row = Math.floor(c.cell / grid.width);
@@ -154,7 +193,8 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
 playBtn.onclick = () => {
   playing = !playing;
   playBtn.textContent = playing ? "Pause" : "Play";
-  if (playing) send({ type: "step", years: 1 });
+  if (playing) send({ type: "step", years: Number(speedSel.value) });
 };
+$<HTMLButtonElement>("#reset").onclick = () => send({ type: "reset", seed });
 
-send({ type: "init", map, config: {}, seed: 1 });
+send({ type: "init", map, config, seed });

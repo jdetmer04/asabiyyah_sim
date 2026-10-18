@@ -2,14 +2,16 @@ import { defaultConfig, type SimConfig } from "./config";
 import { EventLog, type SimEvent } from "./events";
 import { gridFor, validateMap, type WorldMap } from "./map";
 import { Rng } from "./rng";
-import { createDynamicState, type DynamicState, type Polity, type SimContext } from "./state";
-import { computeStatics } from "./rules/production";
+import { computeStatics } from "./statics";
+import { createDynamicState, createScratch, type DynamicState, type Polity, type SimContext } from "./state";
+import { computeStats, type SimStats } from "./stats";
 import { tick } from "./tick";
 
 export type { SimConfig } from "./config";
 export type { SimEvent } from "./events";
 export type { WorldMap } from "./map";
 export { defaultConfig } from "./config";
+export type { SimStats } from "./stats";
 
 /** Full dynamic state at one year; restoring it and replaying is deterministic. */
 export interface Snapshot {
@@ -41,7 +43,10 @@ export interface CellInfo {
 }
 
 export interface Sim {
-  readonly config: SimConfig;
+  readonly config: Readonly<SimConfig>;
+  /** Change parameters live; static fields (Ymax, crossCost, ...) are recomputed. */
+  setConfig(changes: Partial<SimConfig>): void;
+  stats(): SimStats;
   readonly year: number;
   readonly events: readonly SimEvent[];
   step(years: number): void;
@@ -61,9 +66,14 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
     map,
     grid,
     statics: computeStatics(map, grid, cfg),
+    scratch: createScratch(grid.cellCount),
     rng: new Rng(seed),
     state: createDynamicState(grid.cellCount),
   };
+
+  // Farming already established wherever land can feed people (spec open question: start condition).
+  const { P } = ctx.state;
+  for (let i = 0; i < grid.cellCount; i++) P[i] = cfg.initialPopFraction * ctx.statics.L[i];
 
   return {
     config: cfg,
@@ -75,6 +85,15 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
     },
     get state() {
       return ctx.state;
+    },
+
+    setConfig(changes: Partial<SimConfig>) {
+      Object.assign(cfg, changes);
+      ctx.statics = computeStatics(map, grid, cfg);
+    },
+
+    stats() {
+      return computeStats(ctx);
     },
 
     step(years: number) {

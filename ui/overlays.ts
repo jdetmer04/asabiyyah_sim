@@ -1,6 +1,16 @@
+import type { HexGrid } from "../sim/grid";
 import type { WorldMap } from "../sim/map";
 import type { DerivedStatics } from "../sim/state";
+import type { Fields } from "./protocol";
 import { Palette, type HexStyle } from "./render/hexLayer";
+
+/** What overlays can read: the static map and fields, plus the sim's latest dynamic fields. */
+export interface OverlayInput {
+  map: WorldMap;
+  grid: HexGrid;
+  statics: DerivedStatics;
+  fields: Fields | null;
+}
 
 /**
  * Map modes. Each state variable gets one before it influences other rules.
@@ -12,7 +22,9 @@ export interface Overlay {
   label: string;
   /** Units shown in the legend. */
   unit: string;
-  values(map: WorldMap, statics: DerivedStatics): Float32Array;
+  /** True if values change as the sim runs (redrawn on every update). */
+  dynamic?: boolean;
+  values(input: OverlayInput): Float32Array;
   style(values: Float32Array, map: WorldMap): HexStyle;
 }
 
@@ -33,7 +45,7 @@ export const overlays: Overlay[] = [
     id: "terrain",
     label: "Terrain",
     unit: "m",
-    values: (m) => m.elevation,
+    values: ({ map }) => map.elevation,
     style: (v, m) => {
       const [, hi] = landRange(v, m);
       return { palette: Palette.Terrain, min: 0, max: Math.max(hi, 1), log: false };
@@ -43,7 +55,7 @@ export const overlays: Overlay[] = [
     id: "rainfall",
     label: "Rainfall",
     unit: "mm/yr",
-    values: (m) => m.rainfall,
+    values: ({ map }) => map.rainfall,
     style: (v, m) => {
       const [lo, hi] = landRange(v, m);
       return { palette: Palette.Sequential, min: lo, max: hi, log: false };
@@ -53,7 +65,7 @@ export const overlays: Overlay[] = [
     id: "slope",
     label: "Slope",
     unit: "",
-    values: (m) => m.slope,
+    values: ({ map }) => map.slope,
     style: (v, m) => {
       const [lo, hi] = landRange(v, m);
       return { palette: Palette.Sequential, min: lo, max: hi, log: false };
@@ -63,7 +75,7 @@ export const overlays: Overlay[] = [
     id: "ymax",
     label: "Ymax (food potential)",
     unit: "food/yr",
-    values: (_m, s) => s.Ymax,
+    values: ({ statics }) => statics.Ymax,
     style: (v, m) => {
       const [, hi] = landRange(v, m);
       return { palette: Palette.Sequential, min: 0, max: Math.max(hi, 1), log: false };
@@ -73,7 +85,65 @@ export const overlays: Overlay[] = [
     id: "riverAccess",
     label: "River access",
     unit: "",
-    values: (_m, s) => s.riverAccess,
+    values: ({ statics }) => statics.riverAccess,
     style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
+  {
+    id: "moveCost",
+    label: "Movement cost",
+    unit: "mean edge cost",
+    values: ({ grid, statics }) => meanEdgeCost(grid, statics),
+    style: (v, m) => {
+      const [lo, hi] = landRange(v, m);
+      return { palette: Palette.Sequential, min: lo, max: hi, log: false };
+    },
+  },
+  {
+    id: "density",
+    label: "Population density",
+    unit: "people/km²",
+    dynamic: true,
+    values: ({ map, fields }) => density(map, fields),
+    style: (v, m) => {
+      const [, hi] = landRange(v, m);
+      return { palette: Palette.Sequential, min: 0, max: Math.max(hi, 1), log: true };
+    },
+  },
+  {
+    id: "surplus",
+    label: "Surplus",
+    unit: "food/yr",
+    dynamic: true,
+    values: ({ map, fields }) => fields?.S ?? new Float32Array(map.land.length),
+    style: (v, m) => {
+      const [lo, hi] = landRange(v, m);
+      const r = Math.max(Math.abs(lo), Math.abs(hi), 1);
+      return { palette: Palette.Diverging, min: -r, max: r, log: false };
+    },
+  },
 ];
+
+function density(map: WorldMap, fields: Fields | null): Float32Array {
+  const out = new Float32Array(map.land.length);
+  if (!fields) return out;
+  const area = (Math.sqrt(3) / 2) * map.hexKm * map.hexKm;
+  for (let i = 0; i < out.length; i++) out[i] = fields.P[i] / area;
+  return out;
+}
+
+/** Per-cell mean crossing cost over its passable edges (per-edge values shown per cell). */
+function meanEdgeCost(grid: HexGrid, statics: DerivedStatics): Float32Array {
+  const out = new Float32Array(grid.cellCount);
+  for (let i = 0; i < grid.cellCount; i++) {
+    let sum = 0;
+    let count = 0;
+    for (let d = 0; d < 6; d++) {
+      const e = grid.edgeOf[i * 6 + d];
+      if (e < 0 || !Number.isFinite(statics.crossCost[e])) continue;
+      sum += statics.crossCost[e];
+      count++;
+    }
+    out[i] = count ? sum / count : 0;
+  }
+  return out;
+}

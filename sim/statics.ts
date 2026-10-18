@@ -1,0 +1,11 @@
+import type { SimConfig } from "./config";
+import type { HexGrid } from "./grid";
+import type { WorldMap } from "./map";
+import { computeCrossCost } from "./rules/movement";
+import { computeProductionStatics } from "./rules/production";
+import type { DerivedStatics } from "./state";
+
+/** All static per-cell and per-edge fields derived from the map and config. */
+export function computeStatics(map: WorldMap, grid: HexGrid, config: SimConfig): DerivedStatics {
+  return { ...computeProductionStatics(map, grid, config), crossCost: computeCrossCost(map, grid, config) };
+}

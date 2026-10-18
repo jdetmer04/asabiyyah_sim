@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../config";
 import { createGrid } from "../grid";
 import { makeTestMap } from "../testMap";
-import { computeStatics } from "./production";
+import { computeStatics } from "../statics";
+import { capacityPerLabor, output } from "./production";
 
 describe("Rule 1 statics", () => {
   const map = makeTestMap(32, 24);
@@ -31,5 +32,16 @@ describe("Rule 1 statics", () => {
     const hi = computeStatics(map, grid, { ...defaultConfig, irrigationBonus: 2 }).Ymax;
     const sum = (a: Float32Array) => a.reduce((x, y) => x + y, 0);
     expect(sum(hi)).toBeGreaterThan(sum(lo));
+  });
+});
+
+describe("carrying capacity", () => {
+  it("is where output equals subsistence", () => {
+    const x = capacityPerLabor(defaultConfig);
+    const Ymax = 1000;
+    const L = defaultConfig.laborPerFood * Ymax;
+    const K = x * L;
+    expect(output(Ymax, L, K)).toBeCloseTo(defaultConfig.foodPerPerson * K, 3);
+    expect(K).toBeGreaterThan(0);
   });
 });

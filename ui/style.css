@@ -124,3 +124,78 @@ dd.hint {
     max-height: 40%;
   }
 }
+aside {
+  width: 16rem;
+}
+/* ---- Time-series plot ---- */
+.plot {
+  position: relative;
+}
+.plot svg {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+.plot .axis {
+  stroke: #555;
+  stroke-width: 1;
+}
+.plot .grid {
+  stroke: #2e2e33;
+  stroke-width: 1;
+}
+.plot .tick {
+  fill: #888;
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.plot .series {
+  fill: none;
+  stroke: #6aa9ff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.plot .cross {
+  stroke: #777;
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+.plot .dot {
+  fill: #6aa9ff;
+  stroke: #121214;
+  stroke-width: 2;
+}
+.plot .tip {
+  position: absolute;
+  pointer-events: none;
+  background: #1d1d21;
+  border: 1px solid #3a3a40;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.muted {
+  color: #999;
+}
+#stats {
+  margin-top: 0.4rem;
+}
+/* ---- Parameter sliders ---- */
+.param {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.param output {
+  font-variant-numeric: tabular-nums;
+  color: #aaa;
+}
+.param input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
