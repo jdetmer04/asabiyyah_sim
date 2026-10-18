@@ -9,13 +9,19 @@
   <body>
     <header>
       <strong>Chronicle v2</strong>
-      <button id="play">Play</button>
+      <button id="play" disabled>Play</button>
       <label>Speed
         <select id="speed">
-          <option value="1">1 yr/frame</option>
-          <option value="5" selected>5 yr/frame</option>
-          <option value="20">20 yr/frame</option>
-          <option value="100">100 yr/frame</option>
+          <!-- value = "years per step@milliseconds between steps"; 0 ms = every animation frame -->
+          <option value="1@1000">1 yr/s</option>
+          <option value="1@500">2 yr/s</option>
+          <option value="1@200" selected>5 yr/s</option>
+          <option value="1@100">10 yr/s</option>
+          <option value="1@50">20 yr/s</option>
+          <option value="1@0">1 yr/frame</option>
+          <option value="5@0">5 yr/frame</option>
+          <option value="20@0">20 yr/frame</option>
+          <option value="100@0">100 yr/frame</option>
         </select>
       </label>
       <button id="reset">Reset</button>

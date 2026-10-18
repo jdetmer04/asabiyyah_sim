@@ -3,6 +3,7 @@ import { cellAt, createGrid } from "../sim/grid";
 import type { WorldMap } from "../sim/map";
 import { computeStatics } from "../sim/statics";
 import { makeTestMap } from "../sim/testMap";
+import { nextFrame } from "./frame";
 import { loadMap } from "./mapFile";
 import { overlays, type Overlay } from "./overlays";
 import { buildParamPanel } from "./params";
@@ -72,6 +73,7 @@ const LEGEND_STOPS: Record<HexStyle["palette"], string> = {
   [Palette.Sequential]: "#440154, #3b528b 25%, #21918c 50%, #5ec962 75%, #fde725",
   [Palette.Diverging]: "#b3332b, #edebe0 50%, #296ba6",
   [Palette.Political]: "",
+  [Palette.TerrainPolitical]: "",
 };
 
 let current: Overlay = overlays[0];
@@ -80,8 +82,9 @@ function showOverlay(): void {
   const values = current.values({ map, grid, statics, fields });
   const style = current.style(values, map);
   renderer.setOverlay(values, style);
-  if (style.palette === Palette.Political) {
-    legendEl.innerHTML = `<div class="muted">One flat color per polity; borders on edges. Gray = unclaimed.</div>`;
+  if (style.palette === Palette.Political || style.palette === Palette.TerrainPolitical) {
+    const unclaimed = style.palette === Palette.Political ? "Gray" : "Bare terrain";
+    legendEl.innerHTML = `<div class="muted">One color per polity; borders on edges. ${unclaimed} = unclaimed.</div>`;
     return;
   }
   legendEl.innerHTML = `
@@ -162,12 +165,32 @@ canvas.addEventListener(
 const worker = new Worker(new URL("./simWorker.ts", import.meta.url), { type: "module" });
 const send = (msg: ToWorker) => worker.postMessage(msg);
 let playing = false;
+let lastStepAt = 0;
+let cancelPending = () => {}; // cancels the scheduled next step, so play/pause can't double up
+
+/** Asks the worker for the next step at the selected pace. */
+function scheduleStep(): void {
+  cancelPending();
+  const [years, ms] = speedSel.value.split("@").map(Number);
+  const go = () => {
+    if (!playing) return;
+    lastStepAt = performance.now();
+    send({ type: "step", years });
+  };
+  if (ms === 0) {
+    cancelPending = nextFrame(go);
+  } else {
+    const timer = setTimeout(go, Math.max(0, ms - (performance.now() - lastStepAt)));
+    cancelPending = () => clearTimeout(timer);
+  }
+}
 
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const msg = e.data;
   if (msg.type === "state") {
     const { stats } = msg;
     fields = msg.fields;
+    playBtn.disabled = false; // enabled once the worker has a sim
     if (msg.reset) for (const p of [plot, polityPlot, largestPlot, asabiyyaPlot]) p.clear();
     plot.push(stats.year, stats.totalPopulation);
     polityPlot.push(stats.year, stats.polityCount);
@@ -180,7 +203,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       <dt>in irrigated cells</dt><dd>${(stats.riverShare * 100).toFixed(1)}%</dd>`;
     if (current.dynamic) showOverlay();
     if (selected >= 0) send({ type: "query", cell: selected });
-    if (playing) requestAnimationFrame(() => send({ type: "step", years: Number(speedSel.value) }));
+    if (playing) scheduleStep();
   } else if (msg.type === "cell") {
     const c = msg.info;
     const row = Math.floor(c.cell / grid.width);
@@ -220,7 +243,10 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
 playBtn.onclick = () => {
   playing = !playing;
   playBtn.textContent = playing ? "Pause" : "Play";
-  if (playing) send({ type: "step", years: Number(speedSel.value) });
+  if (playing) {
+    lastStepAt = 0;
+    scheduleStep();
+  }
 };
 $<HTMLButtonElement>("#reset").onclick = () => send({ type: "reset", seed });
 

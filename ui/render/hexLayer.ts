@@ -1,7 +1,7 @@
 import { cornerOffset } from "../../sim/grid";
 import { createFloatTexture, createProgram, uniforms, uploadFloatTexture } from "./gl";
 
-export const Palette = { Terrain: 0, Sequential: 1, Diverging: 2, Political: 3 } as const;
+export const Palette = { Terrain: 0, Sequential: 1, Diverging: 2, Political: 3, TerrainPolitical: 4 } as const;
 export type Palette = (typeof Palette)[keyof typeof Palette];
 
 export interface HexStyle {
@@ -45,6 +45,7 @@ uniform int u_palette;
 uniform vec2 u_range;
 uniform bool u_log;
 uniform float u_gridAlpha;
+uniform float u_elevMax;
 out vec4 outColor;
 
 vec3 viridis(float t) {
@@ -86,6 +87,13 @@ float elevAt(ivec2 p) {
   return texelFetch(u_elev, clamp(p, ivec2(0), size - 1), 0).r;
 }
 
+// Hillshade, lit from the northwest.
+float hillshade() {
+  float dx = elevAt(v_cell + ivec2(1, 0)) - elevAt(v_cell - ivec2(1, 0));
+  float dy = elevAt(v_cell + ivec2(0, 1)) - elevAt(v_cell - ivec2(0, 1));
+  return clamp(1.0 - (dx + dy) * 0.00025, 0.8, 1.15);
+}
+
 void main() {
   float land = texelFetch(u_land, v_cell, 0).r;
   vec3 color;
@@ -94,18 +102,19 @@ void main() {
   } else if (u_palette == 3) {
     float id = texelFetch(u_values, v_cell, 0).r;
     color = id < 0.5 ? vec3(0.22, 0.22, 0.21) : polityColor(id);
+  } else if (u_palette == 4) {
+    // Terrain + political: polity color laid mostly-opaque over shaded terrain.
+    float id = texelFetch(u_values, v_cell, 0).r;
+    float shade = hillshade();
+    vec3 ground = terrain(clamp(elevAt(v_cell) / u_elevMax, 0.0, 1.0)) * shade;
+    color = id < 0.5 ? ground : mix(ground, polityColor(id) * shade, 0.72);
   } else {
     float v = texelFetch(u_values, v_cell, 0).r;
     float lo = u_range.x, hi = u_range.y;
     if (u_log) { v = log(1.0 + max(v, 0.0)); lo = log(1.0 + max(lo, 0.0)); hi = log(1.0 + max(hi, 0.0)); }
     float t = clamp((v - lo) / max(hi - lo, 1e-9), 0.0, 1.0);
     if (u_palette == 0) {
-      color = terrain(t);
-      // Hillshade, lit from the northwest.
-      float dx = elevAt(v_cell + ivec2(1, 0)) - elevAt(v_cell - ivec2(1, 0));
-      float dy = elevAt(v_cell + ivec2(0, 1)) - elevAt(v_cell - ivec2(0, 1));
-      float shade = clamp(1.0 - (dx + dy) * 0.00025, 0.8, 1.15);
-      color *= shade;
+      color = terrain(t) * hillshade();
     } else if (u_palette == 1) {
       color = viridis(t);
     } else {
@@ -125,6 +134,8 @@ export class HexLayer {
   private readonly values: WebGLTexture;
   private readonly land: WebGLTexture;
   private readonly elev: WebGLTexture;
+  /** Highest land elevation, for terrain colors under other palettes */
+  private readonly elevMax: number;
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -135,7 +146,7 @@ export class HexLayer {
   ) {
     this.prog = createProgram(gl, VS, FS);
     this.u = uniforms(gl, this.prog, [
-      "u_view", "u_width", "u_values", "u_land", "u_elev", "u_palette", "u_range", "u_log", "u_gridAlpha",
+      "u_view", "u_width", "u_values", "u_land", "u_elev", "u_palette", "u_range", "u_log", "u_gridAlpha", "u_elevMax",
     ]);
 
     const verts: number[] = [];
@@ -160,6 +171,9 @@ export class HexLayer {
     this.elev = createFloatTexture(gl, width, height);
     uploadFloatTexture(gl, this.land, width, height, Float32Array.from(landMask));
     uploadFloatTexture(gl, this.elev, width, height, elevation);
+    let elevMax = 1;
+    for (let i = 0; i < elevation.length; i++) if (landMask[i]) elevMax = Math.max(elevMax, elevation[i]);
+    this.elevMax = elevMax;
   }
 
   setValues(values: Float32Array): void {
@@ -175,6 +189,7 @@ export class HexLayer {
     gl.uniform2f(u.u_range, style.min, style.max);
     gl.uniform1i(u.u_log, style.log ? 1 : 0);
     gl.uniform1f(u.u_gridAlpha, gridAlpha);
+    gl.uniform1f(u.u_elevMax, this.elevMax);
     const bind = (unit: number, tex: WebGLTexture, name: string) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, tex);

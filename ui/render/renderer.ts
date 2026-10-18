@@ -1,5 +1,6 @@
 import { cellCenter, HEX_RADIUS, type HexGrid } from "../../sim/grid";
 import type { WorldMap } from "../../sim/map";
+import { nextFrame } from "../frame";
 import { Camera } from "./camera";
 import { EdgeLayer, riverLines, type EdgeLine } from "./edgeLayer";
 import { HexLayer, Palette, type HexStyle } from "./hexLayer";
@@ -65,7 +66,7 @@ export class Renderer {
   requestDraw(): void {
     if (this.pending) return;
     this.pending = true;
-    requestAnimationFrame(() => {
+    nextFrame(() => {
       this.pending = false;
       this.draw();
     });

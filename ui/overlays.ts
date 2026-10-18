@@ -42,6 +42,14 @@ function landRange(values: Float32Array, map: WorldMap): [number, number] {
 
 export const overlays: Overlay[] = [
   {
+    id: "terrainPolitical",
+    label: "Terrain + political",
+    unit: "polity",
+    dynamic: true,
+    values: ({ map, fields }) => (fields ? Float32Array.from(fields.owner) : new Float32Array(map.land.length)),
+    style: () => ({ palette: Palette.TerrainPolitical, min: 0, max: 1, log: false }),
+  },
+  {
     id: "terrain",
     label: "Terrain",
     unit: "m",
