@@ -3,13 +3,15 @@
   1. Lay a hex grid over the box in an equal-area projection (plus padding).
   2. Average elevation, rainfall and slope over each hex; land = where
      WorldClim has data, minus coastline corrections (the ancient Gulf head).
+     Painted edits (land/sea, rainfall) apply here; marsh comes from polygons.
   3. Burn guide lines (ancient river courses) into the routing elevation,
      route runoff along hex vertices and threshold flow onto edges.
-  4. Crop to the box, export one .chmap file, and check river placement
-     against modern river towns.
+  4. Crop to the box, apply painted river edges and cataract marks, export
+     one .chmap file, and check river placement against modern river towns.
 """
 
 import argparse
+import json
 import math
 import time
 from pathlib import Path
@@ -21,9 +23,12 @@ from .export import write_chmap
 from .fetch import RAW
 from .frame import Frame, make_frame
 from .grid import ROW_H, cell_centers, corner_offset, edge_corners, neighbor_table, vertex_count
+from .cataracts import DEFAULT_CATARACTS, cataract_layer, load_cataracts, parse_cataracts, vertex_positions
 from .coast import DEFAULT_COAST, apply_coast, load_coast
 from .guides import DEFAULT_GUIDES, burn, guide_cells, load_guides
 from .landmarks import RIVER_CHECKS, SITES
+from .marsh import DEFAULT_MARSH, load_marsh, marsh_from_polygons, parse_marsh
+from .paint import DEFAULT_PAINT, apply_land_cells, apply_rainfall, apply_river_edges, cells_at, load_paint, parse_rainfall
 from .rivers import RiverNetwork, route
 from .sample import annual_rainfall, hex_fraction, hex_mean, hex_percentile_low, make_fine_grid, slope_magnitude, warp
 
@@ -122,7 +127,18 @@ def main() -> None:
     parser.add_argument("--no-guides", action="store_true", help="route on terrain alone")
     parser.add_argument("--burn-depth", type=float, default=60.0, help="m to cut guide channels below terrain")
     parser.add_argument("--min-flow", type=float, default=15.0, help="m3/s for an edge to count as a river")
+    parser.add_argument("--marsh", type=Path, default=DEFAULT_MARSH, help="marsh polygons JSON")
+    parser.add_argument("--no-marsh", action="store_true", help="no marsh layer (all zeros)")
+    parser.add_argument("--cataracts", type=Path, default=DEFAULT_CATARACTS, help="cataract marks JSON")
+    parser.add_argument("--no-cataracts", action="store_true", help="no cataract marks")
+    parser.add_argument(
+        "--paint", type=Path, default=DEFAULT_PAINT, help="edits exported by the app's paint tool (used if the file exists)"
+    )
+    parser.add_argument("--no-paint", action="store_true", help="ignore painted edits")
     args = parser.parse_args()
+    paint = load_paint(args.paint) if not args.no_paint and args.paint.exists() else {}
+    if paint:
+        print(f"  painted edits from {args.paint}")
 
     t0 = time.time()
     box = BOXES[args.box]
@@ -142,9 +158,24 @@ def main() -> None:
     full_lon, full_lat = frame.hex_to_lonlat(fx, fy)
     if not args.no_coast:
         n_sea = apply_coast(load_coast(args.coast), full_lon, full_lat, elevation, land)
-        print(f"  coastline correction: {n_sea} hexes to sea")
+        n_cells = apply_land_cells(frame, json.loads(args.coast.read_text()).get("cells", []), land)
+        print(f"  coastline correction: {n_sea} hexes to sea, {n_cells} set by cell")
+    if "coast" in paint:
+        print(f"  painted land/sea: {apply_land_cells(frame, paint['coast'].get('cells', []), land)} hexes changed")
     rainfall = np.where(land, np.nan_to_num(hex_mean(fine, rain_f, n_full)), 0.0)
     slope = np.where(land, np.nan_to_num(hex_mean(fine, slope_magnitude(elev_f, fine.res), n_full, land_f)), 0.0)
+    if "rainfall" in paint:
+        n_rain = apply_rainfall(frame, parse_rainfall(paint["rainfall"]), full_lon, full_lat, rainfall, land)
+        print(f"  painted rainfall: {n_rain} hexes set")
+    marsh = np.zeros(n_full, dtype=np.float32)
+    marsh_sets = ([] if args.no_marsh else [load_marsh(args.marsh)]) + ([parse_marsh(paint["marsh"])] if "marsh" in paint else [])
+    for m in marsh_sets:
+        marsh = np.maximum(marsh, marsh_from_polygons(m.polygons, full_lon, full_lat, elevation, land))
+        for cell, c in zip(cells_at(frame, [(c[0], c[1]) for c in m.cells], full=True), m.cells):
+            if cell >= 0:
+                marsh[cell] = c[2]
+    marsh[~land] = 0
+    print(f"  marsh: {int((marsh > 0).sum())} hexes, {float(marsh.sum()):.0f} hex-equivalents")
     print(f"  sampled rasters ({time.time() - t0:.1f}s)")
 
     runoff_m = args.runoff_coef * np.maximum(0.0, rainfall - args.runoff_threshold) / 1000
@@ -161,6 +192,14 @@ def main() -> None:
 
     edge_flow, vertex_flow, vertex_down = crop_rivers(frame, net, args.min_flow)
     w, h = frame.width, frame.height
+    if "riverEdges" in paint:
+        n_edges = apply_river_edges(frame, paint["riverEdges"].get("edges", []), edge_flow, vertex_down)
+        print(f"  painted river edges: {n_edges}")
+    marks = ([] if args.no_cataracts else load_cataracts(args.cataracts)) + parse_cataracts(paint.get("cataracts", {}))
+    vx, vy = vertex_positions(w, vertex_flow.size)
+    mx, my = frame.lonlat_to_inner_hex([m.lon for m in marks], [m.lat for m in marks]) if marks else ([], [])
+    cataract = cataract_layer(marks, mx, my, vx, vy, vertex_flow)
+    print(f"  cataracts: {int(cataract.sum())} on the map ({len(marks)} marks)")
     lon, lat = crop_cells(frame, full_lon), crop_cells(frame, full_lat)
     sx, sy = frame.lonlat_to_inner_hex([s[1] for s in SITES], [s[2] for s in SITES])
     landmarks = [
@@ -184,7 +223,12 @@ def main() -> None:
             "guides": None if args.no_guides else args.guides.name,
             "burnDepth": args.burn_depth,
             "coast": None if args.no_coast else args.coast.name,
+            "marsh": None if args.no_marsh else args.marsh.name,
+            "cataracts": None if args.no_cataracts else args.cataracts.name,
+            "paint": args.paint.name if paint else None,
         },
+        # The applied edits themselves, so the app's paint tool starts from them.
+        "paintEdits": paint or None,
         "landmarks": landmarks,
     }
     arrays = {
@@ -197,6 +241,8 @@ def main() -> None:
         "vertexDown": vertex_down,
         "lon": lon.astype(np.float32),
         "lat": lat.astype(np.float32),
+        "marsh": crop_cells(frame, marsh).astype(np.float32),
+        "cataract": cataract,
     }
     out = args.out or REPO / "public" / "maps" / f"{box.name}.chmap"
     write_chmap(out, header, arrays)

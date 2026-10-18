@@ -1,0 +1,102 @@
+import numpy as np
+
+from pipeline.boxes import Box
+from pipeline.cataracts import Cataract, cataract_layer, snap_vertex, vertex_positions
+from pipeline.frame import make_frame
+from pipeline.grid import ROW_H, cell_centers, edge_corners, neighbor_table, vertex_count, vertex_id
+from pipeline.marsh import MarshPolygon, marsh_from_polygons, parse_marsh
+from pipeline.paint import apply_land_cells, apply_rainfall, apply_river_edges, cells_at, parse_rainfall
+
+
+def small_frame():
+    return make_frame(Box("t", 30.0, 32.0, 44.0, 46.0, 10.0), pad_km=20)
+
+
+def inner_lonlat(f, cells):
+    """Center lon/lat of inner cells, as the app would export them."""
+    x, y = cell_centers(f.width, f.height)
+    lon, lat = f.hex_to_lonlat(x[cells] + f.pad, y[cells] + f.pad * ROW_H)
+    return list(zip(lon.tolist(), lat.tolist()))
+
+
+def test_marsh_levels_take_the_wettest_matching_value():
+    sq = np.array([[0, 0], [2, 0], [2, 2], [0, 2]], dtype=float)
+    poly = MarshPolygon("m", [(5.0, 1.0), (7.0, 0.5)], sq)
+    lon = np.array([1.0, 1.0, 1.0, 3.0, 1.0])
+    lat = np.array([1.0, 1.0, 1.0, 1.0, 1.0])
+    elevation = np.array([3.0, 6.0, 9.0, 3.0, 3.0])
+    land = np.array([True, True, True, True, False])
+    assert marsh_from_polygons([poly], lon, lat, elevation, land).tolist() == [1.0, 0.5, 0.0, 0.0, 0.0]
+
+
+def test_parse_marsh_reads_cells():
+    m = parse_marsh({"cells": [[44.5, 31.0, 0.7]]})
+    assert m.polygons == [] and m.cells == [(44.5, 31.0, 0.7)]
+
+
+def test_painted_cells_snap_back_to_the_same_hex():
+    f = small_frame()
+    cells = [0, 5, f.width * 7 + 3, f.width * f.height - 1]
+    got = cells_at(f, inner_lonlat(f, cells), full=False)
+    assert got.tolist() == cells
+
+
+def test_land_cells_and_rainfall_nudge():
+    f = small_frame()
+    n_full = f.full_width * f.full_height
+    land = np.ones(n_full, dtype=bool)
+    (lon, lat), = inner_lonlat(f, [f.width * 3 + 4])
+    assert apply_land_cells(f, [[lon, lat, 0]], land) == 1
+    assert apply_land_cells(f, [[lon, lat, 0]], land) == 0  # already sea
+    full = int(cells_at(f, [(lon, lat)], full=True)[0])
+    assert not land[full]
+
+    rain = np.full(n_full, 300.0)
+    land[:] = True
+    corr = parse_rainfall({"cells": [[lon, lat, 450.0]]})
+    zeros = np.zeros(n_full)
+    assert apply_rainfall(f, corr, zeros, zeros, rain, land) == 1
+    assert apply_rainfall(f, corr, zeros, zeros, rain, land) == 1  # absolute: idempotent
+    assert rain[full] == 450.0
+    assert (np.delete(rain, full) == 300.0).all()
+
+
+def test_river_edge_off_cuts_the_network_link():
+    f = small_frame()
+    w, h = f.width, f.height
+    a = w * 4 + 4
+    nb = neighbor_table(w, h)
+    b = int(nb[a, 0])  # east neighbor: edge owned by a, direction 0
+    v1, v2 = (vertex_id(w, a % w, a // w, k) for k in edge_corners(0))
+    edge_flow = np.zeros(w * h * 3, dtype=np.float32)
+    edge_flow[a * 3] = 300.0
+    down = np.full(vertex_count(w, h), -1, dtype=np.int32)
+    down[v1] = v2
+    (la, pa), (lb, pb) = inner_lonlat(f, [a, b])
+    # Given from b's side: the edge is still found.
+    assert apply_river_edges(f, [[lb, pb, la, pa, 0]], edge_flow, down) == 1
+    assert edge_flow[a * 3] == 0 and down[v1] == -1
+    assert apply_river_edges(f, [[la, pa, lb, pb, 120]], edge_flow, down) == 1
+    assert edge_flow[a * 3] == 120
+
+
+def test_cataract_snaps_to_the_biggest_river_corner_nearby():
+    f = small_frame()
+    w, h = f.width, f.height
+    nv = vertex_count(w, h)
+    vx, vy = vertex_positions(w, nv)
+    flow = np.zeros(nv, dtype=np.float32)
+    c = w * 5 + 5
+    target = vertex_id(w, c % w, c // w, 1)
+    flow[target] = 900.0
+    cx, cy = cell_centers(w, h)
+    # The cell center is ~0.58 hex from the corner: snaps to the big river.
+    assert snap_vertex(vx, vy, flow, float(cx[c]), float(cy[c])) == target
+    # An exact corner position marks that corner even with no flow.
+    other = vertex_id(w, c % w, c // w, 4)
+    assert snap_vertex(vx, vy, flow, float(vx[other]), float(vy[other])) == other
+    marks = [Cataract("a", 0, 0), Cataract("b", 0, 0), Cataract("b off", 0, 0, off=True)]
+    mx = np.array([cx[c], vx[other], vx[other]])
+    my = np.array([cy[c], vy[other], vy[other]])
+    out = cataract_layer(marks, mx, my, vx, vy, flow)
+    assert out[target] == 1 and out[other] == 0 and out.sum() == 1

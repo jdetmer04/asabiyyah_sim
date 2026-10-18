@@ -176,6 +176,11 @@ export class HexLayer {
     this.elevMax = elevMax;
   }
 
+  /** Replaces the land mask (the paint tool's land/sea brush). */
+  setLand(landMask: Uint8Array): void {
+    uploadFloatTexture(this.gl, this.land, this.width, this.height, Float32Array.from(landMask));
+  }
+
   setValues(values: Float32Array): void {
     uploadFloatTexture(this.gl, this.values, this.width, this.height, values);
   }

@@ -282,3 +282,51 @@ aside {
   font-size: 12px;
   margin: 0 0 0.4rem;
 }
+
+/* ---- Paint tool ---- */
+#paint-toggle.on {
+  background: #6b5418;
+  border-color: #c9a23a;
+}
+body.painting canvas {
+  cursor: crosshair;
+}
+#paint-panel {
+  border-bottom: 1px solid #2a2a2e;
+  padding-bottom: 0.5rem;
+}
+.paint-layers,
+.paint-opt,
+.paint-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  margin-bottom: 0.5rem;
+}
+.paint-layers {
+  flex-direction: column;
+}
+.paint-opt[hidden],
+.paint-row[hidden] {
+  display: none;
+}
+.paint-opt .param {
+  width: 100%;
+}
+#paint-flow {
+  width: 5rem;
+}
+#paint-status {
+  color: #ccc;
+}
+.cataract {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: #ff5a4a;
+  box-shadow: 0 0 0 1.5px #000;
+}
+#paint-panel .small {
+  overflow-wrap: anywhere;
+}

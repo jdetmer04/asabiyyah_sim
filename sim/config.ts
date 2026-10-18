@@ -32,6 +32,8 @@ export interface SimConfig {
   riverCrossCost: number;
   /** River flow (m^3/s) at which crossing costs the full riverCrossCost */
   riverCrossFlowRef: number;
+  /** Extra cost to cross an edge between two fully marsh cells (scaled by their mean marsh fraction) */
+  marshCrossCost: number;
 
   /** River crossing cost multiplier when the searching polity holds both banks */
   ownedRiverFactor: number;
@@ -110,6 +112,7 @@ export const defaultConfig: Readonly<SimConfig> = {
   crossSlopeCost: 20,
   riverCrossCost: 20,
   riverCrossFlowRef: 500,
+  marshCrossCost: 1.5,
   ownedRiverFactor: 0.1,
   riverNavMinFlow: 100,
   riverNavFlowRef: 500,

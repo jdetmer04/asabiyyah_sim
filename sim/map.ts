@@ -29,7 +29,10 @@ export interface WorldMap {
   lat?: Float32Array;
   /** Optional named reference points, in hex-width world units. */
   landmarks?: Landmark[];
-  // Still to come: marsh and cataract layers from the paint tool.
+  /** Optional per-cell marsh fraction, 0 (dry) to 1 (open marsh); missing = no marsh. */
+  marsh?: Float32Array;
+  /** Optional per-vertex cataract marks (1 = cuts the river travel network); missing = none. */
+  cataract?: Uint8Array;
 }
 
 export interface Landmark {
@@ -44,15 +47,15 @@ export function gridFor(map: WorldMap): HexGrid {
 
 export function validateMap(map: WorldMap): void {
   const n = map.width * map.height;
-  const perCell = { elevation: map.elevation, rainfall: map.rainfall, slope: map.slope, land: map.land };
+  const perCell = { elevation: map.elevation, rainfall: map.rainfall, slope: map.slope, land: map.land, marsh: map.marsh };
   for (const [name, arr] of Object.entries(perCell)) {
-    if (arr.length !== n) throw new Error(`map.${name} has length ${arr.length}, expected ${n}`);
+    if (arr && arr.length !== n) throw new Error(`map.${name} has length ${arr.length}, expected ${n}`);
   }
   if (map.riverFlow.length !== n * 3) {
     throw new Error(`map.riverFlow has length ${map.riverFlow.length}, expected ${n * 3}`);
   }
   const nv = vertexCount(map.width, map.height);
-  for (const [name, arr] of Object.entries({ vertexFlow: map.vertexFlow, vertexDown: map.vertexDown })) {
-    if (arr.length !== nv) throw new Error(`map.${name} has length ${arr.length}, expected ${nv}`);
+  for (const [name, arr] of Object.entries({ vertexFlow: map.vertexFlow, vertexDown: map.vertexDown, cataract: map.cataract })) {
+    if (arr && arr.length !== nv) throw new Error(`map.${name} has length ${arr.length}, expected ${nv}`);
   }
 }

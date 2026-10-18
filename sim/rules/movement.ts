@@ -6,10 +6,11 @@ import type { WorldMap } from "../map";
  * Static per-edge crossing cost (>= 1), used by migration now and by the
  * power-projection Dijkstra in milestone 3:
  *
- *   crossCost = 1 + crossSlopeCost * meanSlope + riverCrossCost * min(1, sqrt(flow / riverCrossFlowRef))
+ *   crossCost = 1 + crossSlopeCost * meanSlope + marshCrossCost * meanMarsh
+ *             + riverCrossCost * min(1, sqrt(flow / riverCrossFlowRef))
  *
- * Infinity where either side is sea or off the map (no sea travel in v0).
- * Marsh will add to this once the map has a marsh layer.
+ * meanSlope and meanMarsh average the two cells. Infinity where either side
+ * is sea or off the map (no sea travel in v0).
  */
 export function computeCrossCost(map: WorldMap, grid: HexGrid, config: SimConfig): Float32Array {
   const { landCost, riverCost } = edgeCostParts(map, grid, config);
@@ -18,16 +19,18 @@ export function computeCrossCost(map: WorldMap, grid: HexGrid, config: SimConfig
   return cost;
 }
 
-/** crossCost split into its terrain part and its river part (the part ownership can waive). */
+/** crossCost split into its terrain part (slope, marsh) and its river part (the part ownership can waive). */
 function edgeCostParts(map: WorldMap, grid: HexGrid, config: SimConfig) {
   const landCost = new Float32Array(grid.edgeCount).fill(Infinity);
   const riverCost = new Float32Array(grid.edgeCount);
+  const marsh = map.marsh;
   for (let i = 0; i < grid.cellCount; i++) {
     for (let d = 0; d < 3; d++) {
       const j = grid.neighbors[i * 6 + d];
       if (j < 0 || !map.land[i] || !map.land[j]) continue;
       const e = i * 3 + d;
       landCost[e] = 1 + config.crossSlopeCost * ((map.slope[i] + map.slope[j]) / 2);
+      if (marsh) landCost[e] += config.marshCrossCost * ((marsh[i] + marsh[j]) / 2);
       riverCost[e] = config.riverCrossCost * Math.min(1, Math.sqrt(map.riverFlow[e] / config.riverCrossFlowRef));
     }
   }
@@ -46,7 +49,8 @@ function edgeCostParts(map: WorldMap, grid: HexGrid, config: SimConfig) {
  * - Vertex to vertex along the river: per-edge travel cost, cheaper for
  *   bigger rivers; upstream costs riverUpstreamFactor times more.
  *
- * Cataract marks (from the paint tool) will cut vertices out of the network.
+ * Cataract marks cut the network: a marked vertex has no downstream link, so
+ * travel along the river stops there (boarding above and below still works).
  */
 export interface MoveGraph {
   landCost: Float32Array;
@@ -92,7 +96,7 @@ export function buildMoveGraph(map: WorldMap, grid: HexGrid, config: SimConfig):
   for (let v = 0; v < nv; v++) {
     const to = map.vertexDown[v];
     const flow = map.vertexFlow[v];
-    if (to < 0 || flow < config.riverNavMinFlow) continue;
+    if (to < 0 || flow < config.riverNavMinFlow || map.cataract?.[v]) continue;
     const nav = Math.min(1, Math.sqrt(flow / config.riverNavFlowRef));
     down[v] = to;
     downCost[v] = (HEX_RADIUS * config.riverTravelCost) / Math.max(nav, 0.25);

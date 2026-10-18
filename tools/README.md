@@ -51,9 +51,21 @@ pipeline.
 
 `pipeline/corrections/ancient_coast.json` restores the head of the Gulf
 c. 3000 BCE: hexes inside its polygon whose mean elevation today is at most
-4 m become sea, so the coast reaches Ur and Lagash. The real shore was a wide
-marsh-and-lagoon zone, which a later marsh layer should model. `--no-coast`
-keeps the modern coastline.
+4 m become sea, so the coast reaches Ur and Lagash. `--no-coast` keeps the
+modern coastline.
+
+## Marsh, cataracts and painted edits
+
+- `pipeline/corrections/ancient_marsh.json` (`marsh.py`): marsh polygons for the
+  lower alluvium c. 3000 BCE, around the Gulf fringe, the central marshes and the
+  Hawizeh. They set a per-hex marsh fraction from elevation; marsh adds crossing
+  cost in the sim.
+- `pipeline/corrections/cataracts.json` (`cataracts.py`): rapids that cut river
+  travel. It lists Aswan for the Near East map; there are none in Mesopotamia.
+- `pipeline/corrections/paint.json` (`paint.py`), if present: edits exported by the
+  app's paint tool, applied after everything else.
+
+Format and workflow: [docs/worldgen.md](../docs/worldgen.md), section 7a.
 
 ## River guide lines
 

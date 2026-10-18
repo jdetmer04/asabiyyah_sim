@@ -107,7 +107,21 @@ Runs right after `land` is computed. `apply_coast` turns a land hex to sea when 
 center (lon/lat from `hex_to_lonlat`) is inside a polygon (even-odd ray casting in
 degrees) and its mean elevation is `<= maxElevation`. Land -> sea only; elevation is
 unchanged. `--no-coast` skips it; `--coast FILE` replaces
-[ancient_coast.json](../tools/pipeline/corrections/ancient_coast.json).
+[ancient_coast.json](../tools/pipeline/corrections/ancient_coast.json). A coast file
+may also list `cells: [[lon, lat, 1 or 0], ...]` that set land (1) or sea (0) on the
+hex containing each point, either way.
+
+### 3.3a Painted edits, rainfall and marsh
+
+Right after the coast, painted land/sea edits from `paint.json` apply (section 7a).
+Rainfall and slope are then sampled for the final land mask, and painted rainfall
+cells are set. The marsh layer ([marsh.py](../tools/pipeline/marsh.py)) is computed on
+the full grid from `--marsh` (default
+[ancient_marsh.json](../tools/pipeline/corrections/ancient_marsh.json); `--no-marsh`
+for none). Each land hex inside a polygon takes the largest `value` among the
+polygon's `levels: [[maxElevation, value], ...]` that its mean elevation is at or below.
+Painted marsh cells then set exact values. Sea is always 0. Marsh does not affect
+routing.
 
 ### 3.4 River guide lines ([guides.py](../tools/pipeline/guides.py))
 
@@ -147,6 +161,15 @@ Flow only accumulates (no evaporation, infiltration or channel loss), and each
 vertex has one receiver, so the network is a forest and a delta gets one channel.
 
 ### 3.6 Crop and export
+
+After cropping, painted river edges apply to the inner grid (`apply_river_edges` in
+[paint.py](../tools/pipeline/paint.py)): the edge gets the painted flow, and flow 0
+also cuts the network link along it (`vertexDown`). Cataract marks from `--cataracts`
+(default [cataracts.json](../tools/pipeline/corrections/cataracts.json)) and
+paint.json snap to inner-grid vertices ([cataracts.py](../tools/pipeline/cataracts.py)).
+A point within 0.1 hex of a corner marks that corner (painted marks are exact corners).
+Otherwise the point snaps to the corner with the most `vertexFlow` within 1 hex, and
+points farther than that from any vertex are ignored.
 
 `crop_rivers(frame, net, min_flow)` maps results to the inner grid. `riverFlow`:
 full-grid edge flow where `>= --min-flow` (default 15 m^3/s), else 0, for edges
@@ -200,8 +223,10 @@ then each array at an 8-byte-aligned offset from the start of the file
 
 Header: `name`, `width`, `height`, `hexKm`, `projection` (proj4), `box`
 (`latMin/latMax/lonMin/lonMax`), `sources`, `params` (`runoffThreshold`,
-`runoffCoef`, `minFlow`, `routePercentile`, `guides`, `burnDepth`, `coast`; null when
-disabled), `landmarks` (`{name, lon, lat, x, y}`), `version: 1`, and
+`runoffCoef`, `minFlow`, `routePercentile`, `guides`, `burnDepth`, `coast`, `marsh`,
+`cataracts`, `paint`: file names, null when disabled), `paintEdits` (the full
+paint.json that was applied, or null), `landmarks` (`{name, lon, lat, x, y}`),
+`version: 1`, and
 `arrays: {name: {dtype, offset, length}}` (length in elements). The writer iterates
 until the header length is stable, since offsets depend on it.
 
@@ -213,14 +238,17 @@ until the header length is stable, since offsets depend on it.
 | `vertexFlow` | f32 | vertices | m^3/s leaving the vertex |
 | `vertexDown` | i32 | vertices | receiver vertex id, or -1 |
 | `lon`, `lat` | f32 | cells | degrees at cell centers |
+| `marsh` | f32 | cells | marsh fraction 0..1 (optional) |
+| `cataract` | u8 | vertices | 1 = cuts the river travel network (optional) |
 
 Only `float32`, `int32`, `uint8` are supported (`DTYPES`; anything else is a
 `KeyError`). The reader checks magic and `version === 1`, copies each array into its
 own buffer, and returns a `WorldMap` ([sim/map.ts](../sim/map.ts); `validateMap`
 checks lengths). It uses only `name`, `width`, `height`, `hexKm`, `landmarks` and
-`arrays`, ignores unknown arrays, and throws on any missing one, including `lon` and
-`lat`, which `WorldMap` declares optional. New optional layers need an optional
-getter (section 9).
+`arrays`, plus `paintEdits` for the paint tool. It ignores unknown arrays and throws
+on any missing required one, including `lon` and `lat`, which `WorldMap` declares
+optional. `marsh` and `cataract` are read with an optional getter, so maps built before
+them still load; new layers should do the same.
 
 ## 6. River check report
 
@@ -284,11 +312,51 @@ Encoded now (c. 3000 BCE):
   to Lagash.
 - **Gulf head:** hexes at most 4 m high in a polygon from east of Uruk/Ur to the
   Karun fan become sea, putting the shore near Ur and Eridu after the mid-Holocene
-  highstand. The real shore was a broad marsh and lagoon zone; there is no marsh
-  layer yet.
+  highstand. The real shore was a broad marsh and lagoon zone, which the marsh layer
+  represents.
+- **Marshes** (`ancient_marsh.json`), three polygons:
+  - the Ur–Eridu–Lagash fringe: 1.0 at or below 5 m, 0.5 at or below 7 m; Uruk stays outside;
+  - the central marshes from Qurna up to Amarah (same levels);
+  - the Hawizeh: 1.0 at or below 6 m, 0.5 at or below 8 m.
 
-The spec's paint tool (land/sea, marsh, river edge, cataract, rainfall nudge) is not
-built; STATUS.md plans for it to write these same files.
+  Together that is 125 hexes, 51 of them full marsh, about 10% of the alluvium's cells.
+- **Cataracts** (`cataracts.json`): only the First Cataract at Aswan, which is off
+  the Mesopotamia grid and ready for the Near East box.
+
+### 7a. Paint tool and paint.json
+
+The app's paint tool (`Paint` in the header; [ui/paint.ts](../ui/paint.ts)) paints
+land/sea, marsh, river edges (on with a flow, or off), cataracts and rainfall over the
+loaded map. Edits show live, and "Apply to run" restarts the run on the painted map.
+"Export paint.json" downloads every edit in this format
+([paint.py](../tools/pipeline/paint.py), [ui/paintEdits.ts](../ui/paintEdits.ts)):
+
+```json
+{ "coast":      {"cells": [[lon, lat, 1]]},
+  "marsh":      {"cells": [[lon, lat, 0.6]]},
+  "rainfall":   {"cells": [[lon, lat, 420]]},
+  "riverEdges": {"edges": [[lonA, latA, lonB, latB, 0]]},
+  "cataracts":  {"cataracts": [{"name": "painted", "lon": 45.58, "lat": 31.66}]} }
+```
+
+Each section uses the same schema as the matching corrections file. Cells are
+cell-center lon/lat and snap back to the same hex. A river edge is the pair of
+cells it separates.
+
+Every value is absolute (rainfall in mm, not a change), so applying a file twice
+changes nothing.
+
+Workflow: save the download as `tools/pipeline/corrections/paint.json` (`--paint`
+defaults to it when the file exists; `--no-paint` ignores it), rebuild, check the log
+lines (`painted ...`), and commit both files. The map header keeps the applied edits
+(`paintEdits`), and the tool loads them at startup, so exporting again includes them;
+"Erase edits" removes one, and its effect then goes away at the next rebuild.
+
+The live preview approximates the pipeline in two ways:
+- Rivers are not rerouted. A painted-on edge is a crossing barrier and irrigates,
+  but is not in the travel network; move navigable rivers with guide lines.
+- A hex painted from sea to land has 0 rain and slope until the rebuild samples them,
+  and gets polygon marsh only then.
 
 ## 8. Known limitations and gotchas
 
@@ -378,25 +446,21 @@ and the Nile's sources are outside the grid.
    (31.24, 30.04), plus points on the guided delta branch. Add `SITES` such as
    Memphis, Abydos, Hierakonpolis, Thebes, Elephantine. Guard or generalize the
    Ur/Eridu/Lagash printout.
-5. **Cataract layer.** The format has none (`sim/map.ts`: "Still to come: marsh and
-   cataract layers"). Read cataract points from a corrections file, snap each to the
-   inner-grid vertex with the highest `vertexFlow` within ~1 hex, export a per-vertex
-   `u8` array (e.g. `cataract`, length `vertexCount`). The First Cataract (Aswan) is
-   inside the inner grid. `version` can stay 1.
+5. **Cataract layer.** *Done (Oct 18):* `cataract` (u8 per vertex) from
+   `cataracts.json`, which already lists Aswan. Check where the Aswan mark snaps once
+   the Nile is routed (the build log prints how many marks landed on the map).
 6. **Wind flag data (optional).** Rivers are not labeled. One way: a per-vertex `u8`
    flag on every vertex reached by following `vertexDown` from a seed (the Nile
    injection vertex) to the sea, which is exactly the main stem.
 
 ### Sim and UI work (`sim/`, `ui/`)
 
-7. **Read new layers.** Add optional getters in `parseChmap` (so
-   `mesopotamia.chmap` still loads), optional `WorldMap` fields and `validateMap`
-   checks. Per CLAUDE.md, give each layer an overlay in `ui/overlays.ts` before it
-   affects rules.
-8. **Cataracts cut the network.** In `buildMoveGraph`
-   ([sim/rules/movement.ts](../sim/rules/movement.ts)) don't set `down[v]` for marked
-   vertices: river travel stops there, boarding above and below still works. The spec
-   expects the First Cataract to become Egypt's long-lived southern frontier.
+7. **Read new layers.** *Done for marsh and cataract (Oct 18)*: optional getters,
+   `WorldMap` fields, `validateMap` checks, a Marsh overlay and cataract markers. A
+   wind flag would follow the same pattern.
+8. **Cataracts cut the network.** *Done (Oct 18)* in `buildMoveGraph`. The spec
+   expects the First Cataract to become Egypt's long-lived southern frontier. Check
+   that on the Near East map.
 9. **Per-river wind flag.** Upstream cost is one global `riverUpstreamFactor`
    (`downCost * upstreamFactor` in `sim/rules/power.ts`). Make it per vertex (~1 on
    flagged vertices) so the Nile is cheap both ways. The spec leaves "per-river flag

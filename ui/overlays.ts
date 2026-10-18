@@ -80,6 +80,13 @@ export const overlays: Overlay[] = [
     },
   },
   {
+    id: "marsh",
+    label: "Marsh",
+    unit: "marsh fraction",
+    values: ({ map }) => map.marsh ?? new Float32Array(map.land.length),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
+  },
+  {
     id: "ymax",
     label: "Ymax (food potential)",
     unit: "food/yr",

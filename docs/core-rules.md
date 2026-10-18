@@ -1,6 +1,6 @@
 # Chronicle v2 — Core Rules
 
-Oct 17, 2026 · @Jack · revised Oct 18, 2026 after milestones 1–6
+Oct 17, 2026 · @Jack · revised Oct 18, 2026 after milestones 1–6; marsh layer and paint tool added Oct 18
 
 > **Revisions.** Rules that turned out to be wrong or to produce clearly undesirable behavior in the Mesopotamia runs were revised. Each change is marked in place with the original rule and why it was replaced. Parameter values live in `sim/config.ts`; the reasoning behind tuned values is in `CLAUDE.md`.
 
@@ -53,6 +53,17 @@ A brush for a handful of layers: land/sea, marsh, river edge on/off, cataract ma
 
 The paint tool is also the seed of a future scenario editor.
 
+> **Built (Oct 18, 2026).** The "Paint" button in the app's header opens the tool. Left-drag paints and right-drag pans. Each brush works on 1, 7 or 19 hexes:
+> - **Land/sea:** turns cells into land or sea.
+> - **Marsh:** sets a cell's marsh fraction.
+> - **River edge:** turns a river on (with a flow) or off.
+> - **Cataract:** marks a river corner.
+> - **Rainfall:** changes rain by ± mm per stroke.
+>
+> Edits show live, Undo works, and "Apply to run" restarts the run on the painted map. "Export" downloads a `paint.json` in the pipeline's corrections format (`tools/pipeline/paint.py`). Saved as `tools/pipeline/corrections/paint.json`, the next `build_map` run applies it, so the pipeline stays the source of truth: land/sea and rainfall edits reroute the rivers there. Every painted value is absolute, so applying a file twice changes nothing. The map file stores the edits it was built with, and the tool starts from them, so a new export keeps the old edits.
+>
+> Painted-on river edges are crossing barriers and irrigate, but they aren't navigable: the travel network comes from routing, so a navigable river is moved with a guide line. Painting a river off removes it from the network too.
+
 ## State variables
 
 v0 tracks about ten numbers per cell, one per edge, and a small table of polities. Static values come from the map; dynamic values change each tick.
@@ -61,7 +72,9 @@ v0 tracks about ten numbers per cell, one per edge, and a small table of politie
 | --- | --- | --- | --- |
 | elevation, slope, rainfall, land/sea | cell | static | From the map pipeline |
 | riverFlow | edge | static | 0 = no river; larger = bigger river |
-| crossCost | edge | static | Movement cost across the edge (slope + river; marsh once the map has a marsh layer) |
+| marsh | cell | static | Marsh fraction 0–1 (0 dry, 1 open reed marsh), from the pipeline's marsh layer |
+| cataract | river vertex | static | 1 where rapids cut the river travel network |
+| crossCost | edge | static | Movement cost across the edge (slope + marsh + river) |
 | Ymax | cell | static (later: tech-dependent) | Maximum food output if fully worked |
 | L | cell | static | Labor scale: people needed to work the land (L = laborPerFood × Ymax, so carrying capacity scales with Ymax) |
 | P | cell | dynamic | Population |
@@ -131,6 +144,24 @@ Each cell connects to its 6 neighbors and to the 6 second-ring cells between the
 
 The cost-distance graph treats a major river two ways: an obstacle to cross and a network to travel along. Both effects scale with river flow, so streams barely matter and only big rivers become frontiers and arteries.
 
+**Terrain part.** Crossing an edge between cells i and j costs
+
+```latex
+\text{crossCost}_{ij} = 1 + c_{slope}\,\frac{s_i + s_j}{2} + c_{marsh}\,\frac{m_i + m_j}{2} + \text{river}_{ij}
+```
+
+Here s is slope, m is marsh fraction and c\_marsh is `marshCrossCost` (default 1.5), so a step between two full-marsh cells costs 2.5 times a dry one. Ownership never waives the marsh term. It also slows migration, which uses the same cost.
+
+> **Marsh built (Oct 18, 2026).** The spec listed marsh as a term of crossCost without a form. It is linear in the mean marsh fraction, like slope. The lower-alluvium marshes c. 3000 BCE are seeded from `tools/pipeline/corrections/ancient_marsh.json`: the Ur–Eridu–Lagash fringe, the central marshes up to Amarah, and the Hawizeh. That is 125 hexes, 10% of the alluvium's cells. They become a refuge: the alluvium is harder to unify, and borders sit on marsh edges as well as rivers. At a cost of 3 this was too strong: consolidation then fragmentation fell to 6/12 on held-out seeds 13–24, against 10/12 without marsh. At 1.5, on seeds 13–36:
+
+| Target | Without marsh | Marsh cost 1.5 |
+| --- | --- | --- |
+| Consolidation then fragmentation | 18/24 | 19/24 |
+| Rivers as frontiers | 24/24 | 21/24 |
+| Polity births per century | 46.6 | 49.8 |
+
+Marsh doesn't change production yet (open question below).
+
 **Ownership-dependent crossing.** Each polity runs its own Dijkstra, so edge costs can depend on who is searching.
 
 - A river edge with the searching polity's cells on both banks costs little to cross: it holds the boats, ferries and bridges.
@@ -143,7 +174,7 @@ Rivers are therefore internal arteries for whoever holds both banks and defensiv
 - Moving vertex-to-vertex along a river is cheap, scaled by navigability (flow).
 - A cell touching a river can board or leave the network for a fixed cost. Boarding plus leaving costs at least a full river crossing, so the network is never a free way across a contested river (a river vertex touches cells on both banks).
 - Downstream can be cheaper than upstream. A per-river wind flag makes upstream travel cheap too, as on the Nile, where the current runs north and the prevailing wind blows south. *(Not built yet: no wind flag; needed with the Near East map.)*
-- A cataract mark (paint tool) cuts the network at a vertex. The First Cataract at Aswan should then emerge as a long-lived southern frontier of Egypt. *(Not built yet: no cataract layer or paint tool.)*
+- A cataract mark (paint tool, or `tools/pipeline/corrections/cataracts.json`) cuts the network at a vertex: the river has no downstream link there, though boarding above and below still works. The First Cataract at Aswan should then emerge as a long-lived southern frontier of Egypt. *(Built Oct 18. The Aswan mark is in the corrections file and takes effect on the Near East map; Mesopotamia has none.)*
 
 This lets power reach far up and down a valley while dropping off fast into the desert or hills beside it: the shape of a riverine state.
 
@@ -181,7 +212,7 @@ Fission: an owned cell revolts when its owner can no longer overawe it, that is 
 
 A successful polity turns frontier into interior, so its cohesion decays and its power falls. Peripheral cells far from the center, behind rivers or in highlands, then revolt first, and new polities with fresh frontier cohesion form in the gaps.
 
-Observed (Mesopotamia, held-out seeds): one polity holds more than half the alluvium and then breaks up in about 75% of 3,000-year runs. The cost is churn, about 47 polity births per century, many of them small breakaways. There are no persistent entities such as cities that outlast the polities ruling them; urban centers, diplomacy, tech and culture are expected to reduce churn later.
+Observed (Mesopotamia, held-out seeds): one polity holds more than half the alluvium and then breaks up in about 75–80% of 3,000-year runs. The cost is churn, about 50 polity births per century (47 before the marsh layer), many of them small breakaways. There are no persistent entities such as cities that outlast the polities ruling them; urban centers, diplomacy, tech and culture are expected to reduce churn later.
 
 ### Parameters
 
@@ -201,7 +232,7 @@ Observed (Mesopotamia, held-out seeds): one polity holds more than half the allu
 | r\_A, δ | Asabiyya growth and decay rates |
 | A\_min | Asabiyya floor (added) |
 
-Supporting parameters (yield scale, irrigation reach and slope limits, crossing costs, river navigation, migration cap, capital-loss penalty and others) are listed with comments in `sim/config.ts`.
+Supporting parameters (yield scale, irrigation reach and slope limits, slope/marsh/river crossing costs, river navigation, migration cap, capital-loss penalty and others) are listed with comments in `sim/config.ts`.
 
 All parameters live in one config object exposed as live sliders.
 
@@ -288,7 +319,7 @@ The sim is validated qualitatively against well-known patterns, across many seed
 
 The Egypt-versus-Mesopotamia contrast is the strongest single test, because it should come from geography alone.
 
-Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each): alluvial concentration, city-states first, highland resistance and rivers as frontiers pass 24/24; consolidation then fragmentation 18/24; Egypt not run yet (needs the Near East map). "Rivers as frontiers" is measured on borders that last 200+ years.
+Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each, with the marsh layer): alluvial concentration, city-states first and highland resistance pass 24/24; rivers as frontiers 21/24; consolidation then fragmentation 19/24; Egypt not run yet (needs the Near East map). Before the marsh layer, rivers as frontiers passed 24/24 and consolidation 18/24. "Rivers as frontiers" is measured on borders that last 200+ years.
 
 ## Backlog and open questions
 
@@ -310,6 +341,7 @@ Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each): all
 ### Open questions
 
 - **River tuning:** how cheap should along-river travel be relative to land, and how big the boarding cost? Too cheap and every river valley unifies instantly; too expensive and the Egypt test fails. Also: a wind flag per river, or a general rule? *Still open; the Egypt test will decide it.*
+- Should marsh lower food potential (Ymax)? Reed marsh fed fishers and herders more than grain farmers, so marsh cells now likely hold too many people, which also makes them strong. Marsh affects only movement for now. *Open; for Jack.*
 - Should extraction (τ) reduce the population's own surplus? It adds a real feedback (heavy states starve their peasants) but also a new failure mode. Leaving it out of v0. *Still out; the set-aside share σ in Rule 2 plays a related role.*
 - Does a polity's capital stay put, or drift toward its surplus center over time? *v0: it stays put and moves only when captured or lost.*
 - Start date and starting condition for v0. *Decided: farming already everywhere suitable, on a map corrected to c. 3000 BCE (rivers and Gulf coast). An earlier start is backlog item 12.*

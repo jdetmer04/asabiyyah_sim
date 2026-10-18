@@ -1,0 +1,6 @@
+{
+  "description": "Cataracts: rapids that cut the river travel network at a vertex. Each [lon, lat] snaps to the corner with the most flow within one hex (see cataracts.py). Marks outside a box's grid are ignored, so the Nile entries do nothing on the Mesopotamia map; the Tigris and Euphrates had no barrier of this kind inside it.",
+  "cataracts": [
+    { "name": "First Cataract (Aswan)", "lon": 32.89, "lat": 24.08 }
+  ]
+}

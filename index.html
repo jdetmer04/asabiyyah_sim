@@ -31,6 +31,7 @@
       <label><input type="checkbox" id="borders" checked /> Borders</label>
       <label><input type="checkbox" id="labels" checked /> Sites</label>
       <button id="fit">Fit</button>
+      <button id="paint-toggle" title="Paint historical corrections onto the map">Paint</button>
     </header>
     <div id="timeline">
       <input type="range" id="scrub" min="0" max="0" value="0" step="1" aria-label="Timeline: scrub to a year" />
@@ -42,6 +43,59 @@
         <div id="labels-layer"></div>
       </div>
       <aside>
+        <section id="paint-panel" hidden>
+          <h2>Paint</h2>
+          <div class="paint-layers">
+            <label><input type="radio" name="paint-layer" value="land" checked /> Land / sea</label>
+            <label><input type="radio" name="paint-layer" value="marsh" /> Marsh</label>
+            <label><input type="radio" name="paint-layer" value="river" /> River edge</label>
+            <label><input type="radio" name="paint-layer" value="cataract" /> Cataract</label>
+            <label><input type="radio" name="paint-layer" value="rain" /> Rainfall</label>
+          </div>
+          <div class="paint-opt" data-layer="land">
+            <label><input type="radio" name="paint-land" value="1" checked /> Land</label>
+            <label><input type="radio" name="paint-land" value="0" /> Sea</label>
+          </div>
+          <div class="paint-opt" data-layer="marsh" hidden>
+            <label class="param">marsh fraction <output id="paint-marsh-out">1.0</output>
+              <input type="range" id="paint-marsh" min="0" max="1" step="0.1" value="1" /></label>
+          </div>
+          <div class="paint-opt" data-layer="river" hidden>
+            <label><input type="radio" name="paint-river" value="on" checked /> On</label>
+            <label><input type="radio" name="paint-river" value="off" /> Off</label>
+            <label class="param">flow when on (m³/s) <input type="number" id="paint-flow" min="1" step="10" value="300" /></label>
+            <p class="muted small">Painted rivers block and irrigate but aren't navigable; to move a navigable river, edit its guide line in tools/pipeline/corrections/ancient_rivers.json.</p>
+          </div>
+          <div class="paint-opt" data-layer="cataract" hidden>
+            <label><input type="radio" name="paint-cataract" value="1" checked /> Add</label>
+            <label><input type="radio" name="paint-cataract" value="0" /> Remove</label>
+            <p class="muted small">Click the hex corner where river travel should stop.</p>
+          </div>
+          <div class="paint-opt" data-layer="rain" hidden>
+            <label class="param">change per stroke (mm/yr) <output id="paint-rain-out">+100</output>
+              <input type="range" id="paint-rain" min="-300" max="300" step="10" value="100" /></label>
+          </div>
+          <div id="paint-brush-row" class="paint-row">
+            <label>Brush <select id="paint-brush">
+              <option value="0">1 hex</option>
+              <option value="1">7 hexes</option>
+              <option value="2">19 hexes</option>
+            </select></label>
+          </div>
+          <div class="paint-row"><label><input type="checkbox" id="paint-erase" /> Erase edits</label></div>
+          <p class="small" id="paint-status"></p>
+          <div class="param-actions">
+            <button id="paint-undo" title="Ctrl+Z">Undo</button>
+            <button id="paint-clear">Clear</button>
+            <button id="paint-apply" title="Restart the run on the painted map">Apply to run</button>
+          </div>
+          <div class="param-actions">
+            <button id="paint-import">Import…</button>
+            <button id="paint-export">Export paint.json</button>
+            <input type="file" id="paint-file" accept=".json,application/json" hidden />
+          </div>
+          <p class="muted small">Left-drag paints, right-drag pans. Save the export as tools/pipeline/corrections/paint.json and rerun build_map; it includes the edits already built into this map.</p>
+        </section>
         <section>
           <h2>Legend</h2>
           <div id="legend"></div>

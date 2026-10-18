@@ -13,6 +13,7 @@ export class Renderer {
   private readonly rivers: EdgeLayer;
   private readonly borders: EdgeLayer;
   private readonly highlight: EdgeLayer;
+  private readonly paintMarks: EdgeLayer;
   private style: HexStyle = { palette: Palette.Terrain, min: 0, max: 1, log: false };
   private showRivers = true;
   private showBorders = true;
@@ -33,6 +34,7 @@ export class Renderer {
     this.rivers.setLines(riverLines(grid, map.riverFlow));
     this.borders = new EdgeLayer(gl, grid, 1.5);
     this.highlight = new EdgeLayer(gl, grid, 2.5);
+    this.paintMarks = new EdgeLayer(gl, grid, 1.5);
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
     this.fitMap();
@@ -47,6 +49,23 @@ export class Renderer {
   setOverlay(values: Float32Array, style: HexStyle): void {
     this.hexes.setValues(values);
     this.style = style;
+    this.requestDraw();
+  }
+
+  /** Redraws the static map layers after the paint tool changed them. */
+  setLand(land: Uint8Array): void {
+    this.hexes.setLand(land);
+    this.requestDraw();
+  }
+
+  setRivers(riverFlow: Float32Array): void {
+    this.rivers.setLines(riverLines(this.grid, riverFlow));
+    this.requestDraw();
+  }
+
+  /** Outlines of painted cells and edges (paint mode only). */
+  setPaintMarks(lines: readonly EdgeLine[]): void {
+    this.paintMarks.setLines(lines);
     this.requestDraw();
   }
 
@@ -117,6 +136,7 @@ export class Renderer {
     this.hexes.draw(view, this.style, gridAlpha);
     if (this.showBorders) this.borders.draw(view, this.camera.zoom);
     if (this.showRivers) this.rivers.draw(view, this.camera.zoom);
+    this.paintMarks.draw(view, this.camera.zoom);
     this.highlight.draw(view, this.camera.zoom);
     this.onDraw?.();
   }

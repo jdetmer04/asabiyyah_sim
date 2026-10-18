@@ -1,11 +1,13 @@
 import { defaultConfig, type SimConfig } from "../sim/config";
-import { cellAt, createGrid } from "../sim/grid";
+import { cellAt, createGrid, vertexPosition } from "../sim/grid";
 import type { WorldMap } from "../sim/map";
 import { computeStatics } from "../sim/statics";
 import { makeTestMap } from "../sim/testMap";
 import { nextFrame } from "./frame";
 import { loadMap } from "./mapFile";
 import { overlays, type Overlay } from "./overlays";
+import { PaintTool } from "./paint";
+import type { PaintFile } from "./paintEdits";
 import { buildParamPanel } from "./params";
 import { TimePlot } from "./plot";
 import type { SimEvent, SimStats } from "../sim/index";
@@ -19,7 +21,11 @@ import { Renderer } from "./render/renderer";
 const params = new URLSearchParams(location.search);
 const mapName = params.get("map") ?? "mesopotamia";
 const seed = Number(params.get("seed") ?? 1);
-const map: WorldMap = mapName === "test" ? makeTestMap() : await loadMap(`${import.meta.env.BASE_URL}maps/${mapName}.chmap`);
+const loaded = mapName === "test" ? null : await loadMap(`${import.meta.env.BASE_URL}maps/${mapName}.chmap`);
+const paintEdits: PaintFile | null = loaded?.paintEdits ?? null;
+// The map as loaded; `map` is what's displayed, which the paint tool can edit.
+const baseMap: WorldMap = loaded ?? makeTestMap();
+let map: WorldMap = baseMap;
 const grid = createGrid(map.width, map.height);
 
 // The UI keeps its own copy of config and statics for static overlays; the
@@ -61,14 +67,36 @@ const siteEls = (map.landmarks ?? []).filter(onMap).map((lm) => {
 });
 renderer.onDraw = () => {
   const cam = renderer.camera;
-  for (const { lm, el } of siteEls) {
-    el.style.left = `${(lm.x - cam.cx) * cam.zoom + cam.width / 2}px`;
-    el.style.top = `${(lm.y - cam.cy) * cam.zoom + cam.height / 2}px`;
-  }
+  const place = (el: HTMLElement, x: number, y: number) => {
+    el.style.left = `${(x - cam.cx) * cam.zoom + cam.width / 2}px`;
+    el.style.top = `${(y - cam.cy) * cam.zoom + cam.height / 2}px`;
+  };
+  for (const { lm, el } of siteEls) place(el, lm.x, lm.y);
+  for (const { x, y, el } of cataractEls) place(el, x, y);
 };
 labelsBox.onchange = () => {
   labelsLayer.style.display = labelsBox.checked ? "" : "none";
 };
+
+// Cataract marks (per vertex) are drawn as markers on the labels layer.
+let cataractEls: { x: number; y: number; el: HTMLDivElement }[] = [];
+function showCataracts(): void {
+  for (const c of cataractEls) c.el.remove();
+  cataractEls = [];
+  const marks = map.cataract;
+  if (!marks) return;
+  for (let v = 0; v < marks.length; v++) {
+    if (!marks[v]) continue;
+    const [x, y] = vertexPosition(grid, v);
+    const el = document.createElement("div");
+    el.className = "cataract";
+    el.title = "Cataract: river travel stops here";
+    labelsLayer.append(el);
+    cataractEls.push({ x, y, el });
+  }
+  renderer.requestDraw();
+}
+showCataracts();
 
 // ---- Overlays and legend ----
 
@@ -97,10 +125,12 @@ function showOverlay(): void {
 }
 
 for (const o of overlays) overlaySel.add(new Option(o.label, o.id));
-overlaySel.onchange = () => {
-  current = overlays.find((o) => o.id === overlaySel.value)!;
+function selectOverlay(id: string): void {
+  overlaySel.value = id;
+  current = overlays.find((o) => o.id === id)!;
   showOverlay();
-};
+}
+overlaySel.onchange = () => selectOverlay(overlaySel.value);
 showOverlay();
 
 riversBox.onchange = () => renderer.setShowRivers(riversBox.checked);
@@ -139,16 +169,47 @@ $<HTMLButtonElement>("#params-copy").onclick = async () => {
   setTimeout(() => ($<HTMLButtonElement>("#params-copy").textContent = "Copy JSON"), 1500);
 };
 
-// ---- Pan, zoom, click to inspect ----
+// ---- Paint tool ----
+
+const paint = new PaintTool(
+  {
+    grid,
+    baseMap,
+    mapName,
+    renderer,
+    mapChanged(m) {
+      map = m;
+      statics = computeStatics(map, grid, config);
+      showOverlay();
+      showCataracts();
+    },
+    applyToRun(m) {
+      send({ type: "init", map: m, config, seed });
+    },
+    showOverlay: selectOverlay,
+  },
+  paintEdits,
+);
+
+// ---- Pan, zoom, click to inspect (in paint mode: left button paints, right button pans) ----
 
 let drag: { x: number; y: number; moved: boolean } | null = null;
+let painting = false;
 let selected = -1;
 
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("pointerdown", (e) => {
   canvas.setPointerCapture(e.pointerId);
+  if (paint.active && e.button === 0) {
+    painting = true;
+    paint.pointerDown(...renderer.camera.screenToWorld(e.offsetX, e.offsetY));
+    return;
+  }
   drag = { x: e.clientX, y: e.clientY, moved: false };
 });
+canvas.addEventListener("pointerleave", () => paint.active && paint.pointerLeave());
 canvas.addEventListener("pointermove", (e) => {
+  if (paint.active) paint.pointerMove(...renderer.camera.screenToWorld(e.offsetX, e.offsetY), e.buttons);
   if (!drag) return;
   const dx = e.clientX - drag.x;
   const dy = e.clientY - drag.y;
@@ -161,6 +222,11 @@ canvas.addEventListener("pointermove", (e) => {
   renderer.requestDraw();
 });
 canvas.addEventListener("pointerup", (e) => {
+  if (painting) {
+    painting = false;
+    paint.pointerUp();
+    return;
+  }
   if (drag && !drag.moved) {
     const [wx, wy] = renderer.camera.screenToWorld(e.offsetX, e.offsetY);
     const cell = cellAt(grid, wx, wy);
@@ -364,6 +430,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       ["elevation", `${c.elevation.toFixed(0)} m`],
       ["rainfall", `${c.rainfall.toFixed(0)} mm`],
       ["slope", c.slope.toFixed(4)],
+      ["marsh", c.marsh.toFixed(2)],
       ["Ymax", fmt(c.Ymax)],
       ["river access", c.riverAccess.toFixed(2)],
       ["L", fmt(c.L)],

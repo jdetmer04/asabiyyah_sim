@@ -1,4 +1,5 @@
 import type { Landmark, WorldMap } from "../sim/map";
+import type { PaintFile } from "./paintEdits";
 
 /** Reader for .chmap files written by tools/pipeline/export.py. */
 
@@ -15,10 +16,14 @@ interface Header {
   height: number;
   hexKm: number;
   landmarks?: Landmark[];
+  /** Paint-tool edits the pipeline applied (tools/pipeline/paint.py); already in the arrays. */
+  paintEdits?: PaintFile | null;
   arrays: Record<string, ArraySpec>;
 }
 
-export function parseChmap(buf: ArrayBuffer): WorldMap & { name: string } {
+export type LoadedMap = WorldMap & { name: string; paintEdits: PaintFile | null };
+
+export function parseChmap(buf: ArrayBuffer): LoadedMap {
   const view = new DataView(buf);
   const magic = new TextDecoder().decode(new Uint8Array(buf, 0, 4));
   if (magic !== "CHMP") throw new Error("Not a .chmap file");
@@ -27,8 +32,14 @@ export function parseChmap(buf: ArrayBuffer): WorldMap & { name: string } {
   if (header.version !== 1) throw new Error(`Unsupported .chmap version ${header.version}`);
 
   const get = (name: string) => {
+    const arr = getOptional(name);
+    if (!arr) throw new Error(`.chmap is missing array "${name}"`);
+    return arr;
+  };
+  // Layers added after the first maps (marsh, cataract): older files load without them.
+  const getOptional = (name: string) => {
     const spec = header.arrays[name];
-    if (!spec) throw new Error(`.chmap is missing array "${name}"`);
+    if (!spec) return undefined;
     // Copy out so each array owns its buffer (cheap to transfer or clone).
     switch (spec.dtype) {
       case "f32": return new Float32Array(buf.slice(spec.offset, spec.offset + spec.length * 4));
@@ -52,10 +63,13 @@ export function parseChmap(buf: ArrayBuffer): WorldMap & { name: string } {
     lon: get("lon") as Float32Array,
     lat: get("lat") as Float32Array,
     landmarks: header.landmarks ?? [],
+    paintEdits: header.paintEdits ?? null,
+    marsh: getOptional("marsh") as Float32Array | undefined,
+    cataract: getOptional("cataract") as Uint8Array | undefined,
   };
 }
 
-export async function loadMap(url: string): Promise<WorldMap> {
+export async function loadMap(url: string): Promise<LoadedMap> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to load ${url}: ${res.status}`);
   return parseChmap(await res.arrayBuffer());

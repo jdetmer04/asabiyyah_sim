@@ -33,6 +33,8 @@ export interface CellInfo {
   rainfall: number;
   slope: number;
   land: boolean;
+  /** Marsh fraction, 0..1 */
+  marsh: number;
   Ymax: number;
   L: number;
   riverAccess: number;
@@ -151,6 +153,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         rainfall: map.rainfall[cell],
         slope: map.slope[cell],
         land: map.land[cell] === 1,
+        marsh: map.marsh?.[cell] ?? 0,
         Ymax: ctx.statics.Ymax[cell],
         L: ctx.statics.L[cell],
         riverAccess: ctx.statics.riverAccess[cell],

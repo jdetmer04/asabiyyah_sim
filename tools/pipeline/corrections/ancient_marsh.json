@@ -1,0 +1,42 @@
+{
+  "description": "Marshes of the lower alluvium c. 3000 BCE. Each land hex inside a polygon gets a marsh fraction (0 dry, 1 open reed marsh and lagoon) from its mean elevation today: `levels` is a list of [maxElevation m, value], and the hex takes the largest value whose maxElevation it is at or below. The open Gulf of the time (ancient_coast.json) covers ground at or below 4 m, so these polygons describe its fringe: the reed marsh and seasonal flood land between the Gulf, Ur, Eridu, Lagash and Girsu, north up the Tigris past Amarah, and east to the Hawizeh at the end of the Karkheh. Approximate: the extent varied with floods and century, and cities stood on levees and mounds inside it.",
+  "polygons": [
+    {
+      "name": "Ur-Eridu-Lagash fringe",
+      "notes": "Low ground between the Euphrates mouth at Ur and the Tigris (al-Gharraf) mouth at Lagash; Eridu stood on the edge of a lagoon. Uruk (45.64, 31.32) stays outside.",
+      "levels": [[5, 1.0], [7, 0.5]],
+      "points": [
+        [45.80, 31.00],
+        [45.85, 31.40],
+        [46.30, 31.75],
+        [46.80, 31.75],
+        [46.80, 31.15],
+        [46.30, 30.75],
+        [45.90, 30.70]
+      ]
+    },
+    {
+      "name": "Central marshes (Amarah to Qurna)",
+      "notes": "Along the lower Tigris between its old and present courses, north to about Amarah.",
+      "levels": [[5, 1.0], [7, 0.5]],
+      "points": [
+        [46.80, 31.15],
+        [46.80, 32.05],
+        [47.30, 32.05],
+        [47.30, 31.15]
+      ]
+    },
+    {
+      "name": "Hawizeh",
+      "notes": "Terminal marsh of the Karkheh, east of the Tigris on the Iran-Iraq border.",
+      "levels": [[6, 1.0], [8, 0.5]],
+      "points": [
+        [47.30, 31.15],
+        [47.30, 32.05],
+        [47.70, 32.10],
+        [48.00, 31.70],
+        [48.00, 31.15]
+      ]
+    }
+  ]
+}
