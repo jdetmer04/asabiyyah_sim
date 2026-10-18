@@ -79,6 +79,8 @@ modern coastline.
   cost in the sim.
 - `pipeline/corrections/cataracts.json` (`cataracts.py`): rapids that cut river
   travel. It lists Aswan for the Near East map; there are none in Mesopotamia.
+- `pipeline/corrections/cultures.json` (`cultures.py`): culture seeds for the sim's
+  year-0 culture map, copied into the header (`cultureSeeds`).
 - `pipeline/corrections/paint.json` (`paint.py`), if present: edits exported by the
   app's paint tool, applied after everything else.
 

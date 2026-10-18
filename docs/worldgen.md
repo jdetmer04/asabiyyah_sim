@@ -253,7 +253,7 @@ Header: `name`, `width`, `height`, `hexKm`, `projection` (proj4), `box`
 `runoffCoef`, `minFlow`, `routePercentile`, `guides`, `burnDepth`, `coast`, `lakes`,
 `inflows`, `marsh`, `cataracts`, `paint`: file names, null when disabled), `paintEdits` (the full
 paint.json that was applied, or null), `landmarks` (`{name, lon, lat, x, y}`),
-`version: 1`, and
+`cultureSeeds` (see section 7), `version: 1`, and
 `arrays: {name: {dtype, offset, length}}` (length in elements). The writer iterates
 until the header length is stable, since offsets depend on it.
 
@@ -356,6 +356,7 @@ Encoded now (c. 3000 BCE):
   - A guide for the Sebennytic branch: Memphis, the ancient apex near Heliopolis, Athribis, Busiris, Sebennytos, then the Burullus mouth. Without it the flood drains the Nile along the western desert edge to Abu Qir.
   - The "Nile delta lagoons" coast polygon turns land at or below 0 m north of 31.08°N to sea (the modern lagoons are land in WorldClim).
   - The "Northern Nile delta" marsh polygon gives 1.0 at or below 2 m and 0.5 at or below 4 m (46 hexes).
+- **Culture seeds** (`cultures.json`, [cultures.py](../tools/pipeline/cultures.py), `--cultures`, `--no-cultures`): about 20 coarse seeds c. 3000 BCE in 10 families. Seeds within the padded grid go into the header as `cultureSeeds` (`{name, family, culture, x, y}`, inner hex units, possibly off the map); the sim spreads them at year 0 (docs/culture-design.md).
 - **Lakes and sinks** (`lakes.json`):
   - Lakes become sea: Caspian, Dead Sea, Van, Urmia, Tuz Gölü, Sevan.
   - Sinks: Namak, Hoz-e Soltan, Kavir, Gavkhouni, Bakhtegan, Maharloo, Jaz Murian, Lut, the Kopet Dag foreland, Konya, Akşehir-Eber, Burdur, Acıgöl, Jabbul, Ateibeh, Azraq.

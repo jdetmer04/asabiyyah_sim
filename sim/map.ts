@@ -36,6 +36,17 @@ export interface WorldMap {
   /** Optional per-cell prevailing wind, m/s, in grid coordinates (x right, y down): the direction it blows toward. Missing = calm. */
   windX?: Float32Array;
   windY?: Float32Array;
+  /** Optional historical culture seeds for year 0; missing = random seeds. */
+  cultureSeeds?: CultureSeed[];
+}
+
+/** A culture seed (tools/pipeline/corrections/cultures.json); x, y may lie off the map. */
+export interface CultureSeed {
+  name?: string;
+  family?: string;
+  culture: number[];
+  x: number;
+  y: number;
 }
 
 export interface Landmark {

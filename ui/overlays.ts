@@ -1,4 +1,6 @@
+import type { SimConfig } from "../sim/config";
 import type { HexGrid } from "../sim/grid";
+import { cultureDistance, frontierStrength } from "../sim/rules/culture";
 import type { WorldMap } from "../sim/map";
 import type { DerivedStatics } from "../sim/state";
 import type { Fields } from "./protocol";
@@ -10,6 +12,9 @@ export interface OverlayInput {
   grid: HexGrid;
   statics: DerivedStatics;
   fields: Fields | null;
+  config: SimConfig;
+  /** Cell the "Culture" overlay compares against: the inspected cell, else the one at the view's center. */
+  reference: number;
 }
 
 /**
@@ -99,6 +104,22 @@ export const overlays: Overlay[] = [
     unit: "upstream × downstream cost (1 = sail with the wind); 0 = off network; red marks: cataracts",
     values: ({ grid, statics }) => riverNetwork(grid, statics),
     style: (v, m) => ({ palette: Palette.Sequential, min: 0, max: Math.max(1, landRange(v, m)[1]), log: false }),
+  },
+  {
+    id: "culture",
+    label: "Culture (distance from a cell)",
+    unit: "cultural distance from the inspected cell (or the view's center); 0 = same people",
+    dynamic: true,
+    values: ({ map, fields, reference }) => cultureFrom(map, fields, reference),
+    style: (_, m) => ({ palette: Palette.Sequential, min: 0, max: 1.2, log: false }),
+  },
+  {
+    id: "culturalFrontier",
+    label: "Cultural frontier (Rule 5)",
+    unit: "frontier strength: 0 interior or same-culture border, 1 border between peoples",
+    dynamic: true,
+    values: ({ map, grid, statics, fields, config }) => culturalFrontier(map, grid, statics, fields, config),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
   {
     id: "ymax",
@@ -231,6 +252,22 @@ function riverNetwork(grid: HexGrid, statics: DerivedStatics): Float32Array {
       if (g.down[v] >= 0) best = Math.min(best, g.upCost[v] / g.downCost[v]);
     }
     out[i] = best === Infinity ? 0 : best;
+  }
+  return out;
+}
+
+function cultureFrom(map: WorldMap, fields: Fields | null, ref: number): Float32Array {
+  const out = new Float32Array(map.land.length);
+  if (!fields || ref < 0) return out;
+  for (let i = 0; i < out.length; i++) out[i] = map.land[i] ? cultureDistance(fields.culture, i, ref) : 0;
+  return out;
+}
+
+function culturalFrontier(map: WorldMap, grid: HexGrid, statics: DerivedStatics, fields: Fields | null, config: SimConfig): Float32Array {
+  const out = new Float32Array(map.land.length);
+  if (!fields) return out;
+  for (let i = 0; i < out.length; i++) {
+    if (map.land[i]) out[i] = frontierStrength(map, grid, statics.Ymax, fields.owner, fields.culture, config, i);
   }
   return out;
 }

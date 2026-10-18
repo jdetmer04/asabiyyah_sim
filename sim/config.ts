@@ -100,6 +100,26 @@ export interface SimConfig {
   centerLossPenalty: number;
   /** Rule 5 on/off (asabiyya dynamics and fission); off reproduces milestone 3's rules */
   rule5: boolean;
+
+  // ---- Culture (sim/rules/culture.ts, docs/culture-design.md) ----
+  /** Culture dynamics on (contact, drift, assimilation); off leaves the year-0 culture map as is */
+  culture: boolean;
+  /** Rule 5 frontier strength scales with cultural distance across the border; off = any different owner is a full frontier */
+  cultureFrontier: boolean;
+  /** Start from random culture seeds instead of the map's historical ones (Reset to apply) */
+  cultureRandomStart: boolean;
+  /** Number of random culture seeds */
+  cultureSeedCount: number;
+  /** kappa: contact rate per year per unit of contact weight (1 / travel cost between cells) */
+  cultureContact: number;
+  /** sigma: random cultural drift of each polity's capital per sqrt(year); assimilation spreads it through the realm */
+  cultureDrift: number;
+  /** gamma: yearly rate at which a state pulls its lands toward its capital's culture */
+  cultureAssimilation: number;
+  /** Cultural distance at which a border is a full frontier */
+  cultureFrontierDist: number;
+  /** Frontier strength of a border between rivals of the same culture (a border between peoples is 1) */
+  cultureFrontierMin: number;
   /** N: years between power-field / allegiance passes */
   fieldInterval: number;
   /** Years between full-state snapshots for timeline scrubbing */
@@ -161,6 +181,15 @@ export const defaultConfig: Readonly<SimConfig> = {
   asabiyyaMin: 0.01,
   centerLossPenalty: 0.2,
   rule5: true,
+  culture: true,
+  cultureFrontier: true,
+  cultureRandomStart: false,
+  cultureSeedCount: 16,
+  cultureContact: 0.001,
+  cultureDrift: 0.006,
+  cultureAssimilation: 0.002,
+  cultureFrontierDist: 0.6,
+  cultureFrontierMin: 0.3,
   fieldInterval: 5,
   snapshotInterval: 50,
 };

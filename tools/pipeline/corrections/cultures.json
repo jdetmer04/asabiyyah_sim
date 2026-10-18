@@ -1,0 +1,38 @@
+{
+  "description": "Culture seeds c. 3000 BCE for the sim's culture vector (docs/culture-design.md). Deliberately coarse: a few points per culture area, grouped into families. A seed's culture is its family's vector plus its offset. Families sit on a sphere of radius 0.6, so any two are at least ~0.59 apart (about a full cultural frontier at the default cultureFrontierDist, 0.6), while seeds of one family are ~0.21 apart (about a third of one). The sim spreads each seed's culture over farmed land by terrain cost at year 0. The vectors have no meaning beyond their distances. Seeds off a map's grid are ignored.",
+  "families": {
+    "Egyptian": [0.262, 0.54, 0.0],
+    "Nubian": [-0.316, 0.42, 0.289],
+    "Sumerian": [0.045, 0.3, -0.518],
+    "Semitic": [0.348, 0.18, 0.454],
+    "Elamite": [-0.588, 0.06, -0.104],
+    "Zagros": [0.504, -0.06, -0.32],
+    "Kura-Araxes": [-0.149, -0.18, 0.553],
+    "Anatolian": [-0.239, -0.3, -0.461],
+    "Aegean": [0.402, -0.42, 0.147],
+    "Iranian plateau": [-0.242, -0.54, 0.1]
+  },
+  "seeds": [
+    { "name": "Upper Egypt (Naqada, Abydos)", "family": "Egyptian", "lon": 32.2, "lat": 26.0, "offset": [0.15, 0.0, 0.0] },
+    { "name": "Lower Egypt (Buto, Maadi)", "family": "Egyptian", "lon": 31.0, "lat": 30.6, "offset": [0.0, 0.15, 0.0] },
+    { "name": "Lower Nubia (A-Group)", "family": "Nubian", "lon": 32.8, "lat": 23.6, "offset": [0.15, 0.0, 0.0] },
+    { "name": "Sumer (Uruk)", "family": "Sumerian", "lon": 45.6, "lat": 31.3, "offset": [0.15, 0.0, 0.0] },
+    { "name": "North Babylonia (Kish)", "family": "Semitic", "lon": 44.6, "lat": 32.6, "offset": [0.15, 0.0, 0.0] },
+    { "name": "Jezira (Tell Brak)", "family": "Semitic", "lon": 41.0, "lat": 36.4, "offset": [0.0, 0.15, 0.0] },
+    { "name": "Western Syria (Ebla)", "family": "Semitic", "lon": 36.8, "lat": 35.8, "offset": [0.0, 0.0, 0.15] },
+    { "name": "Southern Levant (Canaan)", "family": "Semitic", "lon": 35.2, "lat": 31.9, "offset": [-0.15, 0.0, 0.0] },
+    { "name": "Susiana (Susa)", "family": "Elamite", "lon": 48.3, "lat": 32.2, "offset": [0.15, 0.0, 0.0] },
+    { "name": "Fars (Anshan)", "family": "Elamite", "lon": 52.4, "lat": 30.0, "offset": [0.0, 0.15, 0.0] },
+    { "name": "Central Zagros (Godin Tepe)", "family": "Zagros", "lon": 48.0, "lat": 34.5, "offset": [0.15, 0.0, 0.0] },
+    { "name": "Northern Zagros (Lullubi)", "family": "Zagros", "lon": 45.6, "lat": 35.6, "offset": [0.0, 0.15, 0.0] },
+    { "name": "Transcaucasia", "family": "Kura-Araxes", "lon": 44.5, "lat": 40.2, "offset": [0.15, 0.0, 0.0] },
+    { "name": "Eastern Anatolia", "family": "Kura-Araxes", "lon": 41.0, "lat": 38.8, "offset": [0.0, 0.15, 0.0] },
+    { "name": "Urmia basin", "family": "Kura-Araxes", "lon": 45.6, "lat": 37.3, "offset": [0.0, 0.0, 0.15] },
+    { "name": "Central Anatolia (Hatti)", "family": "Anatolian", "lon": 34.8, "lat": 40.0, "offset": [0.15, 0.0, 0.0] },
+    { "name": "South-central Anatolia (Konya)", "family": "Anatolian", "lon": 32.6, "lat": 37.8, "offset": [0.0, 0.15, 0.0] },
+    { "name": "Troad and the Aegean coast (Troy)", "family": "Aegean", "lon": 26.6, "lat": 39.5, "offset": [0.15, 0.0, 0.0] },
+    { "name": "Central plateau (Sialk)", "family": "Iranian plateau", "lon": 51.4, "lat": 34.0, "offset": [0.15, 0.0, 0.0] },
+    { "name": "Northeast Iran (Hissar)", "family": "Iranian plateau", "lon": 54.4, "lat": 36.4, "offset": [0.0, 0.15, 0.0] },
+    { "name": "Kerman (Jiroft)", "family": "Iranian plateau", "lon": 57.7, "lat": 28.7, "offset": [0.0, 0.0, 0.15] }
+  ]
+}

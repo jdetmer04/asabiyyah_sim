@@ -3,6 +3,7 @@ import { EventLog, type SimEvent } from "./events";
 import { gridFor, validateMap, type WorldMap } from "./map";
 import { Rng } from "./rng";
 import { computeStatics } from "./statics";
+import { cultureDistance, frontierStrength, seedCulture } from "./rules/culture";
 import { createDynamicState, createScratch, type DynamicState, type Polity, type SimContext } from "./state";
 import { computeStats, type SimStats } from "./stats";
 import { tick } from "./tick";
@@ -22,6 +23,7 @@ export interface Snapshot {
   A: Float32Array;
   owner: Int32Array;
   proj: Float32Array;
+  culture: Float32Array[];
   polities: Polity[];
   nextPolityId: number;
   rng: [number, number, number, number];
@@ -43,6 +45,12 @@ export interface CellInfo {
   A: number;
   owner: number;
   proj: number;
+  /** Culture vector */
+  culture: number[];
+  /** Rule 5 frontier strength, 0..1 */
+  frontier: number;
+  /** Cultural distance to the owner's capital (0 if unowned) */
+  cultureToCapital: number;
   /** The owning polity, if any */
   polity: (Polity & { cells: number; population: number }) | null;
 }
@@ -82,6 +90,7 @@ export function createContext(map: WorldMap, cfg: SimConfig, seed: number): SimC
     P[i] = cfg.initialPopFraction * ctx.statics.L[i];
     if (map.land[i]) A[i] = cfg.initialAsabiyya;
   }
+  seedCulture(ctx, cfg);
   return ctx;
 }
 
@@ -125,6 +134,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         A: s.A.slice(),
         owner: s.owner.slice(),
         proj: s.proj.slice(),
+        culture: s.culture.map((c) => c.slice()),
         polities: s.polities.map((p) => ({ ...p })),
         nextPolityId: s.nextPolityId,
         rng: ctx.rng.getState(),
@@ -139,6 +149,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
       s.A.set(snap.A);
       s.owner.set(snap.owner);
       s.proj.set(snap.proj);
+      snap.culture.forEach((c, k) => s.culture[k].set(c));
       s.polities = snap.polities.map((p) => ({ ...p }));
       s.nextPolityId = snap.nextPolityId;
       ctx.rng.setState(snap.rng);
@@ -162,6 +173,9 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         A: s.A[cell],
         owner: s.owner[cell],
         proj: s.proj[cell],
+        culture: s.culture.map((c) => c[cell]),
+        frontier: frontierStrength(map, grid, ctx.statics.Ymax, s.owner, s.culture, cfg, cell),
+        cultureToCapital: s.owner[cell] ? cultureDistance(s.culture, cell, s.polities[s.owner[cell] - 1].center) : 0,
         polity: polityInfo(s, s.owner[cell]),
       };
     },

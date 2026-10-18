@@ -2,6 +2,7 @@ import type { SimConfig } from "./config";
 import type { EventLog } from "./events";
 import { allegiance, settlePolities } from "./rules/allegiance";
 import { asabiyya } from "./rules/asabiyya";
+import { culture } from "./rules/culture";
 import { fission } from "./rules/fission";
 import { growth, migration } from "./rules/population";
 import { computePower, founding, projectFields } from "./rules/power";
@@ -28,6 +29,7 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
     if (config.rule5) fission(ctx, config, log); // fission (Rule 5),
     settlePolities(ctx, config, log, takenBy); // deaths and center moves,
     founding(ctx, config, log); //                polity formation (Rule 3)
+    if (config.culture) culture(ctx, config); // 7. Culture: contact, drift, assimilation
   }
-  // 7. Events are emitted by the rules above via `log`.
+  // 8. Events are emitted by the rules above via `log`.
 }

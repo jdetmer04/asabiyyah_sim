@@ -1,10 +1,16 @@
 import { hexScale, type SimConfig } from "../config";
+import { frontierStrength } from "./culture";
 import type { SimContext } from "../state";
 
 /**
  * Rule 5, cohesion (after Turchin's metaethnic frontier):
- *   frontier (a neighbor has a different owner):  dA = r_A A (1 - A)
- *   interior:                                     dA = -delta A
+ *   dA = r_A A (1 - A) f - delta A (1 - f)
+ * f is the frontier strength (frontierStrength in culture.ts): the cultural
+ * distance to the most different differently-owned neighbour, relative to
+ * cultureFrontierDist and capped at 1. A border between peoples is a full
+ * frontier; one between rivals of the same culture barely counts. With
+ * cultureFrontier off, f is 1 for any differently-owned neighbour and 0
+ * otherwise: the original rule.
  * Applies to unclaimed land too (unclaimed cells bordering a polity are a
  * frontier). Unfarmed land (Ymax = 0) has nobody on it, so it never makes a
  * frontier: facing empty desert is not facing "others". A never drops below
@@ -13,23 +19,16 @@ import type { SimContext } from "../state";
  */
 export function asabiyya(ctx: SimContext, config: SimConfig): void {
   const { grid, map } = ctx;
-  const { owner, A } = ctx.state;
+  const { owner, A, culture } = ctx.state;
   const { Ymax } = ctx.statics;
   const rA = config.asabiyyaGrowth;
   const delta = config.asabiyyaDecay;
   const floor = config.asabiyyaMin;
   for (let i = 0; i < A.length; i++) {
     if (!map.land[i]) continue;
-    let frontier = false;
-    for (let d = 0; d < 6; d++) {
-      const j = grid.neighbors[i * 6 + d];
-      if (j >= 0 && map.land[j] && owner[j] !== owner[i] && (owner[j] !== 0 || Ymax[j] > 0)) {
-        frontier = true;
-        break;
-      }
-    }
+    const f = frontierStrength(map, grid, Ymax, owner, culture, config, i);
     const a = A[i];
-    A[i] = Math.max(floor, frontier ? a + rA * a * (1 - a) : a - delta * a);
+    A[i] = Math.max(floor, a + rA * a * (1 - a) * f - delta * a * (1 - f));
   }
 }
 

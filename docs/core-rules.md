@@ -80,6 +80,7 @@ v0 tracks about ten numbers per cell, one per edge, and a small table of politie
 | P | cell | dynamic | Population |
 | S | cell | dynamic | Surplus: production minus subsistence |
 | A | cell | dynamic | Asabiyya (cohesion), 0 to 1 |
+| culture | cell | dynamic | Culture vector (3 floats; only distances matter), see "Culture" under Rule 5 |
 | owner | cell | dynamic | Polity id, or 0 for unclaimed |
 | proj | cell | dynamic | Owner's projected power here (cached each field pass) |
 | id, center, birthYear, parentId, power | polity | dynamic | Polity record; parentId traces splits |
@@ -241,6 +242,31 @@ Fission: an owned cell revolts when its owner can no longer overawe it, that is 
 > - *Capital group stays.* Originally any revolting group split off. A polity too weak to overawe its own capital then revolted in full and re-founded itself under a new id every field pass.
 > - *Desert is not a frontier.* Originally any differently owned neighbor counted, so cohesion grew along empty desert edges.
 
+#### Culture and cultural frontiers
+
+> **Revised (Oct 18, 2026; design approved by Jack: docs/culture-design.md).** Originally any differently owned neighbour was a full frontier, so two neighbouring Egyptian nomes bred cohesion as if they were Egyptians facing Nubians. Now each cell has a culture vector (spec backlog 4), and frontier growth depends on cultural difference:
+>
+> ```latex
+> \Delta A_i = r_A A_i (1 - A_i)\, f_i - \delta A_i (1 - f_i) \qquad f_i = \max_j \left[ f_{min} + (1 - f_{min}) \min\!\left(1, \frac{|c_i - c_j|}{d_{ref}}\right) \right]
+> ```
+>
+> - **f:** taken over farmed neighbours j with a different owner, and 0 with none. A border between peoples is a full frontier (f = 1); a border between rivals of one culture counts f_min (`cultureFrontierMin`, 0.3).
+> - **Why f_min:** with f_min = 0 as first designed, same-culture borders decayed cohesion to the floor, power collapsed everywhere, and polity births went from ~60 to ~480 per century as states fell apart into single cells. History has cohesive same-culture rivals (the Sumerian city-states), so rivalry alone breeds some cohesion.
+> - `cultureFrontier: false` restores the old rule exactly.
+>
+> **Culture dynamics** (every field pass; `sim/rules/culture.ts`):
+> - **Start:** culture seeds spread over farmed land by terrain cost, blending near boundaries. Two kinds of seeds:
+>   - historical: ~20 coarse seeds in 10 families, in `tools/pipeline/corrections/cultures.json`;
+>   - random: `cultureRandomStart`.
+> - **Contact:** neighbours converge at a rate set by travel ease, with larger populations dominating. River links count by round-trip cost, so the wind rule shapes culture as well as power.
+> - **Drift:** each living polity's capital takes a slow random walk. Drift in every cell (as first designed) turned the map into noise.
+> - **Assimilation:** a state pulls its lands toward its capital's culture.
+>
+> **Results** (held-out seeds 13–36; numbers in "Validation targets"):
+> - Egypt unifies easily goes from 4/24 to 16/24 with historical seeds, and 17/24 with random seeds. The pattern comes from geography and rules, not from the seed file.
+> - Mesopotamia keeps all its targets (24, 24, 22, 24, 24).
+> - Births rise to ~90 per century.
+
 ### Why this should cycle
 
 A successful polity turns frontier into interior, so its cohesion decays and its power falls. Peripheral cells far from the center, behind rivers or in highlands, then revolt first, and new polities with fresh frontier cohesion form in the gaps.
@@ -276,9 +302,9 @@ One tick is one year; cheap rules run every tick and the expensive power fields 
 1. Production and surplus (Rule 1).
 2. Population growth (Rule 2).
 3. Migration (Rule 2), computed into a scratch buffer and applied all at once so cell order doesn't matter.
-4. Asabiyya update (Rule 5).
+4. Asabiyya update (Rule 5, with the cultural frontier).
 5. Every N years: recompute Power and the cost-distance fields (Rule 3).
-6. Every N years: allegiance changes, fission, then deaths and capital moves, then polity formation (Rules 3–5), in that order.
+6. Every N years: allegiance changes, fission, then deaths and capital moves, then polity formation (Rules 3–5), in that order; then culture (contact, capital drift, assimilation).
 7. Emit events for anything that changed state.
 
 **Determinism.** One seeded PRNG (for example sfc32 or xoshiro128) owned by the sim; never Math.random. Polities are processed in id order and cells in index order. Math.exp can differ slightly between JavaScript engines, so either accept same-browser determinism or use a small lookup-table exp.
@@ -352,24 +378,31 @@ The sim is validated qualitatively against well-known patterns, across many seed
 
 The Egypt-versus-Mesopotamia contrast is the strongest single test, because it should come from geography alone.
 
-Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each, with the wind-based river rule). "Rivers as frontiers" is measured on borders that last 200+ years.
+Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each, with the wind-based river rule and the cultural frontier). "Rivers as frontiers" is measured on borders that last 200+ years.
 
-| Target | Mesopotamia | Near East |
-| --- | --- | --- |
-| Alluvial concentration | 24/24 | 24/24 |
-| City-states first | 23/24 | 22/24 |
-| Consolidation, then fragmentation | 23/24 | 17/24 |
-| Highland resistance | 24/24 | 24/24 |
-| Rivers as frontiers | 20/24 | 21/24 |
-| Egypt unifies easily | n/a | 4/24 |
+| Target | Mesopotamia, historical seeds | Mesopotamia, random seeds | Near East, historical seeds | Near East, random seeds |
+| --- | --- | --- | --- | --- |
+| Alluvial concentration | 24/24 | 24/24 | 24/24 | 24/24 |
+| City-states first | 24/24 | 20/24 | 22/24 | 17/24 |
+| Consolidation, then fragmentation | 22/24 | 24/24 | 19/24 | 23/24 |
+| Highland resistance | 24/24 | 24/24 | 24/24 | 24/24 |
+| Rivers as frontiers | 24/24 | 23/24 | 24/24 | 24/24 |
+| Egypt unifies easily | n/a | n/a | 16/24 | 17/24 |
+| Polity births per century | 88 | 90 | 93 | 95 |
 
-The Mesopotamia map has the marsh layer and, since Oct 18, lakes as sinks. Before the wind rule (river travel 0.3, upstream ×2) the two maps had 24, 24, 18, 24, 23 and 24, 23, 14, 24, 24 with Egypt 2/24.
+The Mesopotamia map has the marsh layer and, since Oct 18, lakes as sinks. Earlier stages of the same day, as (Mesopotamia; Near East):
+- wind rule, no cultural frontier: 24, 23, 23, 24, 20; 24, 22, 17, 24, 21 with Egypt 4/24;
+- before the wind rule: 24, 24, 18, 24, 23; 24, 23, 14, 24, 24 with Egypt 2/24.
 
 **Egypt (Oct 18).** Scored on the Near East map against the alluvium in the same run. "Unified" means one polity holds at least 50% of the region's people. Egypt passes if it unifies first and its longest unified spell is longer than the alluvium's and at least 100 years. Before the wind rule the delta usually fell to one polity, but the valley split into a dozen nome-sized polities and Egypt touched 50% only for 25–75 years early on. With the wind rule Egypt unifies first in most runs (often by year 75), before the alluvium, but holds it for only 25–175 years: 4/24 pass. Findings:
 - *Food isn't the problem.* At 15 km a valley hex mixes the floodplain with desert cliffs, so it has low irrigation access. Experimentally measuring slope on the valley floor only nearly tripled the valley's Ymax (to the alluvium's density), and Egypt fragmented *more*: more surplus, more founders.
 - *Reach along a 700 km corridor is.* Aswan to Memphis by river at `riverTravelCost` 0.3 is ~210 km of flat-land cost, a power decay of about e⁷ at λ = 30 km. Making all rivers cheaper (0.15, boarding 10 km) passes Egypt 10/12. It also unifies the alluvium early: city-states first 1/12, rivers as frontiers 0/12. This is the spec's warning: "too cheap and every river valley unifies instantly".
 - *A Nile-only discount would pass but is railroading.* Upstream on a hand-flagged Nile cheaper than downstream (factor 0.3) passed 23/24. Jack rejected it: no rule should single out a river.
-- *The wind rule (adopted) is necessary but not sufficient.* It lets Egypt unify first, and it improves consolidation then fragmentation on both maps (18 → 23/24 on Mesopotamia). But Egyptian unity doesn't last. The likely missing piece is cohesion: every border counts as a frontier, so nome-versus-nome borders keep each small polity cohesive and quick to revolt. Next candidates: the culture vector, with asabiyya growing only across cultural difference (backlog 4), and pastoralists on the desert edges (backlog 5).
+- *The wind rule (adopted) is necessary but not sufficient.* It lets Egypt unify first, and it improves consolidation then fragmentation on both maps (18 → 23/24 on Mesopotamia). But Egyptian unity didn't last: every border counted as a frontier, so nome-versus-nome borders kept each small polity cohesive and quick to revolt.
+- *The cultural frontier (adopted) supplies the missing piece.* Egypt passes 16/24 (17/24 from random culture seeds).
+  - Egypt is unified 15–16% of the time against the alluvium's 3–6%.
+  - Its longest unified spell is 125–160 years (median), against 50–100 for the alluvium.
+  - That's still short of an Old Kingdom. Pastoralists on the desert edges (backlog 5) are the natural next mechanism: they would give a unified Egypt an outer frontier to stay cohesive against.
 
 ## Backlog and open questions
 
@@ -378,7 +411,7 @@ The Mesopotamia map has the marsh layer and, since Oct 18, lakes as sinks. Befor
 1. **Tech scalars**: agriculture yield, military, administrative reach. Invention probability scales with connected population; techs diffuse across edges. Reach drives λ.
 2. **Agriculture spread**: start with foragers everywhere and farming seeded in the hilly flanks around 8000 BCE, spreading as a wave.
 3. **Coastal travel**: cheap movement *along* coasts and short sea hops, built the same way as the river network.
-4. **Culture vector**: a few floats per cell that diffuse and drift; frontier asabiyya then keys on cultural difference, not just ownership. Names generated from the vector.
+4. **Culture vector**: a few floats per cell that diffuse and drift; frontier asabiyya then keys on cultural difference, not just ownership. Names generated from the vector. *(Built Oct 18 except names; see Rule 5, "Culture and cultural frontiers".)*
 5. **Pastoralists and the steppe**: low-density, mobile, high-asabiyya populations; chariots and later cavalry diffusing from the steppe, after Turchin et al. (2013).
 6. **Climate shocks**: the 4.2-kiloyear aridification, the end of the Green Sahara.
 7. **Secular cycles**: population pressure lowers per-capita surplus and raises instability.

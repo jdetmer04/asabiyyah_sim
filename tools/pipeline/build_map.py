@@ -27,6 +27,7 @@ from .frame import Frame, make_frame
 from .grid import ROW_H, cell_centers, corner_offset, edge_corners, neighbor_table, vertex_count, vertex_position
 from .cataracts import DEFAULT_CATARACTS, cataract_layer, load_cataracts, parse_cataracts, vertex_positions
 from .coast import DEFAULT_COAST, apply_coast, load_coast
+from .cultures import DEFAULT_CULTURES, culture_seeds
 from .guides import DEFAULT_GUIDES, burn, guide_cells, load_guides
 from .inflows import DEFAULT_INFLOWS, load_inflows
 from .landmarks import RIVER_CHECKS, SITES
@@ -151,6 +152,8 @@ def main() -> None:
     parser.add_argument("--no-lakes", action="store_true", help="keep lakes as land")
     parser.add_argument("--inflows", type=Path, default=DEFAULT_INFLOWS, help="rivers entering from beyond the grid JSON")
     parser.add_argument("--no-inflows", action="store_true", help="no inflows")
+    parser.add_argument("--cultures", type=Path, default=DEFAULT_CULTURES, help="culture seeds JSON")
+    parser.add_argument("--no-cultures", action="store_true", help="no culture seeds (the sim then seeds at random)")
     parser.add_argument(
         "--basin-report", action="store_true", help="list filled pits that spill a river (closed basins, but also gorges and guide ends)"
     )
@@ -279,6 +282,8 @@ def main() -> None:
         for (name, lo, la), x, y in zip(SITES, sx, sy)
     ]
 
+    seeds = [] if args.no_cultures else culture_seeds(args.cultures, frame)
+    print(f"  culture seeds: {len(seeds)} on the map")
     header = {
         "name": box.name,
         "width": w,
@@ -297,6 +302,7 @@ def main() -> None:
             "coast": None if args.no_coast else args.coast.name,
             "lakes": None if args.no_lakes else args.lakes.name,
             "inflows": None if args.no_inflows else args.inflows.name,
+            "cultures": None if args.no_cultures else args.cultures.name,
             "marsh": None if args.no_marsh else args.marsh.name,
             "cataracts": None if args.no_cataracts else args.cataracts.name,
             "paint": args.paint.name if paint else None,
@@ -304,6 +310,7 @@ def main() -> None:
         # The applied edits themselves, so the app's paint tool starts from them.
         "paintEdits": paint or None,
         "landmarks": landmarks,
+        "cultureSeeds": [] if args.no_cultures else seeds,
     }
     arrays = {
         "elevation": crop_cells(frame, elevation).astype(np.float32),

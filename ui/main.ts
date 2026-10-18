@@ -33,6 +33,8 @@ const grid = createGrid(map.width, map.height);
 const config: SimConfig = { ...defaultConfig };
 let statics = computeStatics(map, grid, config);
 let fields: Fields | null = null;
+/** Inspected cell, or -1. */
+let selected = -1;
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const canvas = $<HTMLCanvasElement>("#map");
@@ -137,7 +139,9 @@ const LEGEND_STOPS: Record<HexStyle["palette"], string> = {
 let current: Overlay = overlays[0];
 
 function showOverlay(): void {
-  const values = current.values({ map, grid, statics, fields });
+  const cam = renderer.camera;
+  const reference = selected >= 0 ? selected : cellAt(grid, cam.cx, cam.cy);
+  const values = current.values({ map, grid, statics, fields, config, reference });
   const style = current.style(values, map);
   renderer.setOverlay(values, style);
   if (style.palette === Palette.Political || style.palette === Palette.TerrainPolitical) {
@@ -222,7 +226,6 @@ const paint = new PaintTool(
 
 let drag: { x: number; y: number; moved: boolean } | null = null;
 let painting = false;
-let selected = -1;
 
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("pointerdown", (e) => {
@@ -261,6 +264,7 @@ canvas.addEventListener("pointerup", (e) => {
       selected = cell;
       renderer.setHighlight(cell);
       send({ type: "query", cell });
+      if (current.id === "culture") showOverlay();
     }
   }
   drag = null;
@@ -464,6 +468,9 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       ["P", fmt(c.P)],
       ["S", fmt(c.S)],
       ["A", c.A.toFixed(3)],
+      ["culture", c.culture.map((x) => x.toFixed(2)).join(", ")],
+      ["frontier strength", c.frontier.toFixed(2)],
+      ["culture vs capital", c.owner ? c.cultureToCapital.toFixed(2) : "—"],
       ["owner", c.owner ? `#${c.owner}` : "unclaimed"],
       ["owner's Π here", fmt(c.proj)],
     ];

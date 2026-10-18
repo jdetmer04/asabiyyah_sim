@@ -25,16 +25,17 @@ function postState(replace: boolean): void {
   const owner = sim.state.owner.slice();
   const proj = sim.state.proj.slice();
   const A = sim.state.A.slice();
+  const culture = sim.state.culture.map((c) => c.slice());
   ctx.postMessage(
     {
       type: "state",
       stats: sim.stats(),
-      fields: { P, S, owner, proj, A },
+      fields: { P, S, owner, proj, A, culture },
       maxYear: timeline.maxYear,
       events: { replace, items },
       history: replace ? timeline.statsHistory() : undefined,
     },
-    [P.buffer, S.buffer, owner.buffer, proj.buffer, A.buffer],
+    [P.buffer, S.buffer, owner.buffer, proj.buffer, A.buffer, ...culture.map((c) => c.buffer)],
   );
 }
 

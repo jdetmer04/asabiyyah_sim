@@ -1,4 +1,4 @@
-import type { Landmark, WorldMap } from "../sim/map";
+import type { CultureSeed, Landmark, WorldMap } from "../sim/map";
 import type { PaintFile } from "./paintEdits";
 
 /** Reader for .chmap files written by tools/pipeline/export.py. */
@@ -16,6 +16,7 @@ interface Header {
   height: number;
   hexKm: number;
   landmarks?: Landmark[];
+  cultureSeeds?: CultureSeed[];
   /** Paint-tool edits the pipeline applied (tools/pipeline/paint.py); already in the arrays. */
   paintEdits?: PaintFile | null;
   arrays: Record<string, ArraySpec>;
@@ -63,6 +64,7 @@ export function parseChmap(buf: ArrayBuffer): LoadedMap {
     lon: get("lon") as Float32Array,
     lat: get("lat") as Float32Array,
     landmarks: header.landmarks ?? [],
+    cultureSeeds: header.cultureSeeds ?? [],
     paintEdits: header.paintEdits ?? null,
     marsh: getOptional("marsh") as Float32Array | undefined,
     cataract: getOptional("cataract") as Uint8Array | undefined,

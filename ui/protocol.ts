@@ -18,6 +18,8 @@ export interface Fields {
   proj: Float32Array;
   /** Asabiyya per cell */
   A: Float32Array;
+  /** Culture, one array per dimension */
+  culture: Float32Array[];
 }
 
 export type FromWorker =

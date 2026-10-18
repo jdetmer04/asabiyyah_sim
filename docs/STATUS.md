@@ -19,17 +19,30 @@ fails at the default config (see "Near East map" below).
 | 5 Timeline and event log | `milestone5.test.ts` | scrub back + replay is identical |
 | 6 Tuning and validation | `milestone6.test.ts`, `npm run batch` | see below |
 
-Validation on held-out seeds 13–36 (3,000 years each, default config, which now includes the wind-based river rule):
+Validation on held-out seeds 13–36 (3,000 years each, default config: wind-based rivers and cultural frontiers):
 
-| Target | Mesopotamia | Near East | Mesopotamia before the wind rule | Near East before the wind rule |
+| Target | Mesopotamia | Mesopotamia, random culture seeds | Near East | Near East, random culture seeds |
 | --- | --- | --- | --- | --- |
 | Alluvial concentration | 24/24 | 24/24 | 24/24 | 24/24 |
-| City-states first | 23/24 | 22/24 | 24/24 | 23/24 |
+| City-states first | 24/24 | 20/24 | 22/24 | 17/24 |
 | Highland resistance | 24/24 | 24/24 | 24/24 | 24/24 |
-| Rivers as frontiers | 20/24 | 21/24 | 23/24 | 24/24 |
-| Consolidation then fragmentation | **23/24** | 17/24 | 18/24 | 14/24 |
-| Egypt unifies easily | n/a | **4/24** | n/a | 2/24 |
-| Births per century | 48.3 | 60.7 (larger map) | 51.7 | 68.5 |
+| Rivers as frontiers | 24/24 | 23/24 | 24/24 | 24/24 |
+| Consolidation then fragmentation | 22/24 | 24/24 | 19/24 | 23/24 |
+| Egypt unifies easily | n/a | n/a | **16/24** | **17/24** |
+| Births per century | 88 | 90 | 93 | 95 |
+
+Before culture (wind rule only): Mesopotamia 24, 23, 24, 20, 23; Near East 24, 22, 24, 21, 17, with Egypt 4/24. Before the wind rule: Egypt 2/24.
+
+**Culture vector and cultural frontiers (Oct 18, docs/culture-design.md):**
+- Culture is 3 floats per cell, seeded from about 20 coarse historical seeds in 10 families (`corrections/cultures.json`) or at random.
+- It changes by contact (travel-cost weighted, including river round trips), drift at capitals, and assimilation by states.
+- Rule 5 frontier strength is 0.3 across a same-culture border and 1 across a border between peoples.
+- Overlays: "Culture (distance from a cell)" and "Cultural frontier".
+- Effect:
+  - Egypt 4 → 16/24 (17/24 from random seeds), unified 15–16% of the time against the alluvium's 3–6%;
+  - Egypt's longest unified spell is 125–160 years (median), against 50–100;
+  - Mesopotamian targets all hold;
+  - births ~90 per century (from ~60).
 
 "Mesopotamia" is the map rebuilt with lakes as sinks (Lake Urmia's basin had been spilling ~250 m³/s into the Tigris). On the Near East map, alluvial concentration counts the alluvium or Egypt (the spec's "and along the Nile").
 
@@ -98,7 +111,9 @@ and their reasoning are in CLAUDE.md.
 - **Milestone 3 river metric** dropped from ~2.4x to ~1.6x after the farmed-land
   rule (its baseline is now mostly river corridor); thresholds were lowered. The
   long-lived-border metric in `sim/validation.ts` is the better measure (2.7–7.6x).
-- **Egypt doesn't unify at the default config** (above). Also on the Near East map: consolidation of the alluvium is rarer (14/24), and the delta has a single channel (no Pelusiac/Canopic branches, since routing has no distributaries).
+- **Egypt's unity is short:** with culture it passes 16/24, but its unified spells are 125–160 years, not an Old Kingdom's centuries. The likely next mechanism is pastoralists on the desert edges (backlog 5): an outer frontier a unified Egypt could stay cohesive against.
+- **More churn with culture:** ~90 polity births per century (from ~60).
+- **Earlier Egypt issue** (before culture): Also on the Near East map: consolidation of the alluvium is rarer (14/24), and the delta has a single channel (no Pelusiac/Canopic branches, since routing has no distributaries).
 - **Scale effects left alone:** the asabiyya frontier band is one hex wide (so 15 km wide on the Near East map), and migration and expansion speed are per edge. Rivers as frontiers transfers worst to 15 km (15/24 on the 15 km Mesopotamia box).
 - **Near East performance:** ~75 simulated years/s per process (32k cells), so a 24-seed batch takes ~2 minutes.
 - Asabiyya mostly matters through power; its effect on resistance (ρPA) is real
@@ -194,7 +209,6 @@ session. Keep the c. 3000 BCE start ("keep it simple") for now.
      - Necessary but not sufficient.
    - **Done:** the wind field from data replaced the hand-set flag (see "Wind-based
      river rule" above). Egypt 4/24: it unifies first but doesn't hold.
-   - Next candidates:
-     - the spec's culture vector, so asabiyya grows only across cultural
-       difference, not between neighboring nomes;
-     - pastoralists, so desert edges become real metaethnic frontiers.
+   - **Done:** the culture vector (Egypt 16/24, 17/24 from random culture seeds).
+   - Next candidate: pastoralists, so desert edges become real metaethnic
+     frontiers (Egypt's unified spells are still short).

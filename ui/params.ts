@@ -98,6 +98,20 @@ export const GROUPS: Group[] = [
     ],
   },
   {
+    title: "Culture",
+    params: [
+      { key: "culture", label: "culture dynamics on" },
+      { key: "cultureFrontier", label: "asabiyya keyed to cultural difference" },
+      { key: "cultureRandomStart", label: "random culture seeds (Reset)" },
+      { key: "cultureSeedCount", label: "random seeds", min: 2, max: 60, step: 1, onReset: true },
+      { key: "cultureContact", label: "κ contact rate", min: 0, max: 0.01, step: 0.0001 },
+      { key: "cultureDrift", label: "σ capital drift per √year", min: 0, max: 0.03, step: 0.001 },
+      { key: "cultureAssimilation", label: "γ assimilation by rulers", min: 0, max: 0.02, step: 0.0005 },
+      { key: "cultureFrontierDist", label: "distance for a full frontier", min: 0.05, max: 1.5, step: 0.05 },
+      { key: "cultureFrontierMin", label: "frontier strength, same-culture border", min: 0, max: 1, step: 0.05 },
+    ],
+  },
+  {
     title: "Timeline",
     params: [{ key: "snapshotInterval", label: "years between snapshots", min: 10, max: 200, step: 10 }],
   },

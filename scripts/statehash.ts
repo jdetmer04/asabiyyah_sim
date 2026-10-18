@@ -1,16 +1,16 @@
 /**
  * Prints a hash of the sim state after a run, to confirm that a refactor
- * leaves results bit-identical:  npx tsx scripts/statehash.ts mesopotamia 7 600
+ * leaves results bit-identical:  npx tsx scripts/statehash.ts mesopotamia 7 600 '{"culture":false,"cultureFrontier":false}'
  */
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { init } from "../sim/index";
 import { parseChmap } from "../ui/mapFile";
 
-const [name = "mesopotamia", seed = "7", years = "600"] = process.argv.slice(2);
+const [name = "mesopotamia", seed = "7", years = "600", config = "{}"] = process.argv.slice(2);
 const buf = readFileSync(new URL(`../public/maps/${name}.chmap`, import.meta.url));
 const map = parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
-const sim = init(map, {}, Number(seed));
+const sim = init(map, JSON.parse(config), Number(seed));
 const t0 = Date.now();
 sim.step(Number(years));
 const { P, A, owner, polities } = sim.state;

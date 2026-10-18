@@ -3,6 +3,7 @@ import type { WorldMap } from "./map";
 import { MinHeap } from "./heap";
 import type { Rng } from "./rng";
 import type { MoveGraph } from "./rules/movement";
+import { CULTURE_DIMS, type ContactPairs } from "./rules/culture";
 
 /**
  * A polity is a label on a set of cells. Ids start at 1 and are never reused;
@@ -33,6 +34,8 @@ export interface DerivedStatics {
   crossCost: Float32Array;
   /** Graph that power projects over: cells, ownership-aware river crossings, river network */
   moveGraph: MoveGraph;
+  /** Culture contact network (cells, weights) */
+  contacts: ContactPairs;
 }
 
 /** Per-tick working buffers; never part of a snapshot. */
@@ -52,6 +55,9 @@ export interface Scratch {
   bestPi: Float32Array;
   /** Owners when the fields were computed (proj refers to these) */
   ownerAtField: Int32Array;
+  /** Culture contact deltas (cell * CULTURE_DIMS + dim) and per-cell total rate */
+  dC: Float64Array;
+  cRate: Float64Array;
 }
 
 export function createScratch(cellCount: number, nodeCount: number): Scratch {
@@ -65,6 +71,8 @@ export function createScratch(cellCount: number, nodeCount: number): Scratch {
     bestK: new Int32Array(cellCount),
     bestPi: new Float32Array(cellCount),
     ownerAtField: new Int32Array(cellCount),
+    dC: new Float64Array(cellCount * CULTURE_DIMS),
+    cRate: new Float64Array(cellCount),
   };
 }
 
@@ -81,6 +89,8 @@ export interface DynamicState {
   owner: Int32Array;
   /** Owner's projected power here, cached each field pass */
   proj: Float32Array;
+  /** Culture: CULTURE_DIMS arrays, one per dimension */
+  culture: Float32Array[];
   polities: Polity[];
   nextPolityId: number;
 }
@@ -102,6 +112,7 @@ export function createDynamicState(cellCount: number): DynamicState {
     A: new Float32Array(cellCount),
     owner: new Int32Array(cellCount),
     proj: new Float32Array(cellCount),
+    culture: Array.from({ length: CULTURE_DIMS }, () => new Float32Array(cellCount)),
     polities: [],
     nextPolityId: 1,
   };

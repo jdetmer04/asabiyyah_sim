@@ -75,6 +75,12 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
   - The upstream factor falls to 1 with a tailwind of `windAssistRef` (3 m/s) along the course over `COURSE_KM` (40 km).
   - This sails the Nile and tows the Tigris/Euphrates. Egypt still only passes 4/24: it unifies first but doesn't hold (next: culture vector / pastoralists).
   - A hand-set Nile discount passed 23/24 and was rejected.
+- Culture (Revised Oct 18; docs/culture-design.md; `sim/rules/culture.ts`): 3 floats per cell in `DynamicState.culture` (and snapshots).
+  - Seeded at year 0 from `cultureSeeds` in the .chmap header (`tools/pipeline/corrections/cultures.json`; seeds off a map enter across its edge) or at random (`cultureRandomStart`).
+  - Every field pass: contact (weights = 1 / travel cost, river links by round trip), drift at capitals only, assimilation toward the capital.
+  - Rule 5 frontier strength f = f_min + (1 − f_min) min(1, d / d_ref), f_min 0.3. With f_min = 0, polities shattered (~480 births per century).
+  - `culture: false, cultureFrontier: false` is bit-identical to the pre-culture sim; drift is culture's only use of the Rng.
+  - Egypt now passes 16/24 (17/24 from random seeds).
 - Rule 5: asabiyya has a floor (`asabiyyaMin`) so logistic frontier growth can restart. The revolting group that contains its owner's center doesn't split off (otherwise a too-weak polity re-founds itself under a new id every pass). Losing the center costs `centerLossPenalty` of asabiyya on all the polity's cells.
 - `rule5: false` turns off asabiyya dynamics and fission, reproducing milestone 3's rules; checks/milestone3.test.ts uses it.
 - Tried and rejected: requiring conquerors to beat local resistance R_j to take an owned cell (more churn, not less).
