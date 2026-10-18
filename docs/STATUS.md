@@ -10,7 +10,7 @@ hexes at 10 km), each with an automated exit check in `checks/`:
 
 | Milestone | Check | Result |
 | --- | --- | --- |
-| 1 Map and viewer | pipeline river report | 22/22 river sites within 10.4 km |
+| 1 Map and viewer | pipeline river report | 22/22 on-map river sites within 10.4 km (Diyarbakir falls off the map) |
 | 2 Population | `milestone2.test.ts` | P/K = 1.00; densest 100 cells on the alluvium |
 | 3 Polities | `milestone3.test.ts` (Rule 5 off) | borders on rivers 1.6x, ridges 1.2x; no flicker |
 | 4 Asabiyya and fission | `milestone4.test.ts` | rise-and-fall on every tested seed |
@@ -26,22 +26,20 @@ Performance: ~260–300 simulated years/s in Node and the browser worker.
 
 ## Changes to the spec's rules
 
-All approved or recorded in CLAUDE.md. The spec text in core-rules.md has
-**not** been updated to match yet.
-
-- Rule 2: set-aside share σ, so equilibrium surplus is σY instead of 0 (approved).
-- Rule 1: irrigation access scaled by flatness (canals need flat land).
-- Rule 4: resistance R = R0 + ρPA with a small baseline R0; unfarmed land
-  (Ymax = 0) can't be claimed.
-- Rule 5: unfarmed land isn't an asabiyya frontier; asabiyya has a floor; the
-  revolting group holding a polity's capital doesn't split off.
-- Rule 3: power projects over 12 neighbours (second-ring diagonals), not 6.
-- τ = 1 (extraction rate); a lower τ makes polities founded late unable to grow.
+Recorded in place in [core-rules.md](core-rules.md) as "Revised" notes, each
+with the original rule and why it was replaced (σ in Rule 2, flatness-scaled
+irrigation, 12-neighbour projection, τ = 1, R0 and farmed-land claims, the
+asabiyya floor, capital-group exemption and no desert frontier). Tuned values
+and their reasoning are in CLAUDE.md.
 
 ## Known issues
 
-- **Churn:** ~47 polity births per century, many of them small breakaways of a
-  few cells. The current tuning trades this for rise-and-fall cycles.
+- **Churn and no persistent entities:** ~47 polity births per century, many of
+  them small breakaways of a few cells. The current tuning trades this for
+  rise-and-fall cycles. Jack's view: fine for this stage; the real gap is the
+  lack of persistent entities (e.g. a city-state that survives for centuries by
+  reorienting diplomatically). Cities, diplomacy, tech and culture should cut
+  churn later; don't tune it away now.
 - **Roundish territories** on uniformly farmable land (rain-fed north). Hexagonal
   shapes are gone, but borders there are still geometric rather than geographic.
 - **Empires stay modest:** peaks of ~15–25% of total population and ~55% of the
@@ -59,35 +57,56 @@ All approved or recorded in CLAUDE.md. The spec text in core-rules.md has
 - Determinism holds per JavaScript engine only (Math.exp; spec's open point).
 - No automated UI tests; the UI was checked by hand in the browser.
 
+Map pipeline (details in [worldgen.md](worldgen.md), section 8):
+- The grid is a projected rectangle sized at mid-latitude, so it doesn't cover
+  its lat/lon box exactly (Diyarbakir falls off Mesopotamia; the Near East box
+  would lose its 42°N corners and gain land outside 26–60°E).
+- Closed basins with runoff get invented outflow rivers (the priority flood
+  fills every depression to its lowest rim), e.g. the Dead Sea/Jordan.
+- Slope is measured at hex width / 8, so it changes with hex size; slope-based
+  parameters need rechecking for a 15 km map.
+- `parseChmap` requires every array, including lon/lat, which `WorldMap` marks
+  optional; new layers need optional getters.
+- Small: off-map landmarks are exported unfiltered; `check_rivers` would crash
+  with no river edges; the Ur/Eridu/Lagash sea printout is hard-coded; a guide
+  ending inland leaves a 60 m pit.
+- The spec says hex-center sampling and a HydroSHEDS check; the pipeline uses
+  per-hex averages, routes on each hex's lowest pixel, and checks against
+  landmark points instead.
+
 ## To-do, roughly in order
 
-1. **Near East box and the Egypt target** (finishes milestone 6):
-   - Pipeline: inject Nile inflow (~2,800 m³/s) at the southern edge, since its
-     sources lie outside the box; same check for the Euphrates/Tigris padding.
-   - Corrections: ancient Nile delta coast; carry over the Mesopotamian guides
-     and Gulf coast; a cataract mark at Aswan (First Cataract).
-   - Sim: per-river wind flag (cheap upstream travel on the Nile); cataracts cut
-     the river network.
-   - Convert per-hex parameters (λ, crossing costs) to per-km so they transfer.
-   - Add the Egypt-vs-Mesopotamia target to `sim/validation.ts`.
-2. **Paint tool** from the spec (land/sea, marsh, river edge, cataract, rainfall
-   nudge), writing the same corrections files the pipeline reads; a marsh layer
-   that adds crossing cost.
-3. **Readability:** polity names (generated), an event "chronicle" view per
-   polity (lineage via parentId), capital markers.
-4. Update core-rules.md with the rule changes above.
-5. Spec backlog: tech scalars (λ growing with connected population), culture
+Decided 2026-10-18: **deepen Mesopotamia first**; the Near East box comes after
+and is documented in [worldgen.md](worldgen.md) so it can be handed to another
+session. Keep the c. 3000 BCE start ("keep it simple") for now.
+
+1. **Paint tool** from the spec (land/sea, marsh, river edge, cataract, rainfall
+   nudge), writing the same corrections files the pipeline reads; a **marsh
+   layer** that adds crossing cost (the southern marshes around Ur and the
+   Hawizeh are currently either sea or plain land).
+2. **Readability:** polity names (generated), a per-polity chronicle view
+   (lineage via parentId), capital markers.
+3. **Toward persistent entities:** cities as a first-class layer (a capital's
+   cell keeps an identity across owners), so history reads as "Uruk was taken
+   by…" rather than "polity #412 split from #388". Design before building.
+4. Convert per-hex parameters (λ, crossing costs) to per-km, so maps of other
+   hex sizes work without retuning.
+5. **Near East box and the Egypt target** (finishes milestone 6): Nile inflow at
+   the southern boundary, ancient delta coast, Aswan cataract, wind flag, Egypt
+   target in `sim/validation.ts`. Checklist in [worldgen.md](worldgen.md).
+6. Spec backlog: tech scalars (λ growing with connected population), culture
    vector (frontier keyed to cultural difference), pastoralists, climate shocks,
-   secular cycles.
-6. Save/load runs (seed + config + map) and shareable run links.
+   secular cycles; later a ~5000 BCE start with settlement techs diffusing from
+   Eridu (and Abydos).
+7. Save/load runs (seed + config + map) and shareable run links.
 
-## Open questions for Jack
+## Answered questions (2026-10-18)
 
-1. Next focus: the Near East box (Egypt test) first, or deepen Mesopotamia
-   (paint tool, marsh, names/chronicle) first?
-2. Is ~47 polity births per century acceptable, or should we trade some
-   rise-and-fall for calmer maps?
-3. Should core-rules.md be revised now to record the rule changes, or kept as
-   the original design with deviations tracked in CLAUDE.md?
-4. Start date and starting condition (spec open question): keep "farming
-   everywhere suitable, c. 3000 BCE map corrections", or move to ~5000 BCE?
+1. Next focus: deepen Mesopotamia first; write worldgen.md for a later Near East
+   session.
+2. Churn: acceptable for now; the concern is persistent entities, which future
+   layers should provide.
+3. Spec: revise core-rules.md for rule changes, noting the original rule and why
+   it was replaced (done).
+4. Start: keep c. 3000 BCE; a 5000 BCE start with diffusing settlement techs is a
+   later idea.

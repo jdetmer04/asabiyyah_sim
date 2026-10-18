@@ -1,7 +1,8 @@
 # Map pipeline
 
 Offline Python pipeline that turns real elevation and rainfall rasters into the
-hex map the app loads. Run once per map box; outputs go to `data/out/`.
+hex map the app loads. Run once per map box; output goes to `public/maps/<box>.chmap`.
+Full walkthrough, formats and the Near East checklist: [docs/worldgen.md](../docs/worldgen.md).
 
 ## Setup
 
@@ -35,7 +36,7 @@ pipeline.
 ## How it works
 
 1. `frame.py`: the hex grid is laid flat in a Lambert azimuthal equal-area
-   projection centered on the box, padded by ~350 km so upstream catchments
+   projection centered on the box, padded by ~350 km (rounded to an even number of hexes, so ~312–360 km) so upstream catchments
    outside the box still feed its rivers.
 2. `sample.py`: rasters are warped to a fine grid (8 px per hex width) and
    averaged per hex. Slope is the mean fine-pixel slope.

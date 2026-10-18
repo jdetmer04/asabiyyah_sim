@@ -1,6 +1,8 @@
 # Chronicle v2 — Core Rules
 
-Oct 17, 2026 · @Jack
+Oct 17, 2026 · @Jack · revised Oct 18, 2026 after milestones 1–6
+
+> **Revisions.** Rules that turned out to be wrong or to produce clearly undesirable behavior in the Mesopotamia runs were revised. Each change is marked in place with the original rule and why it was replaced. Parameter values live in `sim/config.ts`; the reasoning behind tuned values is in `CLAUDE.md`.
 
 ## Purpose and principles
 
@@ -59,9 +61,9 @@ v0 tracks about ten numbers per cell, one per edge, and a small table of politie
 | --- | --- | --- | --- |
 | elevation, slope, rainfall, land/sea | cell | static | From the map pipeline |
 | riverFlow | edge | static | 0 = no river; larger = bigger river |
-| crossCost | edge | static | Movement cost across the edge (slope + river + marsh) |
+| crossCost | edge | static | Movement cost across the edge (slope + river; marsh once the map has a marsh layer) |
 | Ymax | cell | static (later: tech-dependent) | Maximum food output if fully worked |
-| L | cell | static | Labor scale: people needed to work the land |
+| L | cell | static | Labor scale: people needed to work the land (L = laborPerFood × Ymax, so carrying capacity scales with Ymax) |
 | P | cell | dynamic | Population |
 | S | cell | dynamic | Surplus: production minus subsistence |
 | A | cell | dynamic | Asabiyya (cohesion), 0 to 1 |
@@ -83,6 +85,10 @@ Each cell's food potential comes from rainfall, flatness and river access; river
 Y_{max,i} = f(\text{rain}_i)\, g(\text{slope}_i) + \beta \cdot \text{riverAccess}_i
 ```
 
+riverAccess is 0–1: cells on a river bank get access that grows with the river's flow, which then spreads across flat land up to an irrigation reach, decaying per hex (canals), and is finally scaled down by slope.
+
+> **Revised.** Originally riverAccess was unspecified beyond "river access". Without the flatness scaling, rain-fed northern river valleys always out-produced the southern alluvium, because there the irrigation bonus stacks on rain-fed yield; no value of β fixed it. Canals need very flat land, so access is wide on the alluvium and thin where rivers run in incised valleys. That puts peak density in Sumer, as the validation target expects.
+
 ```latex
 Y_i = Y_{max,i}\left(1 - e^{-P_i / L_i}\right) \qquad S_i = Y_i - c\,P_i
 ```
@@ -91,15 +97,19 @@ Surplus S is hump-shaped in population: low with too few workers, negative past 
 
 ### Rule 2 — Population growth and migration
 
-Growth follows surplus, so logistic behavior falls out of Rule 1. Migration flows down pressure gradients, slowed by edge cost.
+Growth follows surplus, so logistic behavior falls out of Rule 1. A fixed share σ of output (granaries, temples, elites) never turns into population growth. Migration flows down pressure gradients, slowed by edge cost.
 
 ```latex
-\Delta P_i = r\,\frac{S_i}{c}
+\Delta P_i = r\,\frac{(1-\sigma)\,Y_i - c\,P_i}{c} \qquad \Rightarrow \qquad S_i = \sigma\,Y_i \text{ at equilibrium}
 ```
+
+> **Revised.** Originally ΔP = r S / c. Population then grows until S = 0 everywhere, which starves Rules 3–5: founding needs S > θ and power is built from S. Polities could only form while populations were still growing, and all power faded once they settled. With σ ≈ 0.2 there is always a surplus, largest on the dense irrigated land, so city-states form there first. σ = 0 recovers the original rule.
 
 ```latex
 u_i = \frac{c\,P_i}{Y_i + \epsilon} \qquad \text{flux}_{i \to j} = m\,\frac{\max(0,\, u_i - u_j)\,P_i}{\text{crossCost}_{ij}}
 ```
+
+A cell's total outflow in one year is capped at a fixed share of its people (added: u blows up where Y ≈ 0, which otherwise emptied cells in one step).
 
 ### Rule 3 — Polity formation and power projection
 
@@ -109,7 +119,13 @@ An unclaimed cell whose surplus exceeds a threshold θ may found a polity, with 
 \text{Power}_k = \tau \sum_{i \in k} S_i^{+} A_i \qquad \Pi_k(j) = \text{Power}_k \, e^{-d_k(j)/\lambda}
 ```
 
-Here d is a Dijkstra cost-distance over edge crossing costs, cut off where Π falls below a floor so each search stays local. λ is administrative reach: the main long-run progression knob once tech exists.
+Here d is a Dijkstra cost-distance over edge crossing costs, cut off where Π falls below a floor so each search stays local. λ is administrative reach: the main long-run progression knob once tech exists. The floor must stay below the smallest local resistance; then the cutoff never changes an outcome.
+
+Each cell connects to its 6 neighbors and to the 6 second-ring cells between them ("diagonals", √3 hex widths away), at √3/2 times the cheaper of the two 2-step paths, so river and ridge costs on the way still count.
+
+> **Revised.** Originally the Dijkstra ran over the 6 hex neighbors only. Distances on that graph are hex-shaped (up to ~15% off Euclidean), so every polity expanding over flat land grew as a hexagon. With 12 neighbors the error is under 6% and reach is near-circular.
+
+τ is set to 1, so power is the full cohesion-weighted surplus. With a small τ, a single founding cell can never out-project its neighbors' resistance once population has settled, so polities could only form in the first centuries.
 
 ### Movement costs: rivers as barriers and highways
 
@@ -125,9 +141,9 @@ Rivers are therefore internal arteries for whoever holds both banks and defensiv
 **River network.** River vertices (the hex corners rivers run between) are nodes in the same Dijkstra.
 
 - Moving vertex-to-vertex along a river is cheap, scaled by navigability (flow).
-- A cell touching a river can board or leave the network for a fixed cost.
-- Downstream can be cheaper than upstream. A per-river wind flag makes upstream travel cheap too, as on the Nile, where the current runs north and the prevailing wind blows south.
-- A cataract mark (paint tool) cuts the network at a vertex. The First Cataract at Aswan should then emerge as a long-lived southern frontier of Egypt.
+- A cell touching a river can board or leave the network for a fixed cost. Boarding plus leaving costs at least a full river crossing, so the network is never a free way across a contested river (a river vertex touches cells on both banks).
+- Downstream can be cheaper than upstream. A per-river wind flag makes upstream travel cheap too, as on the Nile, where the current runs north and the prevailing wind blows south. *(Not built yet: no wind flag; needed with the Near East map.)*
+- A cataract mark (paint tool) cuts the network at a vertex. The First Cataract at Aswan should then emerge as a long-lived southern frontier of Egypt. *(Not built yet: no cataract layer or paint tool.)*
 
 This lets power reach far up and down a valley while dropping off fast into the desert or hills beside it: the shape of a riverine state.
 
@@ -135,24 +151,37 @@ This lets power reach far up and down a valley while dropping off fast into the 
 
 Each cell belongs to whoever projects the most power there, with friction. Polities can only take cells adjacent to their territory.
 
-- An unclaimed cell j joins polity k if Π\_k(j) > R\_j, where R\_j = ρ × P\_j × A\_j is local resistance.
+- An unclaimed cell j joins polity k if Π\_k(j) > R\_j, where R\_j = R₀ + ρ × P\_j × A\_j is local resistance, and only if j is farmed land (Ymax > 0).
 - An owned cell switches to challenger k only if Π\_k(j) > (1 + h) × Π\_owner(j). The hysteresis h stops borders from flickering.
 
 Because d jumps at contested river crossings and at ridge edges, the point where two fields are equal tends to sit on those edges. Geographic borders need no special code.
+
+> **Revised.** Originally R\_j = ρ × P\_j × A\_j with no restriction on which land can be claimed. Empty desert then has R = 0 and was claimed out to the edge of every polity's reach, which drew large hexagonal empires of sand. Now nobody rules land nobody farms, so borders stop where farming stops, and a small baseline R₀ is added for thinly settled land. ρPA (cohesive people) remains the main term.
+>
+> Tried and rejected: also requiring a challenger to beat R\_j before taking an owned cell. It increased churn rather than reducing it.
 
 ### Rule 5 — Asabiyya and fission
 
 Cohesion grows where a cell faces outsiders and decays in the secure interior, after Turchin's metaethnic-frontier model.
 
 ```latex
-\Delta A_i = \begin{cases} r_A A_i (1 - A_i) & \text{frontier: a neighbor has a different owner} \\ -\delta A_i & \text{interior} \end{cases}
+\Delta A_i = \begin{cases} r_A A_i (1 - A_i) & \text{frontier: a neighbor has a different owner} \\ -\delta A_i & \text{interior} \end{cases} \qquad A_i \ge A_{min}
 ```
 
-Fission: an owned cell revolts when its owner can no longer overawe it, that is when Π\_owner(j) < R\_j. Each connected group of revolting cells becomes a new polity centered on its highest-surplus cell (parentId = the old polity), or goes unclaimed if its total surplus is below θ. A polity that loses its center relocates to its highest-surplus remaining cell and takes an asabiyya penalty; it dies when it has no cells.
+Unfarmed land (Ymax = 0) never makes a frontier: facing empty desert is not facing "others".
+
+Fission: an owned cell revolts when its owner can no longer overawe it, that is when Π\_owner(j) < R\_j. Each connected group of revolting cells becomes a new polity centered on its highest-surplus cell (parentId = the old polity), or goes unclaimed if its total surplus is below θ. The group that contains the owner's center does not split off. A polity that loses its center relocates to its highest-surplus remaining cell and takes an asabiyya penalty on all its cells; it dies when it has no cells.
+
+> **Revised.**
+> - *Floor A\_min.* Originally none. Logistic growth from A = 0 can never restart, so interiors that decayed to 0 stayed inert forever. The floor is also the main lever for rise-and-fall: a low floor (0.01) lets an old empire's interior lose almost all its power, so it fragments.
+> - *Capital group stays.* Originally any revolting group split off. A polity too weak to overawe its own capital then revolted in full and re-founded itself under a new id every field pass.
+> - *Desert is not a frontier.* Originally any differently owned neighbor counted, so cohesion grew along empty desert edges.
 
 ### Why this should cycle
 
 A successful polity turns frontier into interior, so its cohesion decays and its power falls. Peripheral cells far from the center, behind rivers or in highlands, then revolt first, and new polities with fresh frontier cohesion form in the gaps.
+
+Observed (Mesopotamia, held-out seeds): one polity holds more than half the alluvium and then breaks up in about 75% of 3,000-year runs. The cost is churn, about 47 polity births per century, many of them small breakaways. There are no persistent entities such as cities that outlast the polities ruling them; urban centers, diplomacy, tech and culture are expected to reduce churn later.
 
 ### Parameters
 
@@ -160,14 +189,19 @@ A successful polity turns frontier into interior, so its cohesion decays and its
 | --- | --- |
 | r | Population growth rate per year |
 | c | Food needed per person |
+| σ | Set-aside share of output that never feeds growth (added) |
 | β | Irrigation bonus for river access |
 | m | Migration rate |
 | θ, p | Surplus threshold and probability for founding a polity |
-| τ | Extraction rate |
-| λ | Administrative reach |
+| τ | Extraction rate (set to 1) |
+| λ | Administrative reach (in hex-width cost units; needs converting to km before other hex sizes) |
 | ρ | Local resistance per cohesive person |
+| R₀ | Baseline local resistance (added) |
 | h | Border hysteresis |
 | r\_A, δ | Asabiyya growth and decay rates |
+| A\_min | Asabiyya floor (added) |
+
+Supporting parameters (yield scale, irrigation reach and slope limits, crossing costs, river navigation, migration cap, capital-loss penalty and others) are listed with comments in `sim/config.ts`.
 
 All parameters live in one config object exposed as live sliders.
 
@@ -180,12 +214,12 @@ One tick is one year; cheap rules run every tick and the expensive power fields 
 3. Migration (Rule 2), computed into a scratch buffer and applied all at once so cell order doesn't matter.
 4. Asabiyya update (Rule 5).
 5. Every N years: recompute Power and the cost-distance fields (Rule 3).
-6. Every N years: allegiance changes, fission, polity formation (Rules 3–5), in a fixed order.
+6. Every N years: allegiance changes, fission, then deaths and capital moves, then polity formation (Rules 3–5), in that order.
 7. Emit events for anything that changed state.
 
 **Determinism.** One seeded PRNG (for example sfc32 or xoshiro128) owned by the sim; never Math.random. Polities are processed in id order and cells in index order. Math.exp can differ slightly between JavaScript engines, so either accept same-browser determinism or use a small lookup-table exp.
 
-**Snapshots.** Store the full dynamic state every 50 simulated years. At about 10,000 cells it is roughly 200 KB per snapshot, so 6,000 years fits in memory. Scrubbing to any year = load the nearest earlier snapshot and replay forward.
+**Snapshots.** Store the full dynamic state every 50 simulated years. At about 10,000 cells it is roughly 200 KB per snapshot, so 6,000 years fits in memory. Scrubbing to any year = load the nearest earlier snapshot and replay forward. (Measured: ~230 KB per snapshot on the 11,730-cell Mesopotamia map. The event history is kept by the timeline rather than in snapshots, so jumping forward past snapshots doesn't lose events.)
 
 ## Instrumentation and UI
 
@@ -237,6 +271,8 @@ Six milestones, each ending in something to watch and an exit check; nothing mov
 5. **Timeline and event log.** Snapshots, scrubber, event list. Exit: scrubbing back and replaying gives identical history.
 6. **Tuning and validation.** Live sliders, batch runs over seeds, comparison against the targets below. Then expand to the Near East box.
 
+Status (Oct 18, 2026): milestones 1–6 pass their exit checks on the Mesopotamia box (`checks/milestone*.test.ts`). The Near East expansion is not started; see `docs/STATUS.md` and `docs/worldgen.md`.
+
 ## Validation targets
 
 The sim is validated qualitatively against well-known patterns, across many seeds, not against exact dates. A rule set that only gets these right on one seed is overfitted.
@@ -252,6 +288,8 @@ The sim is validated qualitatively against well-known patterns, across many seed
 
 The Egypt-versus-Mesopotamia contrast is the strongest single test, because it should come from geography alone.
 
+Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each): alluvial concentration, city-states first, highland resistance and rivers as frontiers pass 24/24; consolidation then fragmentation 18/24; Egypt not run yet (needs the Near East map). "Rivers as frontiers" is measured on borders that last 200+ years.
+
 ## Backlog and open questions
 
 ### Backlog, roughly in order
@@ -266,11 +304,13 @@ The Egypt-versus-Mesopotamia contrast is the strongest single test, because it s
 8. **Dynasties and diplomacy**: rulers attached to polities, marriages as links, alliances as power sharing in Rule 4.
 9. **Procedural worlds**: generated rasters fed through the same pipeline.
 10. **LLM chronicle** over the event log.
+11. **Persistent entities**: cities that outlast the polities ruling them, and diplomacy that lets small states survive by reorienting. Expected, together with tech and culture, to cut today's churn of short-lived breakaways.
+12. **Earlier start**: a ~5000 BCE start where "agriculture" or "settlement" techs diffuse outward from Eridu (and Abydos, on the Egypt map). Builds on items 1 and 2.
 
 ### Open questions
 
-- **River tuning:** how cheap should along-river travel be relative to land, and how big the boarding cost? Too cheap and every river valley unifies instantly; too expensive and the Egypt test fails. Also: a wind flag per river, or a general rule?
-- Should extraction (τ) reduce the population's own surplus? It adds a real feedback (heavy states starve their peasants) but also a new failure mode. Leaving it out of v0.
-- Does a polity's capital stay put, or drift toward its surplus center over time?
-- Start date and starting condition for v0: farming already everywhere suitable around 5000 BCE (simplest), or wait for backlog item 2?
-- What does "interesting to watch" mean as a metric, for automated parameter sweeps? Candidates: number of polity births per century, variance of the largest polity's share.
+- **River tuning:** how cheap should along-river travel be relative to land, and how big the boarding cost? Too cheap and every river valley unifies instantly; too expensive and the Egypt test fails. Also: a wind flag per river, or a general rule? *Still open; the Egypt test will decide it.*
+- Should extraction (τ) reduce the population's own surplus? It adds a real feedback (heavy states starve their peasants) but also a new failure mode. Leaving it out of v0. *Still out; the set-aside share σ in Rule 2 plays a related role.*
+- Does a polity's capital stay put, or drift toward its surplus center over time? *v0: it stays put and moves only when captured or lost.*
+- Start date and starting condition for v0. *Decided: farming already everywhere suitable, on a map corrected to c. 3000 BCE (rivers and Gulf coast). An earlier start is backlog item 12.*
+- What does "interesting to watch" mean as a metric, for automated parameter sweeps? *The batch reports polity births per century and the variability of the largest polity's share; neither is used as a pass/fail target yet.*

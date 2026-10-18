@@ -1,0 +1,413 @@
+# World generation
+
+How the hex map is built from real data, and what it takes to extend it, most
+importantly to the wider Near East box with the Nile (section 9). Design intent:
+[core-rules.md](core-rules.md) ("World representation"). Conventions:
+[CLAUDE.md](../CLAUDE.md). Short pipeline README: [tools/README.md](../tools/README.md).
+
+## 1. Purpose and workflow
+
+The map pipeline is an offline Python package (`tools/pipeline`, numpy + rasterio). It
+turns a global elevation raster and a global rainfall raster into one binary `.chmap`
+file: per-cell elevation, rainfall, slope and land/sea, rivers routed along hex edges,
+and the river vertex network. The app and the milestone checks only read the `.chmap`.
+
+```bash
+cd tools
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e '.[dev]'
+python -m pipeline.fetch                          # rasters into tools/data/raw/ (~540 MB)
+python -m pipeline.build_map --box mesopotamia    # -> public/maps/mesopotamia.chmap
+pytest                                            # pipeline unit tests
+```
+
+`build_map` writes `public/maps/<box>.chmap` unless `--out` is given (the README's
+"outputs go to `data/out/`" is out of date); `pyproject.toml` also installs it as
+`build-map`. The app loads `public/maps/<name>.chmap` from `?map=<name>` (default
+`mesopotamia`; `?map=test` is the synthetic map in `sim/testMap.ts`), see
+[ui/main.ts](../ui/main.ts).
+
+Generated maps are committed; the rasters are not (`tools/data/raw/` is in
+`.gitignore`). The app, `npm test` and `npm run batch` then work without Python, GDAL
+or half a gigabyte of downloads. The committed map is also a test fixture: every
+`checks/milestone*.test.ts` reads `public/maps/mesopotamia.chmap`, so a rebuild can
+change milestone results; rerun `npm test` after one. Each header records the build
+flags (`params`); `mesopotamia.chmap` was built with all defaults.
+
+## 2. Source data
+
+Downloaded by [fetch.py](../tools/pipeline/fetch.py) into `tools/data/raw/` (files
+already present are skipped):
+
+| File | Source | Resolution |
+| --- | --- | --- |
+| `ETOPO_2022_v1_60s_N90W180_surface.tif` | ETOPO 2022 v1 surface elevation, NOAA NCEI (~466 MB) | 60 arc-sec (~1.85 km) |
+| `wc2.1_2.5m_prec.zip` | WorldClim 2.1 monthly precipitation, geodata.ucdavis.edu (~72 MB) | 2.5 arc-min (~4.6 km) |
+
+fetch.py and the README record sources and URLs only, not licence terms (the spec
+says both are free); check the providers' terms before redistributing the rasters.
+
+ETOPO "surface" includes ocean bathymetry, so sea has negative elevation. Annual
+rainfall is the sum of the 12 monthly WorldClim rasters (`annual_rainfall` in
+[sample.py](../tools/pipeline/sample.py) rejects a zip without exactly 12 `.tif`s).
+
+**Land vs sea:** a fine pixel is land where WorldClim has data
+(`land_f = np.isfinite(rain_f)`); a hex is land when at least half its pixels are
+(`hex_fraction(...) >= 0.5`). Elevation plays no part, so moving a shore needs the
+coastline correction (3.3), and any water body WorldClim leaves as no-data is sea.
+
+## 3. Pipeline stages
+
+[build_map.py](../tools/pipeline/build_map.py) `main()` runs these in order.
+
+### 3.1 Projected hex frame ([frame.py](../tools/pipeline/frame.py))
+
+Boxes live in [boxes.py](../tools/pipeline/boxes.py) as
+`Box(name, lat_min, lat_max, lon_min, lon_max, hex_km)`. `make_frame(box, pad_km=350.0)`:
+
+- Lambert azimuthal equal-area (`+proj=laea`) centered on the box midpoint
+  (`Frame.lat0`, `Frame.lon0`), so every hex covers the same ground area.
+- `width = round(width_km / hex_km)` with `width_km` measured at mid-latitude;
+  `height = round(height_km / (hex_km * ROW_H))`.
+- `pad = ceil(pad_km / hex_km / 2) * 2` cells on every side. Routing runs on this
+  padded "full" grid so catchments outside the box still feed its rivers; the
+  padding is cropped before export. That is 360 km horizontally for both boxes and
+  `pad * ROW_H` rows' worth (~312 km) vertically.
+- `pad` is even, so inner row 0 is an even full-grid row and odd-r parity agrees.
+  Inner coordinates = full coordinates minus `pad` (x) and `pad * ROW_H` (y).
+- `x_mid` has `+ 0.25` because odd rows shift half a hex; it centers the grid on
+  the projection center on average.
+
+| Box | Inner grid | pad | Full grid | Cells |
+| --- | --- | --- | --- | --- |
+| `mesopotamia` (29–38°N, 38–49°E, 10 km) | 102 x 115 | 36 | 174 x 187 | 11,730 |
+| `near_east` (24–42°N, 26–60°E, 15 km) | 211 x 154 | 24 | 259 x 202 | 32,494 |
+
+The inner grid is a rectangle in the projection: the middles of its edges match the
+lat/lon box, the corners do not (section 8).
+
+### 3.2 Fine-grid sampling ([sample.py](../tools/pipeline/sample.py))
+
+`make_fine_grid` lays a projected raster of `FINE_PER_HEX = 8` pixels per hex width
+(1.25 km at 10 km hexes, 1.875 km at 15 km) over the full grid plus one hex, and
+records the cell under each pixel center (`cell_at`). `warp` reprojects band 1 of
+each source onto it, bilinear, nodata -> NaN. Per hex:
+
+- `elevation`: `hex_mean` of all pixels (bathymetry included in coastal hexes).
+- `rainfall`: `hex_mean` of land pixels, mm/yr; 0 on sea hexes.
+- `slope`: `slope_magnitude` (rise/run via `np.gradient` at fine resolution),
+  averaged over land pixels; 0 on sea hexes.
+- Routing elevation: `hex_percentile_low(..., q=--route-percentile)`, default 0 =
+  the lowest pixel in the hex. The mean blurs valley floors away; the minimum keeps
+  them. Used for routing only, not exported.
+
+### 3.3 Coastline correction ([coast.py](../tools/pipeline/coast.py))
+
+Runs right after `land` is computed. `apply_coast` turns a land hex to sea when its
+center (lon/lat from `hex_to_lonlat`) is inside a polygon (even-odd ray casting in
+degrees) and its mean elevation is `<= maxElevation`. Land -> sea only; elevation is
+unchanged. `--no-coast` skips it; `--coast FILE` replaces
+[ancient_coast.json](../tools/pipeline/corrections/ancient_coast.json).
+
+### 3.4 River guide lines ([guides.py](../tools/pipeline/guides.py))
+
+For each guide in `--guides` (default
+[ancient_rivers.json](../tools/pipeline/corrections/ancient_rivers.json)):
+
+1. `guide_cells` projects the waypoints, samples each segment every 0.1 hex and
+   keeps the full-grid cells hit, in order, without repeats, so consecutive cells
+   are neighbors. Points outside the full grid are dropped.
+2. `burn` sets each cell's routing elevation to
+   `min(previous level - FALL_PER_HEX, terrain - depth)` (`FALL_PER_HEX = 1.0` m,
+   `--burn-depth` default 60 m), skipping sea cells: a trench at least 60 m deep
+   that falls strictly in list order. The flood then sends flow down it.
+
+Only the routing elevation is burned. `--no-guides` routes on terrain alone.
+
+### 3.5 River routing on hex vertices ([rivers.py](../tools/pipeline/rivers.py))
+
+`route(width, height, elevation, land, runoff_m, cell_area_m2)`, on the full grid:
+
+- Nodes are hex corners (vertex ids, section 4); links are edges between two
+  on-map cells, so rivers run along edges (`edge_vertices[e]`).
+- Vertex elevation = mean routing elevation of the 1–3 touching cells.
+- Runoff (computed in build_map): `runoff_m = runoff_coef * max(0, rain -
+  runoff_threshold) / 1000` m/yr, defaults `--runoff-coef 0.5`,
+  `--runoff-threshold 200` mm. Each land cell's volume (`runoff_m * cell_area`,
+  `cell_area = sqrt(3)/2 * hex_m^2`) is split equally over its 6 corners.
+- Outlets: vertices with fewer than 3 cells (full-grid boundary) or touching sea.
+- Priority flood from all outlets: pop the lowest filled level; a newly reached
+  vertex gets `filled = max(own, parent's)` and receiver `down = parent`. Pits are
+  filled, never trapped. Ties pop in insertion order (a counter): deterministic,
+  and flats drain along the shortest path back to where the flood reached them.
+- Accumulating in reverse pop order gives `vertex_flow` (m^3/s leaving the vertex);
+  an edge's flow is that of the vertex draining across it.
+
+Flow only accumulates (no evaporation, infiltration or channel loss), and each
+vertex has one receiver, so the network is a forest and a delta gets one channel.
+
+### 3.6 Crop and export
+
+`crop_rivers(frame, net, min_flow)` maps results to the inner grid. `riverFlow`:
+full-grid edge flow where `>= --min-flow` (default 15 m^3/s), else 0, for edges
+between two inner cells. `vertexFlow`, `vertexDown`: copied unthresholded for every
+inner vertex id; a receiver outside the inner vertex range becomes -1 ("leaves the
+map"). The sim's travel network applies its own threshold to `vertexFlow`
+(`riverNavMinFlow`, default 100 m^3/s, `sim/config.ts`). `crop_cells` crops per-cell
+arrays. `SITES` from [landmarks.py](../tools/pipeline/landmarks.py) go into the header
+in inner hex units, unfiltered (the UI drops off-map ones). Then `write_chmap`, the
+river check (section 6) and the Ur/Eridu/Lagash nearest-sea distances.
+
+## 4. Grid conventions (Python and TypeScript must match)
+
+[tools/pipeline/grid.py](../tools/pipeline/grid.py) mirrors [sim/grid.ts](../sim/grid.ts).
+Change both or neither.
+
+- **Layout:** odd-r offset, pointy-top, odd rows shifted right half a hex.
+  Cell = `row * width + col`, row 0 north. World units are hex widths, y down:
+  center `x = col + 0.5 * (row & 1)`, `y = row * ROW_H`, `ROW_H = sqrt(3)/2`,
+  `HEX_RADIUS = 1/sqrt(3)`.
+- **Directions:** 0 E, 1 NE, 2 NW, 3 W, 4 SW, 5 SE; opposite = `(d + 3) % 6`;
+  offsets in identical `EVEN_ROW` / `ODD_ROW` tables.
+- **Corners:** corner k at `60k - 30` degrees: 0 upper-right, 1 lower-right,
+  2 bottom, 3 lower-left, 4 upper-left, 5 top. Edge d spans corners
+  `((6 - d) % 6, (7 - d) % 6)` (`edge_corners` / `edgeCorners`).
+- **Edges:** a cell owns its E, NE, NW edges: `edge id = cell * 3 + d`, d in 0..2;
+  the others belong to the neighbor (`edgeOf` in TS). Per-edge arrays have length
+  `cells * 3`, boundary slots unused.
+- **Vertices:** each corner is the top (type 0) or bottom (type 1) corner of exactly
+  one cell, possibly off the map (`CORNER_OWNER`). Ids index a grid padded by one
+  cell: `vertex id = ((row + 1) * (width + 2) + (col + 1)) * 2 + type`, count
+  `(width + 2) * (height + 2) * 2`.
+
+Pinned by [tools/tests/test_grid.py](../tools/tests/test_grid.py) (neighbor symmetry,
+the corner case shared with `sim/grid.test.ts`, `cell_at` at centers and near
+corners, vertex ids at corner positions, shared edges sharing vertices) and
+[sim/grid.test.ts](../sim/grid.test.ts) ("matches tools/pipeline/grid.py ids": three
+spot values). The direct cross-language check is thin: one corner case and three ids.
+
+## 5. The .chmap format
+
+Writer `write_chmap` ([export.py](../tools/pipeline/export.py)); reader `parseChmap`
+([ui/mapFile.ts](../ui/mapFile.ts)). Little-endian:
+
+```
+bytes 0-3   "CHMP"
+bytes 4-7   uint32 header length N
+bytes 8..   N bytes of ASCII JSON header
+then each array at an 8-byte-aligned offset from the start of the file
+```
+
+Header: `name`, `width`, `height`, `hexKm`, `projection` (proj4), `box`
+(`latMin/latMax/lonMin/lonMax`), `sources`, `params` (`runoffThreshold`,
+`runoffCoef`, `minFlow`, `routePercentile`, `guides`, `burnDepth`, `coast`; null when
+disabled), `landmarks` (`{name, lon, lat, x, y}`), `version: 1`, and
+`arrays: {name: {dtype, offset, length}}` (length in elements). The writer iterates
+until the header length is stable, since offsets depend on it.
+
+| Array | dtype | Length | Units |
+| --- | --- | --- | --- |
+| `elevation`, `rainfall`, `slope` | f32 | cells | m, mm/yr, rise/run |
+| `land` | u8 | cells | 1 land, 0 sea |
+| `riverFlow` | f32 | cells x 3 | m^3/s, 0 = no river |
+| `vertexFlow` | f32 | vertices | m^3/s leaving the vertex |
+| `vertexDown` | i32 | vertices | receiver vertex id, or -1 |
+| `lon`, `lat` | f32 | cells | degrees at cell centers |
+
+Only `float32`, `int32`, `uint8` are supported (`DTYPES`; anything else is a
+`KeyError`). The reader checks magic and `version === 1`, copies each array into its
+own buffer, and returns a `WorldMap` ([sim/map.ts](../sim/map.ts); `validateMap`
+checks lengths). It uses only `name`, `width`, `height`, `hexKm`, `landmarks` and
+`arrays`, ignores unknown arrays, and throws on any missing one, including `lon` and
+`lat`, which `WorldMap` declares optional. New optional layers need an optional
+getter (section 9).
+
+## 6. River check report
+
+After writing, `check_rivers` prints a line per `RIVER_CHECKS` entry in
+[landmarks.py](../tools/pipeline/landmarks.py) (`(name, lon, lat, river)`) that lies
+inside the inner grid: modern towns upstream, ancient sites on the c. 3000 BCE
+courses in the south.
+
+```
+  {ok |FAR} {name} ({river}) river {km} km away, flow {best_flow} m3/s
+```
+
+It takes river edges (after `--min-flow`) with midpoints within 3 hexes, takes the
+largest flow among them (the printed `flow`), and measures the distance to the nearest
+edge carrying at least 25% of it. `ok` = within 1.5 hexes (15 km at 10 km hexes,
+22.5 km at 15 km); `inf` = nothing within 3 hexes. `FAR` with a big flow usually
+means the river is nearby but displaced (merged into its neighbor on flats); a small
+flow means only a tributary is near and the main river is missing. The `river` label
+is not checked. STATUS.md's "22/22" is because Diyarbakir (37.91°N), one of 23
+entries, is outside the projected grid. The trailing nearest-sea lines for Ur, Eridu
+and Lagash check the Gulf-head correction.
+
+## 7. Corrections workflow
+
+Files are in [tools/pipeline/corrections/](../tools/pipeline/corrections/). They are
+global lon/lat data: whatever falls outside a box's full grid is ignored, so Nile
+entries can go in the same files without changing the Mesopotamia build. Shapes
+(points abridged from the real files):
+
+```json
+{ "description": "...",
+  "guides": [ { "name": "Euphrates", "notes": "...",
+                "points": [[43.30, 33.42, "Ramadi"], [44.25, 33.06, "Sippar"], [46.10, 30.96, "Ur"]] } ] }
+```
+
+```json
+{ "description": "...",
+  "polygons": [ { "name": "Gulf head", "maxElevation": 4,
+                  "points": [[46.15, 31.35], [47.60, 31.60], [49.30, 30.50], [46.00, 30.60]] } ] }
+```
+
+`load_guides` reads only `name` and the first two numbers of each point (labels and
+`notes` are documentation). List guide points **upstream to downstream**: `burn`
+descends in list order, so a reversed guide cuts a trench that climbs. Start where
+terrain alone still routes correctly and end at or near the sea; a guide ending
+inland leaves a 60 m pit that the flood fills, and the course beyond is then set by
+flat-fill tie order. Courses are straight between waypoints (expect +/- 1 hex).
+Polygons close implicitly; `points` are `[lon, lat]`.
+
+After editing: rebuild, read the report and the log lines
+(`coastline correction: N hexes to sea`, `burned guide X: N hexes`), look at the map
+in the app, run `npm test`, and commit the `.chmap` with the JSON. `--guides` and
+`--coast` take one file each, so another era is a separate file.
+
+Encoded now (c. 3000 BCE):
+
+- **Euphrates:** Ramadi, Fallujah, then the western channel past Sippar, Kish,
+  Nippur, Shuruppak and Uruk to Ur. Without it terrain routing merges the Euphrates
+  into the Tigris near Baghdad (the rivers ran on their own levees).
+- **Tigris:** Samarra, Baghdad, Kut, then the Shatt al-Gharraf (al-Hayy) past Girsu
+  to Lagash.
+- **Gulf head:** hexes at most 4 m high in a polygon from east of Uruk/Ur to the
+  Karun fan become sea, putting the shore near Ur and Eridu after the mid-Holocene
+  highstand. The real shore was a broad marsh and lagoon zone; there is no marsh
+  layer yet.
+
+The spec's paint tool (land/sea, marsh, river edge, cataract, rainfall nudge) is not
+built; STATUS.md plans for it to write these same files.
+
+## 8. Known limitations and gotchas
+
+- **Flat alluvium needs guides.** On flats the flood drains along the shortest path
+  back to where it arrived, unrelated to levee-built courses (Mesopotamia, the Nile
+  delta).
+- **No endorheic basins.** Every depression fills and spills over its lowest divide,
+  so a closed basin with runoff makes a fake outflow river. No-data water bodies in
+  WorldClim are sea and so outlets; others are pits. For the Near East check the
+  Dead Sea (the Jordan would spill to the Mediterranean or Aqaba), Van, Urmia, Tuz
+  Gölü, the Caspian (-28 m) and Lake Nasser. A coast polygon with a low
+  `maxElevation` can turn a terminal lake into sea.
+- **No losses, no distributaries** (3.5).
+- **Projected rectangle vs lat/lon box.** Sized at mid-latitude and rectangular in
+  LAEA, the grid misses the box corners: Mesopotamia loses Diyarbakir (37.91°N). The
+  near_east inner grid's corners are about (24.2°E, 40.6°N), (61.7°E, 40.6°N),
+  (27.6°E, 23.1°N), (58.4°E, 23.1°N): the box's 42°N corners are cut off and land
+  west of 26°E / east of 60°E is added in the north. Grid "up" is true north only on
+  the central meridian; meridians lean about 9° at the near_east east and west
+  edges. Area is exact and shape distortion is only ~1–2% at the corners, so the
+  issues are coverage and orientation. Use the `lat`/`lon` arrays, not rows, for
+  anything latitude-dependent.
+- **Slope depends on hex size.** It is computed at `hex_m / 8`, finer than ETOPO at
+  10 km (interpolated) and about native at 15 km, so the same terrain gives other
+  values. Recheck slope parameters (`slopeScale`, `crossSlopeCost`,
+  `irrigationSlopeScale`, `irrigationMaxSlope`) per box.
+- **Coastal hexes:** mean elevation includes bathymetry, so partly-sea land hexes
+  read low and fall to the coast correction more easily. The land mask is only as
+  precise as WorldClim (~4.6 km).
+- **Per-hex sim parameters** (STATUS.md: λ and crossing costs are per hex). In
+  `sim/config.ts`, movement costs are in units where a flat land step costs 1
+  (`adminReach`, `crossSlopeCost`, `riverCrossCost`, `riverBoardCost`,
+  `riverTravelCost` per hex-width), `irrigationDecay` is per hex, and absolute
+  per-cell amounts (`foundingThreshold`, `baseResistance`, `projectionFloor`) meet
+  populations and surpluses that grow with cell area (2.25x at 15 km, since `Ymax`
+  uses `yieldPerKm2 * areaKm2`). Per km already: `yieldPerKm2`,
+  `irrigationReachKm`. Flow thresholds (m^3/s) transfer.
+- **Mesopotamia-specific code.** One global `RIVER_CHECKS`/`SITES` list; the
+  Ur/Eridu/Lagash printout is hard-coded; `sim/validation.ts` defines the alluvium as
+  `< 60 m, < 34°N, > 43.5°E` (excludes the Nile); all checks load `mesopotamia.chmap`.
+- **Runtime.** `route` and `crop_rivers` loop in plain Python; the near_east full
+  grid has ~106k vertices (1.6x Mesopotamia's ~67k).
+
+## 9. Adding the Near East box
+
+`near_east` already exists in `boxes.py`; `--box near_east` writes
+`public/maps/near_east.chmap`, and the default guides and Gulf coast apply to it.
+But Egypt would get no Nile: its rainfall is far below the 200 mm runoff threshold
+and the Nile's sources are outside the grid.
+
+### Pipeline work (`tools/pipeline`)
+
+1. **Nile inflow.** Aswan (24.09°N) is ~5 rows inside the near_east southern edge;
+   the southern padding (inner rows 154–177) reaches only ~21°N. Inject the mean
+   pre-dam discharge, ~2,800 m^3/s, on the valley floor inside the padding but away
+   from the full-grid edge, e.g. near Wadi Halfa (31.35°E, 21.8°N; inner row ~167,
+   ~10 rows from the bottom). Boundary vertices are outlets: anything injected there
+   leaves the map. Two options:
+   - Minimal, in `build_map.py` between computing `runoff_m` and calling `route()`:
+     add `Q * SECONDS_PER_YEAR / cell_area` m to `runoff_m` of the injection cell.
+     The cell must be `land` (`route` ignores sea runoff), and each of its six
+     corners gets Q/6, which may drain different ways near a divide.
+   - Cleaner, in `rivers.py`: an `inflows` argument to `route()` (cell -> m^3/s),
+     added to the cell's lowest corner in `v_runoff` before accumulation, read from a
+     corrections file (`{"inflows": [{"name": "Nile", "lon": 31.35, "lat": 21.8,
+     "flow": 2800}]}`) via an `--inflows` flag and recorded in header `params`.
+
+   Verify the water goes north (the flood must reach the injection vertex from the
+   Mediterranean before the southern boundary): print `vertexFlow` at Aswan and
+   Cairo (~2,800 expected); add a guide from the injection point to Aswan if needed.
+   Check Lake Nasser: if WorldClim has no data there it is "sea", an outlet that
+   swallows the inflow, and `coast.py` cannot turn sea back to land (new code).
+   ETOPO may also show the reservoir surface rather than the ancient valley floor.
+2. **Euphrates/Tigris carried over.** Nothing to add; both correction files apply by
+   default, and the headwaters are inside the box, so no inflow is needed. Re-read
+   the report at 15 km: the two southern guides are only ~3–4 hexes apart near
+   Uruk/Girsu and must not merge.
+3. **Nile delta guides and coast.** The valley above Cairo is incised and should
+   route on terrain; the flat delta needs guides. The c. 3000 BCE branches (e.g.
+   Canopic, Pelusiac) differ from today's Rosetta and Damietta, and routing gives one
+   channel per outlet, so guide one main branch (more needs a distributary concept).
+   Add an ancient delta coast polygon for the northern lagoon and marsh fringe (needs
+   historical research). Decide on terminal lakes (section 8).
+4. **Nile check landmarks.** Add to `RIVER_CHECKS` (approximate, verify): Aswan
+   (32.90, 24.09), Edfu (32.87, 24.98), Luxor (32.64, 25.70), Qena (32.72, 26.16),
+   Asyut (31.18, 27.18), Minya (30.75, 28.10), Beni Suef (31.10, 29.07), Cairo
+   (31.24, 30.04), plus points on the guided delta branch. Add `SITES` such as
+   Memphis, Abydos, Hierakonpolis, Thebes, Elephantine. Guard or generalize the
+   Ur/Eridu/Lagash printout.
+5. **Cataract layer.** The format has none (`sim/map.ts`: "Still to come: marsh and
+   cataract layers"). Read cataract points from a corrections file, snap each to the
+   inner-grid vertex with the highest `vertexFlow` within ~1 hex, export a per-vertex
+   `u8` array (e.g. `cataract`, length `vertexCount`). The First Cataract (Aswan) is
+   inside the inner grid. `version` can stay 1.
+6. **Wind flag data (optional).** Rivers are not labeled. One way: a per-vertex `u8`
+   flag on every vertex reached by following `vertexDown` from a seed (the Nile
+   injection vertex) to the sea, which is exactly the main stem.
+
+### Sim and UI work (`sim/`, `ui/`)
+
+7. **Read new layers.** Add optional getters in `parseChmap` (so
+   `mesopotamia.chmap` still loads), optional `WorldMap` fields and `validateMap`
+   checks. Per CLAUDE.md, give each layer an overlay in `ui/overlays.ts` before it
+   affects rules.
+8. **Cataracts cut the network.** In `buildMoveGraph`
+   ([sim/rules/movement.ts](../sim/rules/movement.ts)) don't set `down[v]` for marked
+   vertices: river travel stops there, boarding above and below still works. The spec
+   expects the First Cataract to become Egypt's long-lived southern frontier.
+9. **Per-river wind flag.** Upstream cost is one global `riverUpstreamFactor`
+   (`downCost * upstreamFactor` in `sim/rules/power.ts`). Make it per vertex (~1 on
+   flagged vertices) so the Nile is cheap both ways. The spec leaves "per-river flag
+   or general rule" open for the Egypt test to decide.
+10. **Recalibrate per-hex parameters** (section 8), ideally by converting them to
+    per km so one config serves both boxes; confirm the Mesopotamia checks still pass.
+11. **Validation and checks.** Add the "Egypt unifies easily" target to
+    `sim/validation.ts` with its own regions (by `lat`/`lon` and river access; the
+    current alluvium test requires > 43.5°E) and a `checks/` test on
+    `near_east.chmap`. Expect ~3x Mesopotamia's per-year cost (32k vs 12k cells).
+
+Suggested order: 1, 3, 4 (a Nile in the right place, checked by the report), then 2,
+then 5–9, then 10–11. Commit the new `.chmap` with its corrections and update
+[STATUS.md](STATUS.md).
