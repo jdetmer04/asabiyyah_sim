@@ -408,6 +408,8 @@ The Mesopotamia map has the marsh layer and, since Oct 18, lakes as sinks. Earli
 
 ### Backlog, roughly in order
 
+> **Superseded Oct 19, 2026:** the order of work now lives in [ROADMAP.md](ROADMAP.md). The list below is kept as the original backlog.
+
 1. **Tech scalars**: agriculture yield, military, administrative reach. Invention probability scales with connected population; techs diffuse across edges. Reach drives λ.
 2. **Agriculture spread**: start with foragers everywhere and farming seeded in the hilly flanks around 8000 BCE, spreading as a wave.
 3. **Coastal travel**: cheap movement *along* coasts and short sea hops, built the same way as the river network.

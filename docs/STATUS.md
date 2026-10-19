@@ -151,29 +151,10 @@ Map pipeline (details in [worldgen.md](worldgen.md), section 8):
   per-hex averages, routes on each hex's lowest pixel, and checks against
   landmark points instead.
 
-## To-do, roughly in order
+## To-do
 
-Decided 2026-10-18: **deepen Mesopotamia first**; the Near East box comes after
-and is documented in [worldgen.md](worldgen.md) so it can be handed to another
-session. Keep the c. 3000 BCE start ("keep it simple") for now.
-
-1. ~~Paint tool and marsh layer~~ (done, see above; marsh food and cost tuned for history). Possible follow-ups: a "guide" brush for navigable river courses; a marsh-refuge metric in `sim/validation.ts` (ruler turnover in marsh vs dry alluvium).
-2. **Readability:** polity names (generated), a per-polity chronicle view
-   (lineage via parentId), capital markers.
-3. **Toward persistent entities:** cities as a first-class layer (a capital's
-   cell keeps an identity across owners), so history reads as "Uruk was taken
-   by…" rather than "polity #412 split from #388". Design before building.
-4. ~~Per-km parameters~~ (done, Oct 18).
-5. ~~Near East box and the Egypt target~~ (built Oct 18; the target fails at the
-   default config). Next: Jack's decision on a Nile-specific travel discount
-   (question 6), then a `checks/` exit test that asserts the Egypt pass rate.
-   Also open: measure the First Cataract as Egypt's southern frontier; more delta
-   branches (needs distributaries in routing).
-6. Spec backlog: tech scalars (λ growing with connected population), culture
-   vector (frontier keyed to cultural difference), pastoralists, climate shocks,
-   secular cycles; later a ~5000 BCE start with settlement techs diffusing from
-   Eridu (and Abydos).
-7. Save/load runs (seed + config + map) and shareable run links.
+Moved to [ROADMAP.md](ROADMAP.md) (Oct 19): one list, in phases, with the rules for
+adding mechanisms and the validation plan. Earlier items are folded into it.
 
 ## Answered questions (2026-10-18)
 
