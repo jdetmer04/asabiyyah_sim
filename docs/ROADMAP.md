@@ -78,8 +78,9 @@ docs/culture-design.md did.
 
 ### Phase 0: Legibility and housekeeping (small, do first)
 
-- **Map switcher:** a dropdown fed by `public/maps/index.json` (name, label,
-  hex size), so new maps appear without code changes. `?map=` keeps working.
+- ~~**Map switcher**~~ (done Oct 19): a "Map" dropdown fed by
+  `public/maps/index.json`, which `build_map` updates, so new maps appear without
+  code changes. The Near East is the default; `?map=` keeps working.
 - **Explain panel:** click a cell and see why it last changed hands. Who took
   it, their Π against the owner's (or the cell's R), the hysteresis and the
   year. Click a polity and see its power split into surplus, cohesion and
@@ -160,14 +161,19 @@ on metaethnic frontiers.
   (river confluences, crossings, gateways).
 - Later: coastal and sea travel (spec backlog 3).
 
-### Phase 5: Climate events (data, not rules)
+### Phase 5: Climate events and the Bronze Age collapse (data, not rules)
 
 - The 4.2-kiloyear aridification (often linked to Akkad's fall) and failed Nile
   floods (often linked to the First Intermediate Period), as time-varying
   rainfall and flow inputs from palaeoclimate reconstructions. The sim's
   response is the test.
-- These events land after the current 3000 BCE start, so this phase also fixes
-  the run's calendar: year 0 = 3000 BCE.
+- The **Late Bronze Age collapse** (c. 1200–1150 BCE) is the horizon (Jack, Oct
+  19). The goal is to simulate up to it, then the collapse itself, then its
+  aftermath, before moving on to the Iron Age. Candidate inputs: the 3.2-kiloyear
+  drought, plus the outsider and trade mechanisms of Phases 3–4 (the collapse
+  hit a connected palace economy).
+- This phase also fixes the run's calendar: year 0 = 3000 BCE, so the collapse
+  falls around year 1,800.
 
 ### Phase 6: Technology spreading
 
@@ -208,12 +214,10 @@ region, and city populations are what Phase 1 produces. Seshat is a later option
 Its regions are few and coarse for this map, and its CC BY-NC-SA licence would
 carry over to derived data in the repo.
 
-## Questions for Jack
+## Decisions (Oct 19)
 
-1. **Run length.** Runs go 3,000 years (3000 BCE to the turn of the era). Keep
-   that, or stop around the Late Bronze Age collapse (c. 1150 BCE, ~1,850
-   years) until the Iron Age has mechanisms?
-2. **Default map.** Should the app open on the Near East now, or stay on
-   Mesopotamia?
-3. **Egypt target in the checks.** Add an exit test asserting Egypt's current
-   pass rate (16/24) so regressions show up, or wait until Phase 1–3 settle?
+1. **Run length:** aim to simulate up to the Late Bronze Age collapse, then the
+   collapse, then the aftermath, then move on (see Phase 5). Runs can go longer;
+   targets are judged on the Bronze Age span.
+2. **Default map:** the Near East, with the map switcher.
+3. **Egypt exit test:** wait until Phases 1–3 settle.

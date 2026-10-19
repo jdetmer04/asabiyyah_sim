@@ -17,3 +17,14 @@ def test_committed_corrections_load():
     assert {"Caspian Sea", "Dead Sea", "Lake Van", "Lake Urmia"} <= {p.name for p in lakes}
     sinks = json.loads(DEFAULT_LAKES.read_text())["sinks"]
     assert all({"name", "lon", "lat"} <= set(k) for k in sinks)
+
+
+def test_map_index_adds_and_replaces(tmp_path):
+    from pipeline.build_map import update_map_index
+
+    update_map_index(tmp_path, "near_east", "Near East (15 km)")
+    update_map_index(tmp_path, "mesopotamia", "Mesopotamia (10 km)")
+    update_map_index(tmp_path, "near_east", "Near East (15 km, rebuilt)")
+    maps = json.loads((tmp_path / "index.json").read_text())["maps"]
+    assert [m["name"] for m in maps] == ["mesopotamia", "near_east"]
+    assert maps[1]["label"] == "Near East (15 km, rebuilt)"

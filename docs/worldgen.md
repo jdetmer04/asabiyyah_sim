@@ -24,8 +24,9 @@ pytest                                            # pipeline unit tests
 
 `build_map` writes `public/maps/<box>.chmap` unless `--out` is given (the README's
 "outputs go to `data/out/`" is out of date); `pyproject.toml` also installs it as
-`build-map`. The app loads `public/maps/<name>.chmap` from `?map=<name>` (default
-`mesopotamia`; `?map=test` is the synthetic map in `sim/testMap.ts`), see
+`build-map`. A default build also adds the map to `public/maps/index.json`, which feeds the
+app's map switcher. The app loads `public/maps/<name>.chmap` from `?map=<name>` (default
+`near_east`; `?map=test` is the synthetic map in `sim/testMap.ts`), see
 [ui/main.ts](../ui/main.ts).
 
 Generated maps are committed; the rasters are not (`tools/data/raw/` is in

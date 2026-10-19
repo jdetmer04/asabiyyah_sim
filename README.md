@@ -69,4 +69,6 @@ Map pipeline setup: see [tools/README.md](tools/README.md).
 - Not yet done from the spec's world section: the in-app paint tool and a
   marsh layer.
 
-`?map=test` loads the synthetic test map; `?seed=N` sets the seed.
+The "Map" dropdown switches maps (listed in `public/maps/index.json`, which the
+pipeline updates); the default is the Near East. `?map=<name>` picks one directly,
+`?map=test` loads the synthetic test map, and `?seed=N` sets the seed.

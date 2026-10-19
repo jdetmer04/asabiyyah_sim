@@ -25,7 +25,7 @@ Historical corrections live in `tools/pipeline/corrections/`:
 
 Rerun the pipeline after changing any of them and check its river report.
 Layers added after the first maps (`marsh`, `cataract`, `windX`/`windY`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
-Two maps: `mesopotamia` (10 km) and `near_east` (15 km, `?map=near_east`). Both are built with all defaults; every correction file applies to both (entries off a box's grid are ignored). The others:
+Two maps: `mesopotamia` (10 km) and `near_east` (15 km, the app's default). The "Map" dropdown lists `public/maps/index.json`, which `build_map` updates. Both are built with all defaults; every correction file applies to both (entries off a box's grid are ignored). The others:
 - `lakes.json`: lakes become sea, and `sinks` end closed basins. WorldClim has data over lakes, and the priority flood spills every closed basin as a fake river.
 - `inflows.json`: the Nile enters at Wadi Halfa.
 

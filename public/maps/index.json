@@ -1,0 +1,12 @@
+{
+  "maps": [
+    {
+      "name": "mesopotamia",
+      "label": "Mesopotamia (10 km)"
+    },
+    {
+      "name": "near_east",
+      "label": "Near East (15 km)"
+    }
+  ]
+}

@@ -17,9 +17,9 @@ import { borderLines } from "./render/edgeLayer";
 import { Palette, type HexStyle } from "./render/hexLayer";
 import { Renderer } from "./render/renderer";
 
-// ?map=<name> loads public/maps/<name>.chmap; ?map=test uses the synthetic map.
+// ?map=<name> loads public/maps/<name>.chmap (default near_east); ?map=test uses the synthetic map.
 const params = new URLSearchParams(location.search);
-const mapName = params.get("map") ?? "mesopotamia";
+const mapName = params.get("map") ?? "near_east";
 const seed = Number(params.get("seed") ?? 1);
 const loaded = mapName === "test" ? null : await loadMap(`${import.meta.env.BASE_URL}maps/${mapName}.chmap`);
 const paintEdits: PaintFile | null = loaded?.paintEdits ?? null;
@@ -27,6 +27,24 @@ const paintEdits: PaintFile | null = loaded?.paintEdits ?? null;
 const baseMap: WorldMap = loaded ?? makeTestMap();
 let map: WorldMap = baseMap;
 const grid = createGrid(map.width, map.height);
+
+// Map switcher: lists public/maps/index.json (written by the pipeline); switching reloads with ?map=.
+{
+  const sel = document.querySelector<HTMLSelectElement>("#map-select")!;
+  let maps: { name: string; label: string }[] = [];
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}maps/index.json`);
+    if (res.ok) maps = (await res.json()).maps;
+  } catch {
+    // No index: show only the current map.
+  }
+  if (!maps.some((m) => m.name === mapName)) maps.push({ name: mapName, label: mapName });
+  for (const m of maps) sel.add(new Option(m.label, m.name, false, m.name === mapName));
+  sel.onchange = () => {
+    params.set("map", sel.value);
+    location.search = params.toString();
+  };
+}
 
 // The UI keeps its own copy of config and statics for static overlays; the
 // worker recomputes the same from the same config.

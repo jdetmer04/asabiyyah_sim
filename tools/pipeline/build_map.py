@@ -134,6 +134,15 @@ def check_rivers(frame: Frame, edge_flow: np.ndarray) -> list[str]:
     return lines
 
 
+def update_map_index(folder: Path, name: str, label: str) -> None:
+    """Add or update this map in folder/index.json, the list the app's map switcher shows."""
+    path = folder / "index.json"
+    maps = json.loads(path.read_text())["maps"] if path.exists() else []
+    maps = [m for m in maps if m["name"] != name] + [{"name": name, "label": label}]
+    maps.sort(key=lambda m: m["name"])
+    path.write_text(json.dumps({"maps": maps}, indent=2) + "\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--box", choices=sorted(BOXES), default="mesopotamia")
@@ -329,6 +338,8 @@ def main() -> None:
     }
     out = args.out or REPO / "public" / "maps" / f"{box.name}.chmap"
     write_chmap(out, header, arrays)
+    if args.out is None:
+        update_map_index(out.parent, box.name, f"{box.name.replace('_', ' ').title()} ({box.hex_km:g} km)")
     n_river = int((edge_flow > 0).sum())
     print(f"  wrote {out} ({out.stat().st_size / 1e3:.0f} KB): {int(arrays['land'].sum())} land cells, {n_river} river edges")
     print(f"  max edge flow {edge_flow.max():.0f} m3/s ({time.time() - t0:.1f}s)")
