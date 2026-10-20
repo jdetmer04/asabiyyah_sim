@@ -92,9 +92,8 @@ docs/culture-design.md did.
   area in km², treated as fully irrigated (no new parameter).
 - ~~**Urmia seeds**~~ (done Oct 20): the seed sat in the lake; moved to Hasanlu.
   The basin is now one culture with the frontier on the Zagros.
-- **Cohesion decay:** batch run Oct 20 (STATUS.md). Mixed: much less churn and
-  longer states, but rivers as frontiers 24 → 19 on the Near East. Not
-  adopted; Jack to decide. Lifetime and synchrony (φ) metrics now reported by
+- ~~**Cohesion decay**~~ (done Oct 20): δ 0.015 → 0.01 (halving to 0.0075 cost
+  rivers as frontiers 24 → 19 on the Near East). Lifetime and synchrony (φ) metrics now reported by
   every batch; φ says slower decay *desynchronizes*, which needs checking
   against what Jack saw.
 

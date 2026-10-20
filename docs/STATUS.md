@@ -38,7 +38,7 @@ What it says:
 - Oases change no target (expected: they're small and remote). Differences of 1–3 seeds are within run-to-run noise at 24 seeds.
 - The baseline moved from the Oct 18 table (Near East city-states 22 → 20, consolidation 19 → 21, Egypt 16 → 14) because of the Urmia and Troy seed fix and the oases.
 
-**Cohesion decay (not adopted; Jack to decide).** Halving `asabiyyaDecay` (0.015 → 0.0075), seeds 13–36:
+**Cohesion decay: 0.01 adopted Oct 20 (Jack).** It was 0.015. Halving `asabiyyaDecay` (0.015 → 0.0075), seeds 13–36:
 
 | | Near East base → half | Mesopotamia base → half |
 | --- | --- | --- |

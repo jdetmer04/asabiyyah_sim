@@ -82,6 +82,7 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
   - Rule 5 frontier strength f = f_min + (1 − f_min) min(1, d / d_ref), f_min 0.3. With f_min = 0, polities shattered (~480 births per century).
   - `culture: false, cultureFrontier: false` is bit-identical to the pre-culture sim; drift is culture's only use of the Rng.
   - Egypt now passes 16/24 (17/24 from random seeds).
+- Asabiyya decay δ = 0.01 (Oct 20, Jack; was 0.015): cohesion with nothing on its borders falls to about a third in 1/δ = 100 years, closer to Ibn Khaldun's three-to-four generations, and churn falls ~30–45%. Halving to 0.0075 cost Near East rivers as frontiers 24 → 19 and was rejected. Re-sweep after Phase 1's walls and war costs.
 - Rule 5: asabiyya has a floor (`asabiyyaMin`) so logistic frontier growth can restart. The revolting group that contains its owner's center doesn't split off (otherwise a too-weak polity re-founds itself under a new id every pass). Losing the center costs `centerLossPenalty` of asabiyya on all the polity's cells.
 - `rule5: false` turns off asabiyya dynamics and fission, reproducing milestone 3's rules; checks/milestone3.test.ts uses it.
 - Tried and rejected: requiring conquerors to beat local resistance R_j to take an owned cell (more churn, not less).

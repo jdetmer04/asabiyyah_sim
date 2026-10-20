@@ -2,7 +2,8 @@
 
 ROADMAP Phase 1. Status: **draft, Oct 20, 2026; not built.** It changes Rule 4
 (conquest) and adds state that feeds back into Rules 3–5, so it needs Jack's OK
-first. Choices marked **(Q)** are open questions for review.
+first. Choices marked **(Q)** are still open; **Decided** marks Jack's answers
+from the first review (Oct 20).
 
 ## Why
 
@@ -46,8 +47,9 @@ Per-cell typed arrays in `DynamicState` (and snapshots):
 - `urban` (Float32): U, people living in the city, separate from rural P;
 - `walls` (Float32): W, 0 (none) to 1 (a full circuit, Uruk's ~9 km wall).
 
-Per polity, `exhaustion` (E, in power units): the cost of its recent wars.
-That's 12 bytes per cell more per snapshot (~140 KB on the 10 km map).
+That's 12 bytes per cell more per snapshot (~140 KB on the 10 km map). War
+costs fall on the attacker's people (section 4). The only new per-polity
+number is `warDebt`, the deferred part of that cost.
 
 **Where cities come from.** A city is created at a polity's capital whenever
 the capital is a cell without one: at founding, at a split, and when the
@@ -69,16 +71,22 @@ T_c = Σ_j S_j⁺ · exp(−d_cj / λ), over cells j whose nearest city of their
 - d is the movement-graph cost, so rivers carry tribute cheaply and mountains
   don't. That's why river cities grow big, with no rule about rivers.
 - λ is the existing administrative reach: what a state can collect is what it
-  can command. **(Q)** Or a separate `tributeReachKm`?
+  can command. **Decided:** reuse λ, to keep the number of parameters for
+  similar things low. The case for a separate reach would be that bulk grain
+  travels worse overland than orders do. But land costs already make overland
+  tribute decay fast and rivers cheap, so we only add one if the tests show a
+  need.
 - The surplus already exists (S = σY at equilibrium: "granaries, temples,
   elites"), and today nothing uses it except power. Tribute doesn't take food
   from farmers, so Rule 2 is unchanged.
 - An empire with several cities feeds all of them, as provincial capitals.
   Conquered Uruk keeps its people as long as its conqueror holds the land
   around it.
-- **(Q)** Should the capital take a cut of every province's tribute? It would
-  make capitals the biggest cities. Proposed: no in v1, and see what the
-  rank-size curve does without it.
+- **Capital cut (decided: small).** Every other city of a polity sends a share
+  κ_cap of its tribute on to the capital, decayed by the travel cost between
+  the two: exp(−d / λ). Rich provincial cities can still rival the capital (an
+  interesting dynamic, Jack), but surplus still flows toward it. Proposed
+  κ_cap = 0.15.
 
 Cost: one multi-source Dijkstra per polity per pass, from all its cities, on
 top of today's one from the capital. That probably roughly doubles field-pass
@@ -91,6 +99,9 @@ Urban people grow toward what tribute can feed, with the same logistic form as
 Rule 2:
 
 dU_c = r_U (T_c − c U_c) / c
+
+Here T_c is the city's own tribute: what it keeps after the capital's cut, plus
+the cuts from the other cities if it is the capital.
 
 So U* = T_c / c. With no tribute (the city's polity died, or lost its
 hinterland), U shrinks: the leavers become farmers in the city's cell, and
@@ -119,7 +130,7 @@ dW_c = g_W (1 − W_c) · min(1, T_c / T_wall) − δ_W W_c
   worth).
 - **(Q)** Should walls cost tribute, so walled cities feed fewer people?
   Proposed: no in v1. Walls are a slow by-product of being a center; the cost
-  of war goes through exhaustion (below).
+  of war goes through heartland losses (below).
 
 ### 4. Conquest costs (Rule 4 change)
 
@@ -130,17 +141,33 @@ dW_c = g_W (1 − W_c) · min(1, T_c / T_wall) − δ_W W_c
   For an unclaimed walled city (a ruin, or after its polity died):
   Π_k(j) > (1 + ω W_j) R_j. With ω ≈ 2, a full wall means three times the
   owner's power instead of 1.2 times.
-- **Conquest spends power.** When k takes an owned cell, it adds
-  c_war · Π_owner(j) · (1 + ω W_j) to its exhaustion E_k: the price of
-  beating the defender, larger for walls. E decays at rate ε per year, and
-  k projects Power_k − E_k (floored at 0). Taking open country from a weak
-  owner is cheap; storming a strong walled city is expensive, and a polity
-  that conquers a lot has to stop for a while.
-  - **(Q)** Only successful attacks are charged in v1. Failed sieges aren't
-    tracked, since "attempts" don't exist in the rules.
-  - **(Q)** Is E per polity enough, or should war's cost fall on the
-    heartland's people (Jack's idea, Phase 2)? Proposed: E now; war losses on
-    people in Phase 2.
+- **Conquest costs the attacker's heartland** (decided: build it now rather
+  than a per-polity exhaustion score). Big empires burn out the people who
+  built them.
+  - *Price.* Taking owned cell j costs k
+    L = c_war · Π_owner(j) · (1 + ω W_j) / ρ cohesive people. Π / ρ converts
+    the defender's strength into people, the same exchange rate as resistance
+    (R = ρ P A). So beating a stronger, walled defender costs more lives.
+  - *Who pays.* k's **heartland**: its cells, each weighted by cultural
+    closeness to k's capital, w_i = max(0, 1 − d_i / d_ref), times its cohesive
+    people P_i A_i. The price is split over the heartland in proportion to
+    w_i P_i A_i. With culture off, every owned cell has w = 1. Conquered
+    peoples don't fight the conqueror's wars; its own people do.
+  - *Why cohesion and not just people.* The dead are drawn from the cohesive
+    part of a cell. Removing x cohesive people from (P, A) gives
+    P' = P − x and A' = (P A − x) / (P − x), so cohesion falls as well as
+    numbers. That matters: near carrying capacity, fewer people means *more*
+    surplus. At equilibrium dS/dP = (Ymax / L) e^(−P/L) − c ≈ −0.26 with
+    today's parameters. So losses in people alone would make a conqueror
+    stronger. Losses in cohesion weaken it, through power (S A) and
+    resistance, and frontier cohesion has to rebuild.
+  - *Cap.* A cell loses at most a share q_max (e.g. 0.05) of its people per
+    pass. Any price beyond that is deferred to later passes (one number per
+    polity, `warDebt`, in snapshots), so one great siege can't empty a
+    heartland in a year.
+  - Only successful conquests are charged. Failed sieges aren't tracked, since
+    "attempts" don't exist in the rules. Defenders pay through sacks (below)
+    and, in Phase 2, war losses on contested cells.
 - **Sack.** A city taken by conquest loses a share s_sack of U and some
   walls (ΔW = −w_sack).
 - **City people resist.** R_j = R₀ + ρ (P_j + U_j) A_j. Defense is already
@@ -157,9 +184,21 @@ dW_c = g_W (1 − W_c) · min(1, T_c / T_wall) − δ_W W_c
   p (1 + U/U_ref). A ruin with walls and people re-founds quickly. **(Q)**
   Should founding also need S > θ there, or should a living city always
   qualify?
-- **(Q)** Should a conqueror move its capital to a bigger city it has taken
-  (Akkad to Babylon-like moves)? Proposed: no in v1. Capitals move only when
-  lost, as now; the explain panel will show it.
+- **Conquerors move to bigger cities on a cultural sliding scale** (decided).
+  After a pass, polity k moves its capital to a city c it holds if
+  U_c > m(d) · U_capital, where d is the cultural distance from c to k's
+  capital and
+
+  m(d) = 1 + (M − 1) · min(1, d / d_ref)
+
+  A city of k's own culture needs only to be bigger (m ≈ 1, with a small
+  margin against flip-flopping). A city of a fully foreign culture must be M
+  times bigger (proposed M = 10). A foreign city 1.5 times the size doesn't
+  win; one 10 times the size does. A voluntary move carries no asabiyya
+  penalty, and the old capital stays a city. Since assimilation pulls the
+  realm toward the capital's culture, a conqueror that moves into a great
+  foreign city slowly takes on that city's culture. That's the Akkadians in
+  Sumer, the Kassites in Babylon, and nothing in the rules names them.
 
 ### 6. Insecurity and nucleation (hypothesis 3, built last, its own switch)
 
@@ -188,7 +227,7 @@ reaching the city.
 - Explain panel:
   - City block: population, walls, tribute and where it comes from, owners
     over time.
-  - The conquest line shows the wall term and the attacker's exhaustion.
+  - The conquest line shows the wall term and what the conquest cost the attacker's heartland.
 
 ## Parameters
 
@@ -199,14 +238,16 @@ reaching the city.
 | T_wall | ~2,000 food/yr | tribute for full building speed |
 | δ_W | 0.002/yr | wall decay (half-life ~350 y) |
 | ω | 2 | how much a full wall raises the conquest bar |
-| c_war | 0.5 | exhaustion per unit of defender strength |
-| ε | 0.05/yr | exhaustion recovery (~20 y) |
+| c_war | 0.5 | heartland losses per unit of defender strength (in units of Π/ρ people) |
+| q_max | 0.05 | most of a heartland cell's people lost per pass |
+| κ_cap | 0.15 | share of each city's tribute sent on to the capital |
+| M | 10 | size ratio a fully foreign city needs to become the capital |
 | s_sack, w_sack | 0.3, 0.2 | share of city people and walls lost to a sack |
 | U_ref | 5,000 | urban size that doubles founding probability |
 | ν_max | 0.7 | top share of farmers living in town under constant insecurity |
 
 The switches are `cities`, `walls` (wall term and sacks), `warCost`
-(exhaustion) and `nucleation`. Each one gets an `ABLATIONS` row. With all of
+(heartland losses) and `nucleation`. Each one gets an `ABLATIONS` row. With all of
 them off, the sim is bit-identical to today's (checked with
 `scripts/statehash.ts`).
 
@@ -226,9 +267,13 @@ Jack after seeing them.
 
 ## Risks
 
-- **Frozen maps.** Walls plus exhaustion could make borders that never move,
-  so consolidation-then-fragmentation would fail. That's why ω, c_war and ε
-  are the main levers, and each piece is switchable.
+- **Frozen maps.** Walls plus war costs could make borders that never move,
+  so consolidation-then-fragmentation would fail. That's why ω and c_war are
+  the main levers, and each piece is switchable.
+- **Burn-out spiral.** Heartland losses lower cohesion, which lowers power
+  and resistance, which invites revolt. That's the point (overextension), but
+  it could also make every conqueror collapse right after its first big war.
+  Watch the lifetimes measure.
 - **City-state lock-in.** If walls are strong early, Sumer never unifies.
   Walls take a century to build, so early states expand first and wall later.
   We'll see if that's enough.
@@ -247,7 +292,7 @@ Jack after seeing them.
    and how big they get; check rank-size.
 2. Walls (building and decay), the conquest bar, sacks and city resistance.
    Batch.
-3. Exhaustion (`warCost`). Batch, and a stasis check. Then re-sweep
+3. Heartland war losses (`warCost`). Batch, and a stasis check. Then re-sweep
    `asabiyyaDecay` (0.0075, 0.01, 0.015), since walls and war costs also cut
    churn.
 4. Persistence: capital moves to the largest city, revolts center on cities,

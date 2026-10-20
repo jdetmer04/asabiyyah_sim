@@ -183,7 +183,7 @@ export const defaultConfig: Readonly<SimConfig> = {
   resistancePerPerson: 0.3,
   hysteresis: 0.2,
   asabiyyaGrowth: 0.1,
-  asabiyyaDecay: 0.015,
+  asabiyyaDecay: 0.01,
   asabiyyaMin: 0.01,
   centerLossPenalty: 0.2,
   rule5: true,
