@@ -28,6 +28,10 @@ export interface Fields {
   cityAt: Int32Array;
   /** City each cell sends its tribute to (0 = none) */
   catchment: Int32Array;
+  /** Walls per cell, 0..1 */
+  walls: Float32Array;
+  /** Insecurity per cell, 0..1 */
+  insecurity: Float32Array;
   /** Capital cell of every living polity */
   capitals: Int32Array;
   /** The year these fields describe */

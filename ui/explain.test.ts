@@ -3,7 +3,7 @@ import { ChangeKind, init } from "../sim/index";
 import { makeTestMap } from "../sim/testMap";
 import { explainHtml } from "./explain";
 
-const opts = (year: number) => ({ year, hysteresis: 0.2, foodPerPerson: 1, fmt: (v: number) => v.toFixed(1), fmtBig: (v: number) => v.toFixed(0) });
+const opts = (year: number) => ({ year, hysteresis: 0.2, foodPerPerson: 1, wallStrength: 2, fmt: (v: number) => v.toFixed(1), fmtBig: (v: number) => v.toFixed(0) });
 
 describe("explain panel", () => {
   const sim = init(makeTestMap(), {}, 3);

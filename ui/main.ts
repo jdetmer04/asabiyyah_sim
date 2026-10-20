@@ -125,6 +125,9 @@ function showCities(f: Fields): void {
     const size = Math.max(4, Math.min(28, 3 * Math.sqrt(u / 300)));
     m.el.style.width = m.el.style.height = `${size.toFixed(1)}px`;
     m.el.classList.toggle("capital", capitals.has(c));
+    // Walls as a dark ring, thicker with stronger walls.
+    const w = f.walls[c];
+    m.el.style.boxShadow = w > 0.05 ? `0 0 0 ${(1.5 + 2.5 * w).toFixed(1)}px #3a2a1a, 0 0 0 ${(2.5 + 2.5 * w).toFixed(1)}px #000` : "";
   }
   for (const [c, m] of cityEls) {
     if (seen.has(c)) continue;
@@ -395,6 +398,7 @@ const EVENT_TYPES: { type: SimEvent["type"]; label: string; on: boolean }[] = [
   { type: "absorbed", label: "absorbed", on: true },
   { type: "died", label: "died", on: true },
   { type: "centerMoved", label: "capital moved", on: false },
+  { type: "sacked", label: "city sacked", on: true },
 ];
 const eventsEl = $<HTMLOListElement>("#events");
 const MAX_SHOWN = 300;
@@ -426,6 +430,8 @@ function eventText(e: SimEvent): string {
       return `${swatch(e.polity)} collapsed`;
     case "centerMoved":
       return `${swatch(e.polity)} moved its capital`;
+    case "sacked":
+      return `${swatch(e.polity)} sacked city #${e.city} of ${swatch(e.from)} (${fmtBig(e.lost)} people lost)`;
   }
 }
 
@@ -550,7 +556,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       );
     }
     inspectEl.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
-    explainEl.innerHTML = explainHtml(c, { year: fields?.year ?? 0, hysteresis: config.hysteresis, foodPerPerson: config.foodPerPerson, fmt, fmtBig });
+    explainEl.innerHTML = explainHtml(c, { year: fields?.year ?? 0, hysteresis: config.hysteresis, foodPerPerson: config.foodPerPerson, wallStrength: config.walls && config.cities ? config.wallStrength : 0, fmt, fmtBig });
   }
 };
 

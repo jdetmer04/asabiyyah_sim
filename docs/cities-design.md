@@ -1,6 +1,6 @@
 # Design: cities, walls and the cost of conquest (draft for review)
 
-ROADMAP Phase 1. Status: **draft, Oct 20, 2026; not built.** It changes Rule 4
+ROADMAP Phase 1. Status: **steps 1–3 built Oct 20, 2026** (see "As built" at the end); steps 4–5 not built. It changes Rule 4
 (conquest) and adds state that feeds back into Rules 3–5, so it needs Jack's OK
 first. Choices marked **(Q)** are still open; **Decided** marks Jack's answers
 from the first review (Oct 20).
@@ -301,3 +301,66 @@ Jack after seeing them.
    shares on held-out seeds, with and without it.
 
 Each step ends with the ablation table updated, as the roadmap requires.
+
+## As built (Oct 20): steps 1–3
+
+Built while Jack was away, with his go-ahead for steps 2 and 3. Two changes
+from the design came out of the batches. Both are switches, so they're easy
+to revert.
+
+**Step 1, cities and tribute:** as designed (`cities`, `urbanGrowth` 0.05,
+`capitalShare` 0.15). `sim/rules/search.ts` is now the one Dijkstra, shared
+with power projection (state hashes unchanged). Tribute searches only through
+the polity's own land and rivers (`ownedOnly`), which keeps the cost down: a
+run is ~25–40% slower than without cities.
+
+Results on held-out seeds:
+- The largest city averages ~5,000 people on the Near East map and ~3,500 on
+  Mesopotamia; the biggest ever is ~10,000.
+- 12–13% of the alluvium's people live in cities, and 11% of Egypt's.
+- The rank-size slope is −0.35, much flatter than Zipf's −1: too many cities
+  of similar size, because every conquered capital stays a city and splits
+  the tribute.
+
+So tribute alone makes towns, not Uruk. That points to nucleation (step 5), a
+bigger capital share, or trade (Phase 4).
+
+**Step 2, walls:** as designed (`walls`, ω `wallStrength` 2, `wallBuild`
+0.02, `wallTribute` 2,000, `wallDecay` 0.002, `sackLoss` 0.3,
+`sackWallLoss` 0.2), with two changes:
+
+- **Walls go up where there is war** (`wallThreat`, on). Building speed is
+  multiplied by the **insecurity** of the city's catchment: a ~50-year moving
+  average of whether a cell or a neighbour was lost by its owner in a pass
+  (state `insecurity`, overlay "Insecurity"). It was planned for step 5 and is
+  brought forward. With walls wherever there was tribute, every capital walled
+  itself: on the Near East map consolidation then fragmentation fell from 23
+  to 12/24, and the alluvium rarely got past 50%. That's the city-state
+  lock-in risk above. With threat-driven walls it's back to 21/24.
+- **City people don't add to resistance by default** (`cityResistance`,
+  off). With them on, big provincial cities revolt so often that births per
+  century went from 68 to 105–142.
+
+Sacks of cities under 500 people (ruins, mostly) happen without an event.
+
+**Step 3, war losses in the heartland:** as designed (`warCost`, c_war
+`warCostRate` 0.5, q_max `warLossMax` 0.05, `warDebt` per polity). In
+practice the cap binds for any polity that keeps conquering, so q_max matters
+more than c_war.
+
+Effects:
+- Egypt goes from 9 to 15/24 with walls on.
+- On Mesopotamia, churn rises from ~49 to ~82 births per century and the
+  median lifetime falls from ~350 to ~290 years: the burn-out the design
+  predicted.
+
+**A target that sits on its threshold.** On the Near East map, alluvial
+concentration is exactly 80% in all 24 seeds at the old defaults, which is
+the pass bar. Density at equilibrium follows static carrying capacity, so
+it's the same 100 cells every run. War losses shift 1–3 of those cells
+elsewhere, and the target fails in most seeds. That's a threshold artifact,
+not a real loss (the alluvium loses ~2% of its people). Jack to decide
+whether the target should look at something less brittle.
+
+Steps 4 (persistence: capital moves, revolts centered on cities, re-founding)
+and 5 (nucleation) are not built.

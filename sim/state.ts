@@ -117,8 +117,8 @@ export type ChangeKind = (typeof ChangeKind)[keyof typeof ChangeKind];
  * Why each cell last changed hands, for the explain panel. Pure
  * bookkeeping: no rule reads it. `pi` is the winning side's figure and `vs`
  * what it had to beat:
- *   Claimed    pi = Pi_k,      vs = R
- *   Conquered  pi = Pi_k,      vs = Pi_owner (the bar was (1 + h) vs)
+ *   Claimed    pi = Pi_k,      vs = R (the bar was (1 + omega wall) R)
+ *   Conquered  pi = Pi_k,      vs = Pi_owner (the bar was (1 + h + omega wall) vs)
  *   Split, Lapsed  pi = Pi_owner, vs = R (the owner's Pi fell below R)
  *   Founded    pi = S,         vs = theta
  */
@@ -130,6 +130,8 @@ export interface ChangeRecord {
   from: Int32Array;
   pi: Float32Array;
   vs: Float32Array;
+  /** Walls of the cell at the change (they raised the bar) */
+  wall: Float32Array;
 }
 
 export function createChangeRecord(cellCount: number): ChangeRecord {
@@ -139,16 +141,18 @@ export function createChangeRecord(cellCount: number): ChangeRecord {
     from: new Int32Array(cellCount),
     pi: new Float32Array(cellCount),
     vs: new Float32Array(cellCount),
+    wall: new Float32Array(cellCount),
   };
 }
 
 /** Records a change of hands at cell j. */
-export function recordChange(c: ChangeRecord, j: number, year: number, kind: ChangeKind, from: number, pi: number, vs: number): void {
+export function recordChange(c: ChangeRecord, j: number, year: number, kind: ChangeKind, from: number, pi: number, vs: number, wall = 0): void {
   c.year[j] = year;
   c.kind[j] = kind;
   c.from[j] = from;
   c.pi[j] = pi;
   c.vs[j] = vs;
+  c.wall[j] = wall;
 }
 
 /** Dynamic state: everything a snapshot must capture. Struct of arrays. */
@@ -177,6 +181,12 @@ export interface DynamicState {
   urban: Float32Array;
   /** City each owned cell sent its tribute to at the last field pass, 0 = none */
   catchment: Int32Array;
+  /** Walls per cell, 0 (none) to 1 (a full circuit); only city cells build them */
+  walls: Float32Array;
+  /** Per polity id: war losses still owed by its heartland, in cohesive people (war.ts) */
+  warDebt: number[];
+  /** Insecurity per cell, 0..1: moving average (~50 y) of whether it or a neighbour was lost by its owner in a field pass */
+  insecurity: Float32Array;
 }
 
 export interface SimContext {
@@ -204,5 +214,8 @@ export function createDynamicState(cellCount: number): DynamicState {
     cityAt: new Int32Array(cellCount),
     urban: new Float32Array(cellCount),
     catchment: new Int32Array(cellCount),
+    walls: new Float32Array(cellCount),
+    insecurity: new Float32Array(cellCount),
+    warDebt: [],
   };
 }

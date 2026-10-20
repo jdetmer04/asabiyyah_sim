@@ -4,6 +4,7 @@ import { gridFor, validateMap, type WorldMap } from "./map";
 import { Rng } from "./rng";
 import { computeStatics } from "./statics";
 import { resistance } from "./rules/asabiyya";
+import { conquestBar } from "./rules/allegiance";
 import { cultureDistance, frontierStrength, seedCulture } from "./rules/culture";
 import { ChangeKind, createDynamicState, createScratch, type ChangeRecord, type City, type DynamicState, type Polity, type SimContext } from "./state";
 import { computeStats, type SimStats } from "./stats";
@@ -33,12 +34,16 @@ export interface Snapshot {
   cityAt: Int32Array;
   urban: Float32Array;
   catchment: Int32Array;
+  walls: Float32Array;
+  insecurity: Float32Array;
+  warDebt: number[];
   rng: [number, number, number, number];
 }
 
 /** A city, as the inspector shows it. */
 export interface CityInfo extends City {
   urban: number;
+  walls: number;
   /** Capital of its holder */
   isCapital: boolean;
   /** Cells that sent it tribute at the last pass */
@@ -55,6 +60,8 @@ export interface CellChange {
   to: number;
   pi: number;
   vs: number;
+  /** Walls at the change */
+  wall: number;
 }
 
 /** A polity's power, Power = tau sum(S+ A), split into its parts. */
@@ -96,7 +103,7 @@ export interface CellInfo {
   /** Cultural distance to the owner's capital (0 if unowned) */
   cultureToCapital: number;
   /** The owning polity, if any */
-  polity: (Polity & { cells: number; population: number; breakdown: PowerBreakdown }) | null;
+  polity: (Polity & { cells: number; population: number; breakdown: PowerBreakdown; warDebt: number }) | null;
   /** The last change of hands, or null if the cell never changed hands */
   change: CellChange | null;
   /** The city on this cell, if any */
@@ -193,6 +200,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
           from: s.change.from.slice(),
           pi: s.change.pi.slice(),
           vs: s.change.vs.slice(),
+          wall: s.change.wall.slice(),
         },
         polities: s.polities.map((p) => ({ ...p })),
         nextPolityId: s.nextPolityId,
@@ -200,6 +208,9 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         cityAt: s.cityAt.slice(),
         urban: s.urban.slice(),
         catchment: s.catchment.slice(),
+        walls: s.walls.slice(),
+        insecurity: s.insecurity.slice(),
+        warDebt: s.warDebt.slice(),
         rng: ctx.rng.getState(),
       };
     },
@@ -218,12 +229,16 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
       s.change.from.set(snap.change.from);
       s.change.pi.set(snap.change.pi);
       s.change.vs.set(snap.change.vs);
+      s.change.wall.set(snap.change.wall);
       s.polities = snap.polities.map((p) => ({ ...p }));
       s.nextPolityId = snap.nextPolityId;
       s.cities = snap.cities.map((c) => ({ ...c }));
       s.cityAt.set(snap.cityAt);
       s.urban.set(snap.urban);
       s.catchment.set(snap.catchment);
+      s.walls.set(snap.walls);
+      s.insecurity.set(snap.insecurity);
+      s.warDebt = snap.warDebt.slice();
       ctx.rng.setState(snap.rng);
       log.truncateAfter(snap.year);
     },
@@ -286,7 +301,7 @@ function polityInfo(s: DynamicState, id: number, cfg: SimConfig): CellInfo["poli
     meanAsabiyya: cells ? sumA / cells : 0,
     topDecileShare: raw > 0 ? top / raw : 0,
   };
-  return { ...s.polities[id - 1], cells, population, breakdown };
+  return { ...s.polities[id - 1], cells, population, breakdown, warDebt: s.warDebt[id] ?? 0 };
 }
 
 function cityInfo(s: DynamicState, id: number): CityInfo | null {
@@ -295,13 +310,13 @@ function cityInfo(s: DynamicState, id: number): CityInfo | null {
   let catchmentCells = 0;
   for (let i = 0; i < s.catchment.length; i++) if (s.catchment[i] === id) catchmentCells++;
   const holder = s.owner[c.cell];
-  return { ...c, urban: s.urban[c.cell], isCapital: holder > 0 && s.polities[holder - 1].center === c.cell, catchmentCells };
+  return { ...c, urban: s.urban[c.cell], walls: s.walls[c.cell], isCapital: holder > 0 && s.polities[holder - 1].center === c.cell, catchmentCells };
 }
 
 function cellChange(s: DynamicState, cell: number): CellChange | null {
   const c = s.change;
   if (c.kind[cell] === ChangeKind.None) return null;
-  return { year: c.year[cell], kind: c.kind[cell] as ChangeKind, from: c.from[cell], to: s.owner[cell], pi: c.pi[cell], vs: c.vs[cell] };
+  return { year: c.year[cell], kind: c.kind[cell] as ChangeKind, from: c.from[cell], to: s.owner[cell], pi: c.pi[cell], vs: c.vs[cell], wall: c.wall[cell] };
 }
 
 /**
@@ -314,7 +329,7 @@ function challenge(ctx: SimContext, cfg: SimConfig, cell: number): CellInfo["now
   const s = ctx.state;
   if (!ctx.map.land[cell]) return null;
   const R = resistance(ctx, cfg, cell);
-  const bar = s.owner[cell] ? (1 + cfg.hysteresis) * s.proj[cell] : R;
+  const bar = conquestBar(ctx, cfg, cell);
   // The challenger may have taken the cell in that pass; then nobody is challenging it yet.
   const k = bestK[cell] === s.owner[cell] ? 0 : bestK[cell];
   return { challenger: k, challengerPi: k ? bestPi[cell] : 0, bar, R };

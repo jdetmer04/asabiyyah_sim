@@ -12,6 +12,8 @@ export interface ExplainOptions {
   hysteresis: number;
   /** c, food per person per year (the current setting) */
   foodPerPerson: number;
+  /** omega, how much full walls raise the conquest bar (the current setting) */
+  wallStrength: number;
   fmt: (v: number) => string;
   fmtBig: (v: number) => string;
 }
@@ -30,10 +32,15 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
     let why = "";
     switch (ch.kind) {
       case ChangeKind.Claimed:
-        why = `${polityRef(ch.to)} claimed it while unclaimed: its power here, Π = ${fmt(ch.pi)}, beat the local resistance R = ${fmt(ch.vs)}.`;
+        why =
+          `${polityRef(ch.to)} claimed it while unclaimed: its power here, Π = ${fmt(ch.pi)}, beat the local resistance R = ${fmt(ch.vs)}` +
+          (ch.wall > 0.01 ? ` raised by walls ${ch.wall.toFixed(2)} to ${fmt((1 + o.wallStrength * ch.wall) * ch.vs)}.` : ".");
         break;
       case ChangeKind.Conquered:
-        why = `${polityRef(ch.to)} took it from ${polityRef(ch.from)}: Π = ${fmt(ch.pi)} against the owner's Π = ${fmt(ch.vs)}; with hysteresis h = ${h} it needed more than ${fmt((1 + h) * ch.vs)} (×${(ch.pi / Math.max(ch.vs, 1e-9)).toFixed(2)}).`;
+        why =
+          `${polityRef(ch.to)} took it from ${polityRef(ch.from)}: Π = ${fmt(ch.pi)} against the owner's Π = ${fmt(ch.vs)}; ` +
+          `with hysteresis h = ${h}${ch.wall > 0.01 ? ` and walls ${ch.wall.toFixed(2)} (ω = ${o.wallStrength})` : ""} ` +
+          `it needed more than ${fmt((1 + h + o.wallStrength * ch.wall) * ch.vs)} (×${(ch.pi / Math.max(ch.vs, 1e-9)).toFixed(2)}).`;
         break;
       case ChangeKind.Split:
         why = `It revolted from ${polityRef(ch.from)} and split off as ${polityRef(ch.to)}: the old owner's Π here, ${fmt(ch.pi)}, had fallen below the local resistance R = ${fmt(ch.vs)}.`;
@@ -56,7 +63,7 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
       : `unclaimed${city.urban < 100 ? ": a ruin" : ""}`;
     out.push(
       `<p><b>City #${city.id}</b>, founded year ${city.foundedYear} as the capital of ${swatch(city.foundedBy)}; ${status}. ` +
-        `${fmtBig(city.urban)} people, fed by tribute of ${fmt(city.tribute)} food a year from ${city.catchmentCells} cells ` +
+        `${fmtBig(city.urban)} people${city.walls > 0.01 ? `, walls ${city.walls.toFixed(2)}` : ", no walls"}, fed by tribute of ${fmt(city.tribute)} food a year from ${city.catchmentCells} cells ` +
         `<span class="muted">(it tends toward ${fmtBig(city.tribute / o.foodPerPerson)} people)</span>.</p>`,
     );
   } else if (c.feeds) {
@@ -91,6 +98,7 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
       `<p><b>${swatch(p.id)}</b>, founded year ${p.birthYear}${p.parentId ? ` (split from ${swatch(p.parentId)})` : ""}: ` +
         `${p.cells} cells, ${fmtBig(p.population)} people.</p>` +
         `<p>Power ${fmt(power)} = surplus ${fmt(b.surplus)} × cohesion ${b.cohesion.toFixed(3)} × extraction τ ${b.extraction}.` +
+        (p.warDebt > 1 ? ` Its heartland still owes ${fmtBig(p.warDebt)} cohesive people in war losses.` : "") +
         ` <span class="muted">Cohesion is asabiyya weighted by surplus (plain mean ${b.meanAsabiyya.toFixed(3)}); its best 10% of cells give ${(100 * b.topDecileShare).toFixed(0)}% of its power.</span></p>`,
     );
   }

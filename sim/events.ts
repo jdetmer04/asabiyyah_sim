@@ -8,7 +8,8 @@ export type SimEvent =
   | { year: number; type: "split"; polity: number; parent: number; cells: number[] }
   | { year: number; type: "absorbed"; polity: number; by: number; center: number }
   | { year: number; type: "died"; polity: number; center: number }
-  | { year: number; type: "centerMoved"; polity: number; from: number; to: number };
+  | { year: number; type: "centerMoved"; polity: number; from: number; to: number }
+  | { year: number; type: "sacked"; city: number; polity: number; from: number; center: number; lost: number };
 
 export type SimEventType = SimEvent["type"];
 

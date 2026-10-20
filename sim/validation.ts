@@ -117,6 +117,11 @@ export class RunRecorder {
   ownedRiverEdges = 0;
   /** Per polity id: largest share of all people it held at any sample. */
   peakShare: number[] = [];
+  /** Stasis: polity-windows (between consecutive samples, polity alive at both) and how many had no border change. */
+  stasisWindows = 0;
+  stasisStill = 0;
+  private prevOwner: Int32Array | null = null;
+
   /** Per sample (from SYNCHRONY_FROM): population-weighted mean asabiyya per tile (NaN where a tile has nobody). */
   readonly tileA: Float64Array[] = [];
   private readonly tileOf: Int32Array;
@@ -219,6 +224,23 @@ export class RunRecorder {
       this.tileA.push(a.map((x, t) => (w[t] > 0 ? x / w[t] : NaN)));
     }
 
+    // Stasis: which polities' territory changed since the last sample.
+    if (this.prevOwner) {
+      const changed = new Uint8Array(nPol);
+      const prev = this.prevOwner;
+      for (let i = 0; i < owner.length; i++) {
+        if (owner[i] === prev[i]) continue;
+        if (owner[i] < nPol) changed[owner[i]] = 1;
+        if (prev[i] < nPol) changed[prev[i]] = 1;
+      }
+      for (const p of polities) {
+        if (p.deathYear !== null || p.birthYear > sim.year - SAMPLE_EVERY) continue;
+        this.stasisWindows++;
+        if (!changed[p.id]) this.stasisStill++;
+      }
+    }
+    this.prevOwner = owner.slice();
+
     // Border ages and river frontiers.
     for (let i = 0; i < grid.cellCount; i++) {
       for (let d = 0; d < 3; d++) {
@@ -271,6 +293,10 @@ export interface RunScore {
   synchrony: number;
   /** City measures, means over samples from year 300 (cities.ts) */
   urban: UrbanScore;
+  /** Share of polity-windows (SAMPLE_EVERY years, polity alive throughout) with no border change at all */
+  stasis: number;
+  /** Cities sacked per century */
+  sacksPerCentury: number;
 }
 
 export interface UrbanScore {
@@ -397,6 +423,8 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
     lifetimes: lifetimes(sim, rec),
     synchrony: synchrony(rec.tileA),
     urban: urbanScore(after(300)),
+    stasis: rec.stasisStill / Math.max(1, rec.stasisWindows),
+    sacksPerCentury: (100 * sim.events.filter((e) => e.type === "sacked").length) / Math.max(1, sim.year),
   };
 }
 

@@ -40,7 +40,11 @@ export const ABLATIONS: { name: string; what: string; config: Partial<SimConfig>
   { name: "no wind rule", what: "every river is towed upstream (windAssistRef 0)", config: { windAssistRef: 0 } },
   { name: "no culture dynamics", what: "the year-0 culture map never changes (still keys frontiers)", config: { culture: false } },
   { name: "no cultural frontier", what: "any different owner is a full frontier (culture still evolves)", config: { cultureFrontier: false } },
-  { name: "no cities", what: "no cities, tribute or urban people", config: { cities: false } },
+  { name: "no war losses", what: "conquest costs the conqueror nothing", config: { warCost: false } },
+  { name: "walls everywhere", what: "cities wall themselves wherever there is tribute, not only where insecure", config: { wallThreat: false } },
+  { name: "with city resistance", what: "city people add to their cell's resistance (on: more revolts)", config: { cityResistance: true } },
+  { name: "no walls", what: "cities but no walls or sacks", config: { walls: false } },
+  { name: "no cities", what: "no cities, tribute or urban people (nor walls)", config: { cities: false } },
   { name: "no culture", what: "both of the above: the pre-culture sim", config: { culture: false, cultureFrontier: false } },
 ];
 
@@ -171,14 +175,14 @@ async function runAblation(seeds: number[], years: number, config: string, map: 
     `Seeds ${seedSpec(seeds)} (${seeds.length}) x ${years} years. Base config: \`${config}\`. ${secs.toFixed(0)} s.`,
     "Each row switches one mechanism off; cells give seeds passing, bold where they differ from the baseline.",
     "",
-    `| Switched off | ${names.join(" | ")} | Births per century | Median lifetime (y) | Polities lasting 300+ y | Synchrony | Largest city | Urban % alluvium / Egypt |`,
-    `| --- | ${names.map(() => "---").join(" | ")} | --- | --- | --- | --- | --- | --- |`,
+    `| Switched off | ${names.join(" | ")} | Births per century | Median lifetime (y) | Polities lasting 300+ y | Synchrony | Largest city | Urban % alluvium / Egypt | Stasis % | Sacks per century |`,
+    `| --- | ${names.map(() => "---").join(" | ")} | --- | --- | --- | --- | --- | --- | --- | --- |`,
   ];
   rows.forEach((row, i) => {
     const counts = names.map((_, t) => cell(passes(row.results, t), passes(baseline, t), i === 0));
     const m = (f: (x: RunScore) => number, d: number) => mean(row.results, f).toFixed(d);
     lines.push(
-      `| ${row.name} | ${counts.join(" | ")} | ${m((x) => x.birthsPerCentury, 0)} | ${m((x) => x.lifetimes.median, 0)} | ${m((x) => x.lifetimes.longLived, 1)} | ${m((x) => x.synchrony, 3)} | ${m((x) => x.urban.meanLargest, 0)} | ${m((x) => 100 * x.urban.coreShare, 1)} / ${m((x) => 100 * x.urban.egyptShare, 1)} |`,
+      `| ${row.name} | ${counts.join(" | ")} | ${m((x) => x.birthsPerCentury, 0)} | ${m((x) => x.lifetimes.median, 0)} | ${m((x) => x.lifetimes.longLived, 1)} | ${m((x) => x.synchrony, 3)} | ${m((x) => x.urban.meanLargest, 0)} | ${m((x) => 100 * x.urban.coreShare, 1)} / ${m((x) => 100 * x.urban.egyptShare, 1)} | ${m((x) => 100 * x.stasis, 1)} | ${m((x) => x.sacksPerCentury, 1)} |`,
     );
   });
   lines.push(
@@ -221,6 +225,8 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     `Lifetimes of significant polities (ever >= 1% of all people), means over seeds: ${mean((r) => r.lifetimes.count).toFixed(0)} per run, ` +
       `median ${mean((r) => r.lifetimes.median).toFixed(0)} y, ${mean((r) => r.lifetimes.longLived).toFixed(1)} lasting 300+ y, longest ${mean((r) => r.lifetimes.longest).toFixed(0)} y.`,
     `Synchrony of cohesion cycles across ~300 km tiles (phi: 0 independent, 1 in step): ${mean((r) => r.synchrony).toFixed(3)}.`,
+    `Stasis (share of 25-year windows in which a living polity's borders didn't change): ${(100 * mean((r) => r.stasis)).toFixed(1)}%; ` +
+      `${mean((r) => r.sacksPerCentury).toFixed(1)} cities sacked per century.`,
     `Cities (means over seeds, from year 300): largest ${mean((r) => r.urban.meanLargest).toFixed(0)} people (biggest ever ${mean((r) => r.urban.largestEver).toFixed(0)}), ` +
       `rank-size slope ${mean((r) => r.urban.rankSize).toFixed(2)} (Zipf: -1), urban share of people ${(100 * mean((r) => r.urban.coreShare)).toFixed(1)}% in the alluvium` +
       `${results[0]?.targets.some((t) => t.name === "Egypt unifies easily") ? `, ${(100 * mean((r) => r.urban.egyptShare)).toFixed(1)}% in Egypt` : ""}.`,

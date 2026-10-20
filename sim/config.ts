@@ -131,6 +131,30 @@ export interface SimConfig {
   urbanGrowth: number;
   /** kappa_cap: share of every other city's tribute sent on to the capital (decayed by distance) */
   capitalShare: number;
+  /** Walls on (step 2): cities build walls, walls raise the bar for conquest, conquest sacks, city people resist */
+  walls: boolean;
+  /** City people count in their cell's resistance (rho (P + U) A), with walls on */
+  cityResistance: boolean;
+  /** Walls are built in proportion to insecurity (how often the city's catchment changes hands); off: wherever there is tribute */
+  wallThreat: boolean;
+  /** g_W: yearly wall building rate at full tribute (and, with wallThreat, full insecurity) */
+  wallBuild: number;
+  /** T_wall: tribute (food/yr) at which a city builds walls at full speed */
+  wallTribute: number;
+  /** delta_W: yearly decay of walls */
+  wallDecay: number;
+  /** omega: how much a full wall raises the conquest bar, (1 + h + omega W) Pi_owner, or (1 + omega W) R if unclaimed */
+  wallStrength: number;
+  /** War losses on (step 3): conquest costs the conqueror's heartland cohesive people (sim/rules/war.ts) */
+  warCost: boolean;
+  /** c_war: cohesive people lost per unit of the defender's strength, Pi_owner (1 + omega W) / rho */
+  warCostRate: number;
+  /** q_max: most of a heartland cell's cohesive people lost per field pass; the rest of the debt waits */
+  warLossMax: number;
+  /** Share of a city's people lost when it is taken by conquest */
+  sackLoss: number;
+  /** Wall lost when a city is taken by conquest */
+  sackWallLoss: number;
   /** N: years between power-field / allegiance passes */
   fieldInterval: number;
   /** Years between full-state snapshots for timeline scrubbing */
@@ -206,6 +230,18 @@ export const defaultConfig: Readonly<SimConfig> = {
   cities: true,
   urbanGrowth: 0.05,
   capitalShare: 0.15,
+  walls: true,
+  cityResistance: false,
+  wallThreat: true,
+  wallBuild: 0.02,
+  wallTribute: 2000,
+  wallDecay: 0.002,
+  wallStrength: 2,
+  warCost: true,
+  warCostRate: 0.5,
+  warLossMax: 0.05,
+  sackLoss: 0.3,
+  sackWallLoss: 0.2,
   fieldInterval: 5,
   snapshotInterval: 50,
 };

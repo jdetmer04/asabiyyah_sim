@@ -229,6 +229,13 @@ Because d jumps at contested river crossings and at ridge edges, the point where
 >
 > Tried and rejected: also requiring a challenger to beat R\_j before taking an owned cell. It increased churn rather than reducing it.
 
+> **Revised (Oct 20, 2026, cities steps 2–3; Jack approved the design in [cities-design.md](cities-design.md)).**
+> - Walls W\_j (0–1, city cells only) raise both bars. An owned cell needs Π\_k(j) > (1 + h + ω W\_j) Π\_owner(j); an unclaimed one needs Π\_k(j) > (1 + ω W\_j) R\_j.
+> - Walls are built from a city's tribute in proportion to the insecurity of its catchment, and decay slowly.
+> - A city taken by conquest is sacked: it loses part of its people and walls.
+> - Each conquest also costs the conqueror c\_war Π\_owner(j)(1 + ω W\_j)/ρ cohesive people, paid by its culturally weighted heartland, at most q\_max of a cell per pass. The losses come out of the cohesive part, so A falls as well as P (a burn-out of the conqueror's core).
+> - All of this is switchable (`walls`, `wallThreat`, `warCost`); with them off, the rule above is unchanged. Why and how it was tuned: cities-design.md, "As built".
+
 ### Rule 5 — Asabiyya and fission
 
 Cohesion grows where a cell faces outsiders and decays in the secure interior, after Turchin's metaethnic-frontier model.

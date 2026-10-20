@@ -2,12 +2,13 @@ import type { SimConfig } from "./config";
 import type { EventLog } from "./events";
 import { allegiance, settlePolities } from "./rules/allegiance";
 import { asabiyya } from "./rules/asabiyya";
-import { cities } from "./rules/cities";
+import { cities, updateInsecurity } from "./rules/cities";
 import { culture } from "./rules/culture";
 import { fission } from "./rules/fission";
 import { growth, migration } from "./rules/population";
 import { computePower, founding, projectFields } from "./rules/power";
 import { production } from "./rules/production";
+import { warLosses } from "./rules/war";
 import type { SimContext } from "./state";
 
 /**
@@ -26,11 +27,13 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
   if (year % config.fieldInterval === 0) {
     computePower(ctx, config); //  5. Power (Rule 3) ...
     projectFields(ctx, config); //    ... and cost-distance fields (Rule 3)
-    const takenBy = allegiance(ctx, config); // 6. Allegiance (Rule 4),
+    const takenBy = allegiance(ctx, config, log); // 6. Allegiance (Rule 4),
     if (config.rule5) fission(ctx, config, log); // fission (Rule 5),
     settlePolities(ctx, config, log, takenBy); // deaths and center moves,
+    if (config.warCost) warLosses(ctx, config); //  war losses in conquerors' heartlands
     founding(ctx, config, log); //                polity formation (Rule 3)
-    if (config.cities) cities(ctx, config); //     cities: capitals, tribute, urban people
+    if (config.cities && config.walls) updateInsecurity(ctx, config);
+    if (config.cities) cities(ctx, config); //     cities: capitals, tribute, urban people, walls
     if (config.culture) culture(ctx, config); // 7. Culture: contact, drift, assimilation
   }
   // 8. Events are emitted by the rules above via `log`.

@@ -14,11 +14,17 @@ import { resistance } from "./asabiyya";
  *   stops instead of at a fixed reach. (Both the farmed-land rule and the
  *   small baseline R0 are our additions to the spec.)
  * - Owned j switches to challenger k if Pi_k(j) > (1 + h) Pi_owner(j).
+ * - Walls (docs/cities-design.md, step 2) raise both bars: (1 + h + omega W_j)
+ *   Pi_owner(j) for an owned cell, (1 + omega W_j) R_j for an unclaimed one.
+ *   A city taken by conquest is sacked: it loses sackLoss of its people and
+ *   sackWallLoss of its walls.
+ * - With warCost, each conquest adds its price to the conqueror's war debt,
+ *   paid by its heartland in warLosses() (war.ts).
  *
  * Returns, per polity id, who took its cells this pass (0 if nobody), for
  * settlePolities() to tell "absorbed" from "died".
  */
-export function allegiance(ctx: SimContext, config: SimConfig): Int32Array {
+export function allegiance(ctx: SimContext, config: SimConfig, log: EventLog): Int32Array {
   const { map } = ctx;
   const { owner, proj, polities } = ctx.state;
   const { bestK, bestPi } = ctx.scratch;
@@ -26,7 +32,7 @@ export function allegiance(ctx: SimContext, config: SimConfig): Int32Array {
   const n = owner.length;
   const takenBy = new Int32Array(polities.length + 1);
 
-  const { change, year } = ctx.state;
+  const { change, year, walls, urban, cityAt } = ctx.state;
   const next = owner.slice();
   for (let j = 0; j < n; j++) {
     const k = bestK[j];
@@ -35,18 +41,45 @@ export function allegiance(ctx: SimContext, config: SimConfig): Int32Array {
     if (cur === 0) {
       if (Ymax[j] <= 0) continue;
       const R = resistance(ctx, config, j);
-      if (bestPi[j] > R) {
+      if (bestPi[j] > (1 + wallTerm(ctx, config, j)) * R) {
         next[j] = k;
-        recordChange(change, j, year, ChangeKind.Claimed, 0, bestPi[j], R);
+        recordChange(change, j, year, ChangeKind.Claimed, 0, bestPi[j], R, walls[j]);
       }
-    } else if (bestPi[j] > (1 + config.hysteresis) * proj[j]) {
+    } else if (bestPi[j] > (1 + config.hysteresis + wallTerm(ctx, config, j)) * proj[j]) {
       next[j] = k;
+      // War losses (war.ts): the defender's strength in cohesive people, owed by k's heartland.
+      if (config.warCost) {
+        const price = (config.warCostRate * proj[j] * (1 + wallTerm(ctx, config, j))) / config.resistancePerPerson;
+        ctx.state.warDebt[k] = (ctx.state.warDebt[k] ?? 0) + price;
+      }
       takenBy[cur] = k;
-      recordChange(change, j, year, ChangeKind.Conquered, cur, bestPi[j], proj[j]);
+      recordChange(change, j, year, ChangeKind.Conquered, cur, bestPi[j], proj[j], walls[j]);
+      if (cityAt[j] && config.cities && config.walls) {
+        const lost = urban[j] * config.sackLoss;
+        // Ruins are taken without an event; the log keeps sacks of real cities.
+        if (urban[j] >= SACK_EVENT_MIN) log.emit({ year, type: "sacked", city: cityAt[j], polity: k, from: cur, center: j, lost });
+        urban[j] -= lost;
+        walls[j] = Math.max(0, walls[j] - config.sackWallLoss);
+      }
     }
   }
   owner.set(next);
   return takenBy;
+}
+
+/** Cities smaller than this are sacked without an event. */
+const SACK_EVENT_MIN = 500;
+
+/** omega W_j: how much cell j's walls raise the bar for taking it (0 with walls off). */
+function wallTerm(ctx: SimContext, config: SimConfig, j: number): number {
+  return config.cities && config.walls ? config.wallStrength * ctx.state.walls[j] : 0;
+}
+
+/** What a challenger's Pi must beat to take cell j now: (1 + h + omega W) Pi_owner if owned, (1 + omega W) R if unclaimed. */
+export function conquestBar(ctx: SimContext, config: SimConfig, j: number): number {
+  const { owner, proj } = ctx.state;
+  const w = wallTerm(ctx, config, j);
+  return owner[j] ? (1 + config.hysteresis + w) * proj[j] : (1 + w) * resistance(ctx, config, j);
 }
 
 /**

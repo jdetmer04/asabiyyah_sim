@@ -186,6 +186,22 @@ export const overlays: Overlay[] = [
     },
   },
   {
+    id: "walls",
+    label: "City walls",
+    unit: "walls (1 = full circuit)",
+    dynamic: true,
+    values: ({ map, fields }) => fields?.walls ?? new Float32Array(map.land.length),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
+  },
+  {
+    id: "insecurity",
+    label: "Insecurity (recent losses nearby)",
+    unit: "share of passes, ~50 y average",
+    dynamic: true,
+    values: ({ map, fields }) => fields?.insecurity ?? new Float32Array(map.land.length),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 0.5, log: false }),
+  },
+  {
     id: "catchment",
     label: "Tribute catchments",
     unit: "city",

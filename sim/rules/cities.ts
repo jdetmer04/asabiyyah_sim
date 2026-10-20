@@ -20,12 +20,45 @@ import { costSearch } from "./search";
  *   dU = r_U (T - c U) / c, integrated exactly over the field interval. A
  *   city whose holder died, or that lost its hinterland, empties at that rate.
  *
+ * - Walls (step 2, `walls`): dW = g_W (1 - W) min(1, T / T_wall) I - delta_W W,
+ *   where I is the mean insecurity of the city's catchment (with wallThreat;
+ *   else 1): walls go up where there is war, and a city deep inside a
+ *   secure realm lets them decay (half-life ~350 years). Walls raise the conquest bar
+ *   (allegiance.ts).
+ *
  * Tribute is surplus that nothing else uses (S = sigma Y, the set-aside), so
- * rural people are untouched, and in this step urban people affect no other
- * rule: with cities on or off, P, A and owners are bit-identical.
+ * rural people are untouched. Cities alone affect no other rule; with walls
+ * on, city people count in the city's resistance and walls in Rule 4.
  * Runs in the field pass after allegiance, fission and founding; polities in
  * id order, cities in id order.
  */
+
+/** Insecurity averages losses over about this many years. */
+export const INSECURITY_YEARS = 50;
+
+/**
+ * Insecurity: per cell, a moving average over ~INSECURITY_YEARS of "this cell
+ * or a neighbour was lost by its owner this pass" (conquered or revolted;
+ * claiming empty land doesn't count). Compares owners now with owners when
+ * this pass's fields were computed, so call after allegiance and fission.
+ */
+export function updateInsecurity(ctx: SimContext, config: SimConfig): void {
+  const { grid } = ctx;
+  const { owner, insecurity } = ctx.state;
+  const before = ctx.scratch.ownerAtField;
+  const n = owner.length;
+  const lost = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (before[i] !== 0 && owner[i] !== before[i]) lost[i] = 1;
+  const keep = Math.exp(-config.fieldInterval / INSECURITY_YEARS);
+  for (let i = 0; i < n; i++) {
+    let hit = lost[i];
+    for (let d = 0; d < 6 && !hit; d++) {
+      const j = grid.neighbors[i * 6 + d];
+      if (j >= 0 && lost[j]) hit = 1;
+    }
+    insecurity[i] = insecurity[i] * keep + hit * (1 - keep);
+  }
+}
 
 /** Tribute from cells costlier than lambda * ln(1000) away is < 0.1% of their surplus: cut off there. */
 const REACH_CUTOFF = Math.log(1000);
@@ -56,22 +89,27 @@ export function cities(ctx: SimContext, config: SimConfig): void {
   catchment.fill(0);
   const { label } = ctx.scratch;
   const tribute = new Float64Array(s.cities.length + 1);
+  const threat = new Float64Array(s.cities.length + 1);
+  const cells = new Int32Array(s.cities.length + 1);
+  const { insecurity } = s;
   for (const p of polities) {
     const list = held[p.id];
     if (p.deathYear !== null || !list) continue;
     const k = p.id;
     const capital = cityAt[p.center];
     const ids = [capital, ...list.filter((c) => c !== capital)];
-    const cells = ids.map((c) => s.cities[c - 1].cell);
+    const sources = ids.map((c) => s.cities[c - 1].cell);
     costSearch(
       ctx,
       config,
       k,
-      cells,
+      sources,
       dMax,
       (u, d) => {
         if (owner[u] !== k) return;
         catchment[u] = label[u];
+        threat[label[u]] += insecurity[u];
+        cells[label[u]]++;
         if (S[u] > 0) tribute[label[u]] += S[u] * Math.exp(-d / lambda);
       },
       label,
@@ -105,9 +143,17 @@ export function cities(ctx: SimContext, config: SimConfig): void {
 
   // Urban people relax toward T / c.
   const relax = 1 - Math.exp(-config.urbanGrowth * config.fieldInterval);
+  const N = config.fieldInterval;
+  const { walls } = s;
   for (const c of s.cities) {
     c.tribute = tribute[c.id];
     const target = c.tribute / config.foodPerPerson;
     urban[c.cell] += (target - urban[c.cell]) * relax;
+    if (!config.walls) continue;
+    // Walls: dW = a (1 - W) - delta_W W with a = g_W min(1, T / T_wall), integrated exactly over N years.
+    const threatened = config.wallThreat ? (cells[c.id] ? threat[c.id] / cells[c.id] : 0) : 1;
+    const a = config.wallBuild * Math.min(1, c.tribute / config.wallTribute) * threatened;
+    const rate = a + config.wallDecay;
+    if (rate > 0) walls[c.cell] += (a / rate - walls[c.cell]) * (1 - Math.exp(-rate * N));
   }
 }

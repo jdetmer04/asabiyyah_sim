@@ -30,17 +30,19 @@ function postState(replace: boolean): void {
   const urban = sim.state.urban.slice();
   const cityAt = sim.state.cityAt.slice();
   const catchment = sim.state.catchment.slice();
+  const walls = sim.state.walls.slice();
+  const insecurity = sim.state.insecurity.slice();
   const capitals = Int32Array.from(sim.state.polities.filter((p) => p.deathYear === null).map((p) => p.center));
   ctx.postMessage(
     {
       type: "state",
       stats: sim.stats(),
-      fields: { P, S, owner, proj, A, culture, changeYear, urban, cityAt, catchment, capitals, year: sim.year },
+      fields: { P, S, owner, proj, A, culture, changeYear, urban, cityAt, catchment, walls, insecurity, capitals, year: sim.year },
       maxYear: timeline.maxYear,
       events: { replace, items },
       history: replace ? timeline.statsHistory() : undefined,
     },
-    [P.buffer, S.buffer, owner.buffer, proj.buffer, A.buffer, ...culture.map((c) => c.buffer), changeYear.buffer, urban.buffer, cityAt.buffer, catchment.buffer, capitals.buffer],
+    [P.buffer, S.buffer, owner.buffer, proj.buffer, A.buffer, ...culture.map((c) => c.buffer), changeYear.buffer, urban.buffer, cityAt.buffer, catchment.buffer, walls.buffer, insecurity.buffer, capitals.buffer],
   );
 }
 
