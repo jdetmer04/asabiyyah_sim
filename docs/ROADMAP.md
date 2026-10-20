@@ -99,7 +99,7 @@ docs/culture-design.md did.
 
 ### Phase 1: Cities, walls and the cost of conquest (the biggest lever)
 
-Addresses gaps 1, 3, 5 and part of 2. Design doc first: [cities-design.md](cities-design.md) (draft Oct 20, awaiting Jack's review).
+Addresses gaps 1, 3, 5 and part of 2. Design: [cities-design.md](cities-design.md). **Steps 1–3 built Oct 20** (cities and tribute, threat-driven walls, war losses in the heartland; results in STATUS.md). Next: step 4 (persistence) and step 5 (nucleation); open question on the Near East alluvial-concentration target, which sits exactly on its threshold.
 
 - **Cities are where surplus goes.** A share of what a polity extracts flows to
   its capital and feeds an urban population above local carrying capacity

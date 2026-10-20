@@ -1,7 +1,36 @@
 # Status and to-dos
 
-Last updated 2026-10-20, after Phase 0 of [ROADMAP.md](ROADMAP.md) (explain panel, ablation table, oases, Urmia seeds; the cohesion-decay question is open, see below). Older sections below are from Oct 18. Design spec:
+Last updated 2026-10-20 (evening), after Phase 1 steps 1–3 (cities, walls, war losses; see [cities-design.md](cities-design.md), "As built") and Phase 0 of [ROADMAP.md](ROADMAP.md). Older sections below are from Oct 18. Design spec:
 [core-rules.md](core-rules.md). Working rules and decisions: [CLAUDE.md](../CLAUDE.md).
+
+## Phase 1 steps 1–3 (Oct 20, evening)
+
+Built while Jack was away. Defaults: cities on; walls on, built where insecure (`wallThreat`), ω = 2; city resistance off; war losses on (c_war 0.5, cap 5% per pass); decay 0.01.
+
+Ablation, held-out seeds 13–36 (full tables in reports/ablation-*.md):
+
+| Near East | Alluvium | City-states | Consol. | Highlands | Rivers | Egypt | Births/c | Median life | Stasis | Largest city |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| baseline (all on) | **5** | 22 | 21 | 24 | 24 | 15 | 64 | 391 y | 65% | 5,300 |
+| no war losses | 24 | 23 | 21 | 24 | 24 | **9** | 61 | 453 y | 70% | 5,100 |
+| walls everywhere | 14 | 22 | **14** | 24 | 24 | 13 | 46 | 498 y | 77% | 6,000 |
+| with city resistance | 9 | 22 | 22 | 24 | 24 | 15 | 87 | 372 y | 64% | 5,400 |
+| no cities (= no walls) | 4 | 22 | 22 | 24 | 24 | 16 | 74 | 342 y | 62% | — |
+
+| Mesopotamia | Alluvium | City-states | Consol. | Highlands | Rivers | Births/c | Median life | Stasis | Largest city |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| baseline (all on) | 24 | 24 | 22 | 24 | 24 | 82 | 288 y | 33% | 3,900 |
+| no war losses | 24 | 23 | 24 | 24 | 24 | 49 | 353 y | 35% | 3,500 |
+| walls everywhere | 24 | 24 | 17 | 24 | 24 | 65 | 338 y | 43% | 4,100 |
+| no cities (= no walls) | 24 | 24 | 22 | 24 | 24 | 90 | 276 y | 30% | — |
+
+What it says:
+- **Walls built where insecure** keep rivers as frontiers at 24/24 on the Near East map (it was 21 without them) and raise stasis. Walls built wherever there is tribute lock the alluvium into city-states (consolidation 14/24).
+- **Walls cost Egypt** (9/24 without war losses). **War losses restore it** (15/24), but raise Mesopotamian churn (49 → 82 births per century) and shorten lives there: conquerors burn out.
+- **Near East alluvial concentration fails (5/24), but it's an artifact:** every seed sat exactly on the 80% bar before, and war losses move 1–3 of the densest 100 cells elsewhere. Needs Jack's call on the target.
+- **Cities stay small:** largest ~4–5k, rank-size slope −0.35 against Zipf's −1, 12–15% urban. Sumer is barely more urban than Egypt (14.5% vs 12.2%), so the insecurity-urbanization hypothesis needs nucleation (step 5).
+- Not checked in a browser: the built-in browser pane has no WebGL. Unit tests and text output only, so the overlays, city markers and explain panel need a look.
+- Steps 4 (persistence) and 5 (nucleation) aren't built.
 
 ## Phase 0 results (Oct 20)
 
