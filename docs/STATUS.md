@@ -33,7 +33,7 @@ Mesopotamia:
 
 What it says:
 - **The wind rule is what makes Egypt work** (14 → 0 without it). Cultural frontiers are second (14 → 7).
-- **The northern-delta marsh holds Egypt back** (14 → 22 without marsh). On Mesopotamia marsh is what keeps city-states first (24 → 20 without it). So marsh does its job in Sumer and hurts in the delta; the delta polygon (or marsh's refuge cost on a sailed river) is worth a look.
+- **The northern-delta marsh holds Egypt back** (14 → 22 without marsh). It's the refuge (travel) cost, not the food: `marshCrossCost: 0` alone gives Egypt 20/24, and marsh barely changes the delta's food potential. The marsh polygon covers 46 of the delta's 100 farmed hexes (~38 hex-equivalents), and the delta holds ~62% of Egypt's food potential, so "Egypt unified" mostly means "the delta unified". On Mesopotamia marsh is what keeps city-states first (24 → 20 without it). So marsh does its job in Sumer and hurts in the delta; the delta polygon (or marsh's refuge cost on a sailed river) is worth a look.
 - **Cultural frontiers synchronize the cycles** (φ 0.40 → 0.11 without them) and double births per century. Frontiers between peoples are long fixed lines, so every state facing them gains and loses cohesion together.
 - Oases change no target (expected: they're small and remote). Differences of 1–3 seeds are within run-to-run noise at 24 seeds.
 - The baseline moved from the Oct 18 table (Near East city-states 22 → 20, consolidation 19 → 21, Egypt 16 → 14) because of the Urmia and Troy seed fix and the oases.
@@ -50,7 +50,9 @@ What it says:
 | Median lifetime of significant polities | 310 → 488 y | 275 → 415 y |
 | Synchrony φ | 0.40 → 0.26 | 0.37 → 0.25 |
 
-Longer-lived states and much less churn, at the cost of 5 seeds of rivers as frontiers on the Near East map and slightly fewer consolidation episodes. By φ, slower decay makes cycles *less* synchronized, not more, which doesn't match what Jack saw by eye. Either φ over 300 km tiles of asabiyya misses the in-step pattern (it may be in polity births or collapses rather than cohesion), or that pattern is seed-specific. Worth checking together before adopting.
+An intermediate `asabiyyaDecay` of 0.01 (same seeds): Near East city-states 24, consolidation 23, rivers 21, Egypt 15, 68 births per century, median lifetime 401 y, φ 0.32; Mesopotamia city-states 23, consolidation 23, rivers 24, 52 births per century, median lifetime 341 y, φ 0.30. At least as good as the baseline on every target but Near East rivers (−3), with ~30–45% less churn.
+
+Halving it gives longer-lived states and much less churn, at the cost of 5 seeds of rivers as frontiers on the Near East map and slightly fewer consolidation episodes. By φ, slower decay makes cycles *less* synchronized, not more, which doesn't match what Jack saw by eye. Either φ over 300 km tiles of asabiyya misses the in-step pattern (it may be in polity births or collapses rather than cohesion), or that pattern is seed-specific. Worth checking together before adopting.
 
 **Urmia fiefdoms (fixed):** the Urmia-basin culture seed, and the Troy seed, sat on water cells and spread nowhere. The basin was split between Transcaucasia (Kura-Araxes) to the north and the Lullubi (Zagros) to the south, with the cultural frontier across the lake. Moved to Hasanlu (Urmia, Kura-Araxes-related Period VII) and to Troy's real position. Now the whole basin is Kura-Araxes and the frontier runs along the Zagros south of it. A check asserts every seed is on land.
 

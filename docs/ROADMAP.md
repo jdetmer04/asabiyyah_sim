@@ -100,7 +100,7 @@ docs/culture-design.md did.
 
 ### Phase 1: Cities, walls and the cost of conquest (the biggest lever)
 
-Addresses gaps 1, 3, 5 and part of 2. Design doc first (`docs/cities-design.md`).
+Addresses gaps 1, 3, 5 and part of 2. Design doc first: [cities-design.md](cities-design.md) (draft Oct 20, awaiting Jack's review).
 
 - **Cities are where surplus goes.** A share of what a polity extracts flows to
   its capital and feeds an urban population above local carrying capacity
