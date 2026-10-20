@@ -1,0 +1,55 @@
+{
+  "description": "Spring and groundwater oases: farmland watered whatever the rain or rivers. Each oasis is a point and an area (km^2) of spring-fed farmland; the pipeline fills that area into the nearest land hexes (pipeline/oases.py), and the sim treats it as fully irrigated (Rule 1). Areas are orders of magnitude, mostly modern or early-modern extents, since ancient ones are rarely known; where no figure was found the area is a rough estimate and says so. Sources in each entry's notes. Oases off a map's grid are skipped.",
+  "oases": [
+    {
+      "name": "Jericho (Ein es-Sultan)",
+      "lon": 35.44, "lat": 31.87, "areaKm2": 10,
+      "notes": "The largest spring of the lower Jordan valley, irrigating about 10 km^2 today (ANERA, 'Smart water system makes Jericho bloom'); irrigation there goes back to the Neolithic."
+    },
+    {
+      "name": "Damascus Ghouta",
+      "lon": 36.30, "lat": 33.51, "areaKm2": 200,
+      "notes": "Barada-fed gardens around Damascus: about 20 x 10 km (Muhammad Kurd Ali), 190 km^2 in a 2000 survey, up to 370 km^2 at its largest (Wikipedia, 'Ghuta'). The Barada is too small to be a river on our maps (under 15 m^3/s), so the Ghouta comes in here."
+    },
+    {
+      "name": "Palmyra (Efqa spring)",
+      "lon": 38.27, "lat": 34.55, "areaKm2": 4,
+      "notes": "About 400-420 ha of palm and olive gardens before the civil war (Wikipedia, 'Efqa Spring'; Reporterre)."
+    },
+    {
+      "name": "Dakhla",
+      "lon": 29.08, "lat": 25.55, "areaKm2": 50,
+      "notes": "ROUGH ESTIMATE, no ancient figure found. Scattered fields along ~100 km of the depression; an Old Kingdom governors' seat at Balat (Ayn Asil)."
+    },
+    {
+      "name": "Kharga",
+      "lon": 30.55, "lat": 25.45, "areaKm2": 30,
+      "notes": "ROUGH ESTIMATE, no ancient figure found. Irrigated farming is attested from the First Intermediate Period at the latest (Bagnall and Tallet, The Great Oasis of Egypt, 2019)."
+    },
+    {
+      "name": "Bahariya",
+      "lon": 28.86, "lat": 28.35, "areaKm2": 15,
+      "notes": "ROUGH ESTIMATE, no ancient figure found."
+    },
+    {
+      "name": "Farafra",
+      "lon": 27.97, "lat": 27.06, "areaKm2": 5,
+      "notes": "ROUGH ESTIMATE, no ancient figure found."
+    },
+    {
+      "name": "Siwa",
+      "lon": 25.52, "lat": 29.20, "areaKm2": 20,
+      "notes": "ROUGH ESTIMATE. West of 26E, so off the near_east map for now."
+    },
+    {
+      "name": "Dilmun (northern Bahrain)",
+      "lon": 50.52, "lat": 26.20, "areaKm2": 40,
+      "notes": "Spring-fed date gardens on a ~5 km strip of the north coast; about 42 km^2 under cultivation today (Bahrain Ministry of Works, FAO NENA 2015). Qal'at al-Bahrain and the Barbar temple spring are here."
+    },
+    {
+      "name": "al-Hasa",
+      "lon": 49.60, "lat": 25.40, "areaKm2": 85,
+      "notes": "ROUGH ESTIMATE from the extent of the modern palm oasis (one of the world's largest). Dilmun's mainland hinterland in eastern Arabia."
+    }
+  ]
+}

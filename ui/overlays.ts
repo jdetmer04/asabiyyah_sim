@@ -92,6 +92,13 @@ export const overlays: Overlay[] = [
     style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
   {
+    id: "oasis",
+    label: "Oases",
+    unit: "spring-fed share",
+    values: ({ map }) => map.oasis ?? new Float32Array(map.land.length),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
+  },
+  {
     id: "wind",
     label: "Prevailing wind",
     unit: "m/s (arrows: direction it blows toward)",
@@ -168,6 +175,17 @@ export const overlays: Overlay[] = [
     },
   },
   {
+    id: "stability",
+    label: "Years since change of hands",
+    unit: "years",
+    dynamic: true,
+    values: ({ map, fields }) => yearsSinceChange(map, fields),
+    style: (v, m) => {
+      const [, hi] = landRange(v, m);
+      return { palette: Palette.Sequential, min: 1, max: Math.max(hi, 10), log: true };
+    },
+  },
+  {
     id: "polityAsabiyya",
     label: "Asabiyya by polity",
     unit: "polity mean",
@@ -230,6 +248,14 @@ function polityMeanA(map: WorldMap, fields: Fields | null): Float32Array {
     const k = owner[i];
     out[i] = k && wSum[k] > 0 ? aSum[k] / wSum[k] : 0;
   }
+  return out;
+}
+
+/** Years since each land cell last changed hands (cells that never did count from year 0); click a cell for why it did. */
+function yearsSinceChange(map: WorldMap, fields: Fields | null): Float32Array {
+  const out = new Float32Array(map.land.length);
+  if (!fields) return out;
+  for (let i = 0; i < out.length; i++) out[i] = Math.max(1, fields.year - fields.changeYear[i]);
   return out;
 }
 

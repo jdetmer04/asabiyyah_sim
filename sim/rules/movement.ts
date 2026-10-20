@@ -33,7 +33,7 @@ export function computeCrossCost(map: WorldMap, grid: HexGrid, config: SimConfig
 function edgeCostParts(map: WorldMap, grid: HexGrid, config: SimConfig) {
   const landCost = new Float32Array(grid.edgeCount).fill(Infinity);
   const riverCost = new Float32Array(grid.edgeCount);
-  const marsh = map.marsh;
+  const marsh = config.marsh ? map.marsh : undefined;
   const { s } = hexScale(map.hexKm);
   const riverCross = config.riverCrossKm / COST_UNIT_KM;
   for (let i = 0; i < grid.cellCount; i++) {

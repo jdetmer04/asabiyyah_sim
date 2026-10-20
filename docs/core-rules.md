@@ -111,6 +111,10 @@ Y_{max,i} = (1 - m_i)\left[f(\text{rain}_i)\, g(\text{slope}_i) + \beta \cdot \t
 
 > **Revised (Oct 18, 2026, Jack: "err on the side of historicity").** Originally marsh had no effect on food. Marsh cells beside the rivers were then as rich as the best irrigated land, while marsh far from the rivers (much of the Hawizeh) produced nothing and couldn't even be claimed. The Ma'dan of the 1950s numbered about half a million on 15,000–20,000 km² of marsh, roughly 25–33 people per km². In the 1957 census, irrigated Hilla province had about 70 per km² and marsh-dominated Amara about 20. So marsh fed people at roughly 40% of irrigated farmland's density. Y\_marsh (`marshYield`) = 0.7, in units of ideal rain-fed farmland, is about 40% of the median farmed alluvium cell (1.73).
 
+A cell's oasis share o (map layer `oasis`, from `tools/pipeline/corrections/oases.json`) is land watered by springs or groundwater: it counts as fully irrigated whatever the rain or rivers, so riverAccess above becomes riverAccess + o (1 − riverAccess).
+
+> **Added (Oct 20, 2026; ROADMAP Phase 0).** Before this, places that lived on springs were empty or nearly so: Jericho, the Damascus Ghouta (the Barada is below the map's river threshold), Palmyra, the Western Desert oases of Egypt, Dilmun (Bahrain) and al-Hasa. Each oasis is a point with an area of spring-fed farmland, filled into the nearest hexes, so it means the same at any hex size. Areas are modern or early-modern extents: Jericho ~10 km² irrigated from Ein es-Sultan; the Ghouta 190–370 km² (200 used, Kurd Ali's 20 × 10 km); Palmyra ~4 km² (420 ha of gardens at the Efqa spring); northern Bahrain ~42 km² under cultivation today. The Egyptian oases and al-Hasa are rough estimates, marked as such in the file. No new parameter: oasis land uses the canal irrigation bonus β. `oasis: false` switches it off.
+
 ```latex
 Y_i = Y_{max,i}\left(1 - e^{-P_i / L_i}\right) \qquad S_i = Y_i - c\,P_i
 ```

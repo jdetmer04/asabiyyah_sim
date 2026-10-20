@@ -21,10 +21,11 @@ Historical corrections live in `tools/pipeline/corrections/`:
 - the Gulf coast
 - marsh polygons (`ancient_marsh.json`)
 - cataract marks
+- oasis points with an area in km² (`oases.json`)
 - `paint.json`, exported by the app's paint tool and applied last if present.
 
 Rerun the pipeline after changing any of them and check its river report.
-Layers added after the first maps (`marsh`, `cataract`, `windX`/`windY`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
+Layers added after the first maps (`marsh`, `oasis`, `cataract`, `windX`/`windY`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
 Two maps: `mesopotamia` (10 km) and `near_east` (15 km, the app's default). The "Map" dropdown lists `public/maps/index.json`, which `build_map` updates. Both are built with all defaults; every correction file applies to both (entries off a box's grid are ignored). The others:
 - `lakes.json`: lakes become sea, and `sinks` end closed basins. WorldClim has data over lakes, and the priority flood spills every closed basin as a fake river.
 - `inflows.json`: the Nile enters at Wadi Halfa.
@@ -90,6 +91,10 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
   - Below ~4, marsh cells changed rulers more often than dry land (no refuge); at 6 the alluvium almost never unified.
   - Seeds 13-36 at 4: consolidation 19/24, rivers as frontiers 21/24, city-states first 22/24 (misses unify at year 275, threshold 300).
 - Cataracts: a marked vertex gets no downstream link in the move graph.
+- Oases (Oct 20): a cell's `oasis` share is fully irrigated in Rule 1 (access = riverAccess + o(1 − riverAccess)); no new parameter, it uses β. Areas and sources are in `oases.json`; several are rough estimates.
+- Culture seeds must sit on land (test in checks/neareast.test.ts). The Urmia seed was in the lake until Oct 20, which split the basin between the Kura-Araxes and Zagros families (the "Urmia fiefdoms").
+- Mechanism switches: `marsh`, `oasis`, `windAssistRef: 0` (wind rule), `culture`, `cultureFrontier`, `rule5`. Every new mechanism gets one and a row in `ABLATIONS` (scripts/batch.ts); `npm run batch -- --ablate --map <map>` writes reports/ablation-<map>.md.
+- Explain panel: `DynamicState.change` records why each cell last changed hands (kind, previous owner, the winning Π and what it beat). It's bookkeeping only (no rule reads it; state hashes unchanged) but it's snapshotted. `ui/explain.ts` renders it with the polity's power split (surplus × cohesion × τ).
 
 ## Milestone checks
 `checks/*.test.ts` run the sim on `public/maps/*.chmap` and assert each milestone's exit criteria; they run with `npm test`.
@@ -98,7 +103,7 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 `sim/timeline.ts` wraps a Sim: snapshots every `snapshotInterval` years, stats every 5, and the authoritative event history (the sim's own EventLog loses events when a later snapshot is restored directly). Seeking restores the nearest earlier snapshot and replays. Config changes discard everything after the current year. Anything new in the dynamic state must go into `Snapshot` or replays will diverge; checks/milestone5.test.ts catches that.
 
 ## Validation
-`sim/validation.ts` scores a run against the spec's targets. Regions:
+`sim/validation.ts` scores a run against the spec's targets, and also reports polity lifetimes (polities that ever held ≥1% of all people) and synchrony (Loreau–de Mazancourt φ of mean asabiyya over ~300 km tiles after year 500; 0 independent, 1 in step). Regions:
 - alluvium: < 60 m, 28.5–34°N, 43.5–49.5°E;
 - highlands: farmed land > 700 m;
 - Egypt: land 24.05–31.8°N, 29–33.6°E. Egypt is scored only on maps that have it, and it also counts for alluvial concentration. `npm run batch` runs seeds in parallel child processes and writes reports/. When tuning, check held-out seeds too (the spec warns against single-seed overfitting). `asabiyyaMin` (floor) and `asabiyyaDecay` are the main levers for rise-and-fall; bigger `adminReach` makes empires that never break and weakens river frontiers.

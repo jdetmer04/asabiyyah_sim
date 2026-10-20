@@ -1,5 +1,5 @@
 {
-  "description": "Culture seeds c. 3000 BCE for the sim's culture vector (docs/culture-design.md). Deliberately coarse: a few points per culture area, grouped into families. A seed's culture is its family's vector plus its offset. Families sit on a sphere of radius 0.6, so any two are at least ~0.59 apart (about a full cultural frontier at the default cultureFrontierDist, 0.6), while seeds of one family are ~0.21 apart (about a third of one). The sim spreads each seed's culture over farmed land by terrain cost at year 0. The vectors have no meaning beyond their distances. Seeds off a map's grid are ignored.",
+  "description": "Culture seeds c. 3000 BCE for the sim's culture vector (docs/culture-design.md). Deliberately coarse: a few points per culture area, grouped into families. A seed's culture is its family's vector plus its offset. Families sit on a sphere of radius 0.6, so any two are at least ~0.59 apart (about a full cultural frontier at the default cultureFrontierDist, 0.6), while seeds of one family are ~0.21 apart (about a third of one). The sim spreads each seed's culture over farmed land by terrain cost at year 0. The vectors have no meaning beyond their distances. Seeds off a map's grid are ignored. Every seed must sit on land (a seed on a sea or lake cell spreads nowhere; `checks/neareast.test.ts` checks this): the Urmia-basin seed was in the lake until Oct 20, 2026, which left the basin split between Transcaucasia and the Zagros.",
   "families": {
     "Egyptian": [0.262, 0.54, 0.0],
     "Nubian": [-0.316, 0.42, 0.289],
@@ -27,10 +27,10 @@
     { "name": "Northern Zagros (Lullubi)", "family": "Zagros", "lon": 45.6, "lat": 35.6, "offset": [0.0, 0.15, 0.0] },
     { "name": "Transcaucasia", "family": "Kura-Araxes", "lon": 44.5, "lat": 40.2, "offset": [0.15, 0.0, 0.0] },
     { "name": "Eastern Anatolia", "family": "Kura-Araxes", "lon": 41.0, "lat": 38.8, "offset": [0.0, 0.15, 0.0] },
-    { "name": "Urmia basin", "family": "Kura-Araxes", "lon": 45.6, "lat": 37.3, "offset": [0.0, 0.0, 0.15] },
+    { "name": "Urmia basin (Hasanlu, Yanik Tepe)", "family": "Kura-Araxes", "lon": 45.46, "lat": 36.99, "offset": [0.0, 0.0, 0.15] },
     { "name": "Central Anatolia (Hatti)", "family": "Anatolian", "lon": 34.8, "lat": 40.0, "offset": [0.15, 0.0, 0.0] },
     { "name": "South-central Anatolia (Konya)", "family": "Anatolian", "lon": 32.6, "lat": 37.8, "offset": [0.0, 0.15, 0.0] },
-    { "name": "Troad and the Aegean coast (Troy)", "family": "Aegean", "lon": 26.6, "lat": 39.5, "offset": [0.15, 0.0, 0.0] },
+    { "name": "Troad and the Aegean coast (Troy)", "family": "Aegean", "lon": 26.24, "lat": 39.96, "offset": [0.15, 0.0, 0.0] },
     { "name": "Central plateau (Sialk)", "family": "Iranian plateau", "lon": 51.4, "lat": 34.0, "offset": [0.15, 0.0, 0.0] },
     { "name": "Northeast Iran (Hissar)", "family": "Iranian plateau", "lon": 54.4, "lat": 36.4, "offset": [0.0, 0.15, 0.0] },
     { "name": "Kerman (Jiroft)", "family": "Iranian plateau", "lon": 57.7, "lat": 28.7, "offset": [0.0, 0.0, 0.15] }

@@ -4,7 +4,8 @@
   2. Average elevation, rainfall and slope over each hex; land = where
      WorldClim has data, minus coastline corrections (the ancient Gulf head,
      the Nile delta lagoons) and lakes (WorldClim has data over them).
-     Painted edits (land/sea, rainfall) apply here; marsh comes from polygons.
+     Painted edits (land/sea, rainfall) apply here; marsh comes from polygons,
+     oases from points with an area.
   3. Burn guide lines (ancient river courses) into the routing elevation,
      route runoff plus inflows from beyond the grid (the Nile) along hex
      vertices and threshold flow onto edges. Sample the prevailing wind.
@@ -32,6 +33,7 @@ from .guides import DEFAULT_GUIDES, burn, guide_cells, load_guides
 from .inflows import DEFAULT_INFLOWS, load_inflows
 from .landmarks import RIVER_CHECKS, SITES
 from .marsh import DEFAULT_MARSH, load_marsh, marsh_from_polygons, parse_marsh
+from .oases import DEFAULT_OASES, load_oases, oasis_layer
 from .paint import DEFAULT_PAINT, apply_land_cells, apply_rainfall, apply_river_edges, cells_at, load_paint, parse_rainfall
 from .rivers import RiverNetwork, main_stem, route, spilled_basins
 from .wind import U_FILE, V_FILE, wind_layer
@@ -60,6 +62,14 @@ def crop_cells(frame: Frame, full: np.ndarray) -> np.ndarray:
     grid = full.reshape(frame.full_height, frame.full_width)
     p = frame.pad
     return np.ascontiguousarray(grid[p : p + frame.height, p : p + frame.width]).ravel()
+
+
+def crop_mask(frame: Frame) -> np.ndarray:
+    """Full-grid cells that crop_cells keeps."""
+    mask = np.zeros((frame.full_height, frame.full_width), dtype=bool)
+    p = frame.pad
+    mask[p : p + frame.height, p : p + frame.width] = True
+    return mask.ravel()
 
 
 def inner_to_full_vertex(frame: Frame) -> np.ndarray:
@@ -172,6 +182,8 @@ def main() -> None:
     parser.add_argument("--min-flow", type=float, default=15.0, help="m3/s for an edge to count as a river")
     parser.add_argument("--marsh", type=Path, default=DEFAULT_MARSH, help="marsh polygons JSON")
     parser.add_argument("--no-marsh", action="store_true", help="no marsh layer (all zeros)")
+    parser.add_argument("--oases", type=Path, default=DEFAULT_OASES, help="spring and oasis points JSON")
+    parser.add_argument("--no-oases", action="store_true", help="no oasis layer (all zeros)")
     parser.add_argument("--cataracts", type=Path, default=DEFAULT_CATARACTS, help="cataract marks JSON")
     parser.add_argument("--no-cataracts", action="store_true", help="no cataract marks")
     parser.add_argument(
@@ -230,6 +242,11 @@ def main() -> None:
                 marsh[cell] = c[2]
     marsh[~land] = 0
     print(f"  marsh: {int((marsh > 0).sum())} hexes, {float(marsh.sum()):.0f} hex-equivalents")
+    oasis = np.zeros(n_full, dtype=np.float32)
+    if not args.no_oases:
+        on_map = crop_mask(frame)
+        oasis, oasis_lines = oasis_layer(load_oases(args.oases), full_lon, full_lat, land, box.hex_km, on_map)
+        print("\n".join(oasis_lines))
     print(f"  sampled rasters ({time.time() - t0:.1f}s)")
 
     runoff_m = args.runoff_coef * np.maximum(0.0, rainfall - args.runoff_threshold) / 1000
@@ -313,6 +330,7 @@ def main() -> None:
             "inflows": None if args.no_inflows else args.inflows.name,
             "cultures": None if args.no_cultures else args.cultures.name,
             "marsh": None if args.no_marsh else args.marsh.name,
+            "oases": None if args.no_oases else args.oases.name,
             "cataracts": None if args.no_cataracts else args.cataracts.name,
             "paint": args.paint.name if paint else None,
         },
@@ -332,6 +350,7 @@ def main() -> None:
         "lon": lon.astype(np.float32),
         "lat": lat.astype(np.float32),
         "marsh": crop_cells(frame, marsh).astype(np.float32),
+        "oasis": crop_cells(frame, oasis).astype(np.float32),
         "cataract": cataract,
         "windX": wind_x,
         "windY": wind_y,

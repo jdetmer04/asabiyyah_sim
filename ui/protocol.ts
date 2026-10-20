@@ -20,6 +20,10 @@ export interface Fields {
   A: Float32Array;
   /** Culture, one array per dimension */
   culture: Float32Array[];
+  /** Year each cell last changed hands (0 = never) */
+  changeYear: Int32Array;
+  /** The year these fields describe */
+  year: number;
 }
 
 export type FromWorker =

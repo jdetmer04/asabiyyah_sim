@@ -1,6 +1,6 @@
 import { hexScale, type SimConfig } from "../config";
 import type { EventLog } from "../events";
-import type { SimContext } from "../state";
+import { ChangeKind, recordChange, type SimContext } from "../state";
 import { resistance } from "./asabiyya";
 
 /**
@@ -19,7 +19,7 @@ import { resistance } from "./asabiyya";
  */
 export function fission(ctx: SimContext, config: SimConfig, log: EventLog): void {
   const { grid, map } = ctx;
-  const { owner, proj, S, polities } = ctx.state;
+  const { owner, proj, S, polities, change } = ctx.state;
   const { ownerAtField } = ctx.scratch;
   const year = ctx.state.year;
   const n = owner.length;
@@ -62,12 +62,18 @@ export function fission(ctx: SimContext, config: SimConfig, log: EventLog): void
       if (S[c] > S[center]) center = c;
     }
     if (total < config.foundingThreshold * hexScale(map.hexKm).area) {
-      for (const c of group) owner[c] = 0;
+      for (const c of group) {
+        owner[c] = 0;
+        recordChange(change, c, year, ChangeKind.Lapsed, parent, proj[c], resistance(ctx, config, c));
+      }
       continue;
     }
     const id = ctx.state.nextPolityId++;
     polities.push({ id, center, birthYear: year, parentId: parent, deathYear: null, power: 0 });
-    for (const c of group) owner[c] = id;
+    for (const c of group) {
+      owner[c] = id;
+      recordChange(change, c, year, ChangeKind.Split, parent, proj[c], resistance(ctx, config, c));
+    }
     log.emit({ year, type: "split", polity: id, parent, cells: group.slice() });
   }
 }

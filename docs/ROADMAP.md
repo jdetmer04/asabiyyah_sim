@@ -81,21 +81,22 @@ docs/culture-design.md did.
 - ~~**Map switcher**~~ (done Oct 19): a "Map" dropdown fed by
   `public/maps/index.json`, which `build_map` updates, so new maps appear without
   code changes. The Near East is the default; `?map=` keeps working.
-- **Explain panel:** click a cell and see why it last changed hands. Who took
-  it, their Π against the owner's (or the cell's R), the hysteresis and the
-  year. Click a polity and see its power split into surplus, cohesion and
-  cells.
-- **Ablation table:** `npm run batch -- --ablate` runs held-out seeds with each
-  mechanism switched off in turn (marsh, wind rule, culture, cultural frontier,
-  and later cities and shocks), and writes which targets each one moves into
-  `reports/ablation.md`. A summary goes into STATUS.md.
-- **Oasis layer:** a corrections file of spring and oasis points with a fixed
-  food potential, like marsh. Covers Jericho, the Ghouta, Palmyra, the Egyptian
-  oases and Dilmun.
-- **Urmia seeds:** merge the Urmia-basin seed into a neighbouring family (or move
-  it), and confirm the fiefdoms dissolve.
-- **Cohesion decay:** adopt the slower decay Jack tested if the batch agrees.
-  Record the synchrony problem as a target (below) rather than tuning it away.
+- ~~**Explain panel**~~ (done Oct 20): click a cell for why it last changed
+  hands (who, Π against the owner's Π or R, hysteresis, year), the contest now,
+  and its polity's power as surplus × cohesion × τ. "Years since change of
+  hands" overlay.
+- ~~**Ablation table**~~ (done Oct 20): `npm run batch -- --ablate --map <map>`
+  writes `reports/ablation-<map>.md`; rows live in `ABLATIONS` in
+  scripts/batch.ts. Summary in STATUS.md. New `marsh` and `oasis` switches.
+- ~~**Oasis layer**~~ (done Oct 20): `corrections/oases.json`, points with an
+  area in km², treated as fully irrigated (no new parameter).
+- ~~**Urmia seeds**~~ (done Oct 20): the seed sat in the lake; moved to Hasanlu.
+  The basin is now one culture with the frontier on the Zagros.
+- **Cohesion decay:** batch run Oct 20 (STATUS.md). Mixed: much less churn and
+  longer states, but rivers as frontiers 24 → 19 on the Near East. Not
+  adopted; Jack to decide. Lifetime and synchrony (φ) metrics now reported by
+  every batch; φ says slower decay *desynchronizes*, which needs checking
+  against what Jack saw.
 
 ### Phase 1: Cities, walls and the cost of conquest (the biggest lever)
 
@@ -203,9 +204,9 @@ Targets stay patterns across seeds, checked on held-out seeds 13–36.
 | --- | --- | --- |
 | Alluvial concentration, city-states first, consolidation then fragmentation, highland resistance, rivers as frontiers | passing | spec |
 | Egypt unifies easily | 16/24 | spec |
-| **State lifetimes**: a spread of short and long-lived polities, with some lasting centuries | new (Phase 0–1) | historical king lists, coarse |
+| **State lifetimes**: a spread of short and long-lived polities, with some lasting centuries | measured, no threshold yet (median ~300 y for polities ever ≥ 1% of people) | historical king lists, coarse |
 | **Stasis**: a measurable share of polity-years without border change | new (Phase 1) | — |
-| **Desynchronized cycles**: rises and falls not in step across regions | new (Phase 2) | — |
+| **Desynchronized cycles**: rises and falls not in step across regions | measured, no threshold yet (φ ≈ 0.4; cultural frontiers are the main synchronizer) | — |
 | **Population fluctuation**: regional population swings of tens of percent over centuries | new (Phase 2) | Adams' Mesopotamian surveys, broadly |
 | **Urbanization**: a few big cities and many small ones (rank-size), top cities of tens of thousands, Sumer more urban than Egypt | new (Phase 1) | Reba et al. 2016 (city populations over 6,000 years), Adams |
 

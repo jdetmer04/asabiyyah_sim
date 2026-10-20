@@ -339,3 +339,8 @@ body.painting canvas {
   text-shadow: 0 0 2px #000;
   pointer-events: none;
 }
+#explain p {
+  margin: 0.3rem 0;
+  font-size: 12px;
+  line-height: 1.4;
+}

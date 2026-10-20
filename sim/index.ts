@@ -3,8 +3,9 @@ import { EventLog, type SimEvent } from "./events";
 import { gridFor, validateMap, type WorldMap } from "./map";
 import { Rng } from "./rng";
 import { computeStatics } from "./statics";
+import { resistance } from "./rules/asabiyya";
 import { cultureDistance, frontierStrength, seedCulture } from "./rules/culture";
-import { createDynamicState, createScratch, type DynamicState, type Polity, type SimContext } from "./state";
+import { ChangeKind, createDynamicState, createScratch, type ChangeRecord, type DynamicState, type Polity, type SimContext } from "./state";
 import { computeStats, type SimStats } from "./stats";
 import { tick } from "./tick";
 
@@ -14,6 +15,7 @@ export type { WorldMap } from "./map";
 export { defaultConfig } from "./config";
 export type { SimStats } from "./stats";
 export { Timeline } from "./timeline";
+export { ChangeKind } from "./state";
 
 /** Full dynamic state at one year; restoring it and replaying is deterministic. */
 export interface Snapshot {
@@ -24,9 +26,36 @@ export interface Snapshot {
   owner: Int32Array;
   proj: Float32Array;
   culture: Float32Array[];
+  change: ChangeRecord;
   polities: Polity[];
   nextPolityId: number;
   rng: [number, number, number, number];
+}
+
+/** Why a cell last changed hands (see ChangeRecord in sim/state.ts for what pi and vs mean per kind). */
+export interface CellChange {
+  year: number;
+  kind: ChangeKind;
+  /** Owner before (0 = unclaimed) */
+  from: number;
+  /** Owner after (the current owner if nothing has happened since; 0 = unclaimed) */
+  to: number;
+  pi: number;
+  vs: number;
+}
+
+/** A polity's power, Power = tau sum(S+ A), split into its parts. */
+export interface PowerBreakdown {
+  /** Sum of positive surplus over its cells */
+  surplus: number;
+  /** Surplus-weighted mean asabiyya: Power / (tau surplus) */
+  cohesion: number;
+  /** tau */
+  extraction: number;
+  /** Plain mean asabiyya over its cells */
+  meanAsabiyya: number;
+  /** The share of power from its 10% most powerful cells */
+  topDecileShare: number;
 }
 
 export interface CellInfo {
@@ -37,6 +66,8 @@ export interface CellInfo {
   land: boolean;
   /** Marsh fraction, 0..1 */
   marsh: number;
+  /** Oasis (spring-fed) share, 0..1 */
+  oasis: number;
   Ymax: number;
   L: number;
   riverAccess: number;
@@ -52,7 +83,11 @@ export interface CellInfo {
   /** Cultural distance to the owner's capital (0 if unowned) */
   cultureToCapital: number;
   /** The owning polity, if any */
-  polity: (Polity & { cells: number; population: number }) | null;
+  polity: (Polity & { cells: number; population: number; breakdown: PowerBreakdown }) | null;
+  /** The last change of hands, or null if the cell never changed hands */
+  change: CellChange | null;
+  /** What it would take to change hands now: the strongest neighbour's Pi here and the bar it must beat (R if unclaimed, (1 + h) Pi_owner if owned); null before the first field pass */
+  now: { challenger: number; challengerPi: number; bar: number; R: number } | null;
 }
 
 export interface Sim {
@@ -135,6 +170,13 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         owner: s.owner.slice(),
         proj: s.proj.slice(),
         culture: s.culture.map((c) => c.slice()),
+        change: {
+          year: s.change.year.slice(),
+          kind: s.change.kind.slice(),
+          from: s.change.from.slice(),
+          pi: s.change.pi.slice(),
+          vs: s.change.vs.slice(),
+        },
         polities: s.polities.map((p) => ({ ...p })),
         nextPolityId: s.nextPolityId,
         rng: ctx.rng.getState(),
@@ -150,6 +192,11 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
       s.owner.set(snap.owner);
       s.proj.set(snap.proj);
       snap.culture.forEach((c, k) => s.culture[k].set(c));
+      s.change.year.set(snap.change.year);
+      s.change.kind.set(snap.change.kind);
+      s.change.from.set(snap.change.from);
+      s.change.pi.set(snap.change.pi);
+      s.change.vs.set(snap.change.vs);
       s.polities = snap.polities.map((p) => ({ ...p }));
       s.nextPolityId = snap.nextPolityId;
       ctx.rng.setState(snap.rng);
@@ -165,6 +212,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         slope: map.slope[cell],
         land: map.land[cell] === 1,
         marsh: map.marsh?.[cell] ?? 0,
+        oasis: map.oasis?.[cell] ?? 0,
         Ymax: ctx.statics.Ymax[cell],
         L: ctx.statics.L[cell],
         riverAccess: ctx.statics.riverAccess[cell],
@@ -176,20 +224,62 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         culture: s.culture.map((c) => c[cell]),
         frontier: frontierStrength(map, grid, ctx.statics.Ymax, s.owner, s.culture, cfg, cell),
         cultureToCapital: s.owner[cell] ? cultureDistance(s.culture, cell, s.polities[s.owner[cell] - 1].center) : 0,
-        polity: polityInfo(s, s.owner[cell]),
+        polity: polityInfo(s, s.owner[cell], cfg),
+        change: cellChange(s, cell),
+        now: challenge(ctx, cfg, cell),
       };
     },
   };
 }
 
-function polityInfo(s: DynamicState, id: number): CellInfo["polity"] {
+function polityInfo(s: DynamicState, id: number, cfg: SimConfig): CellInfo["polity"] {
   if (id === 0) return null;
   let cells = 0;
   let population = 0;
+  let surplus = 0;
+  let sumA = 0;
+  const parts: number[] = [];
   for (let i = 0; i < s.owner.length; i++) {
     if (s.owner[i] !== id) continue;
     cells++;
     population += s.P[i];
+    sumA += s.A[i];
+    const sp = Math.max(0, s.S[i]);
+    surplus += sp;
+    parts.push(sp * s.A[i]);
   }
-  return { ...s.polities[id - 1], cells, population };
+  // Power is cached at the last field pass; recompute it from today's cells so the parts add up.
+  const raw = parts.reduce((a, b) => a + b, 0);
+  parts.sort((a, b) => b - a);
+  const top = parts.slice(0, Math.max(1, Math.round(parts.length / 10))).reduce((a, b) => a + b, 0);
+  const breakdown: PowerBreakdown = {
+    surplus,
+    cohesion: surplus > 0 ? raw / surplus : 0,
+    extraction: cfg.extractionRate,
+    meanAsabiyya: cells ? sumA / cells : 0,
+    topDecileShare: raw > 0 ? top / raw : 0,
+  };
+  return { ...s.polities[id - 1], cells, population, breakdown };
+}
+
+function cellChange(s: DynamicState, cell: number): CellChange | null {
+  const c = s.change;
+  if (c.kind[cell] === ChangeKind.None) return null;
+  return { year: c.year[cell], kind: c.kind[cell] as ChangeKind, from: c.from[cell], to: s.owner[cell], pi: c.pi[cell], vs: c.vs[cell] };
+}
+
+/**
+ * The contest at a cell as of the last field pass. Challenger fields live in
+ * scratch, so this is exact right after a pass and stale (but indicative)
+ * in the years between; after a restore it is empty until the next pass.
+ */
+function challenge(ctx: SimContext, cfg: SimConfig, cell: number): CellInfo["now"] {
+  const { bestK, bestPi } = ctx.scratch;
+  const s = ctx.state;
+  if (!ctx.map.land[cell]) return null;
+  const R = resistance(ctx, cfg, cell);
+  const bar = s.owner[cell] ? (1 + cfg.hysteresis) * s.proj[cell] : R;
+  // The challenger may have taken the cell in that pass; then nobody is challenging it yet.
+  const k = bestK[cell] === s.owner[cell] ? 0 : bestK[cell];
+  return { challenger: k, challengerPi: k ? bestPi[cell] : 0, bar, R };
 }

@@ -40,6 +40,8 @@ export const GROUPS: Group[] = [
       { key: "irrigationSlopeScale", label: "slope halving irrigation", min: 0.0005, max: 0.05, step: 0.0005 },
       { key: "laborPerFood", label: "labor per food (L / Ymax)", min: 0.1, max: 0.9, step: 0.05 },
       { key: "marshYield", label: "full-marsh food (× ideal rain-fed)", min: 0, max: 3, step: 0.05 },
+      { key: "marsh", label: "marsh on (food and travel cost)" },
+      { key: "oasis", label: "oases on (spring-fed irrigation)" },
     ],
   },
   {

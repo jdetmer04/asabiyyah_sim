@@ -11,6 +11,10 @@
  *   --map     map name in public/maps (default mesopotamia)
  *   --jobs    parallel processes (default: CPU count - 1)
  *   --label   name for the report files
+ *   --ablate  run the seeds once per entry in ABLATIONS (each mechanism
+ *             switched off in turn, on top of --config) and write
+ *             reports/ablation-<map>.md: which targets each mechanism moves.
+ *             Seeds default to the held-out 13-36.
  *
  * Writes reports/<label>.json and reports/<label>.md and prints the summary.
  */
@@ -24,6 +28,20 @@ import { RunRecorder, SAMPLE_EVERY, scoreRun, type RunScore } from "../sim/valid
 import { parseChmap } from "../ui/mapFile";
 
 const root = new URL("..", import.meta.url);
+
+/**
+ * The ablation table's rows: each mechanism switched off in turn. Every new
+ * mechanism adds a row here (docs/ROADMAP.md, "Rules for adding a mechanism").
+ */
+export const ABLATIONS: { name: string; what: string; config: Partial<SimConfig> }[] = [
+  { name: "baseline", what: "everything on", config: {} },
+  { name: "no marsh", what: "marsh cells farm and travel like dry land", config: { marsh: false } },
+  { name: "no oases", what: "spring-fed land gets only rain and rivers", config: { oasis: false } },
+  { name: "no wind rule", what: "every river is towed upstream (windAssistRef 0)", config: { windAssistRef: 0 } },
+  { name: "no culture dynamics", what: "the year-0 culture map never changes (still keys frontiers)", config: { culture: false } },
+  { name: "no cultural frontier", what: "any different owner is a full frontier (culture still evolves)", config: { cultureFrontier: false } },
+  { name: "no culture", what: "both of the above: the pre-culture sim", config: { culture: false, cultureFrontier: false } },
+];
 
 function parseArgs(argv: string[]): Record<string, string> {
   const out: Record<string, string> = {};
@@ -66,17 +84,8 @@ function runChild(args: Record<string, string>): void {
   }
 }
 
-async function runParent(args: Record<string, string>): Promise<void> {
-  const seeds = parseSeeds(args.seeds ?? "1-8");
-  const years = Number(args.years ?? 3000);
-  const config = args.config ?? "{}";
-  const map = args.map ?? "mesopotamia";
-  const jobs = Math.max(1, Math.min(seeds.length, Number(args.jobs ?? availableParallelism() - 1)));
-  const label = args.label ?? `batch-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}`;
-  JSON.parse(config); // fail early on bad JSON
-
-  console.log(`${seeds.length} seeds x ${years} years on ${map}, ${jobs} processes, config ${config}`);
-  const t0 = Date.now();
+/** Runs the seeds over parallel child processes; prints one line per seed as it finishes. */
+async function runSeeds(seeds: number[], years: number, config: string, map: string, jobs: number): Promise<RunScore[]> {
   const chunks: number[][] = Array.from({ length: jobs }, () => []);
   seeds.forEach((s, i) => chunks[i % jobs].push(s));
   const self = fileURLToPath(import.meta.url);
@@ -106,15 +115,84 @@ async function runParent(args: Record<string, string>): Promise<void> {
         }),
     ),
   );
-  results.sort((a, b) => a.seed - b.seed);
+  return results.sort((a, b) => a.seed - b.seed);
+}
+
+async function runParent(args: Record<string, string>): Promise<void> {
+  const ablate = args.ablate === "true";
+  const seeds = parseSeeds(args.seeds ?? (ablate ? "13-36" : "1-8"));
+  const years = Number(args.years ?? 3000);
+  const config = args.config ?? "{}";
+  const map = args.map ?? "mesopotamia";
+  const jobs = Math.max(1, Math.min(seeds.length, Number(args.jobs ?? availableParallelism() - 1)));
+  JSON.parse(config); // fail early on bad JSON
+  mkdirSync(new URL("reports/", root), { recursive: true });
+  if (ablate) return runAblation(seeds, years, config, map, jobs, args.label ?? `ablation-${map}`);
+  const label = args.label ?? `batch-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}`;
+
+  console.log(`${seeds.length} seeds x ${years} years on ${map}, ${jobs} processes, config ${config}`);
+  const t0 = Date.now();
+  const results = await runSeeds(seeds, years, config, map, jobs);
   const secs = (Date.now() - t0) / 1000;
 
   const md = report(results, { seeds, years, config, map, secs });
-  mkdirSync(new URL("reports/", root), { recursive: true });
   writeFileSync(new URL(`reports/${label}.json`, root), JSON.stringify({ seeds, years, config: JSON.parse(config), map, results }, null, 2));
   writeFileSync(new URL(`reports/${label}.md`, root), md);
   console.log("\n" + md);
   console.log(`Wrote reports/${label}.md and .json (${secs.toFixed(0)} s)`);
+}
+
+/** "13-36" for a contiguous range, else the list. */
+function seedSpec(seeds: number[]): string {
+  const contiguous = seeds.every((s, i) => i === 0 || s === seeds[i - 1] + 1);
+  return contiguous && seeds.length > 1 ? `${seeds[0]}-${seeds[seeds.length - 1]}` : seeds.join(",");
+}
+
+/** Runs every row of ABLATIONS on the same seeds and tabulates passes per target against the baseline. */
+async function runAblation(seeds: number[], years: number, config: string, map: string, jobs: number, label: string): Promise<void> {
+  const base = JSON.parse(config) as Partial<SimConfig>;
+  const t0 = Date.now();
+  const rows: { name: string; what: string; config: Partial<SimConfig>; results: RunScore[] }[] = [];
+  for (const a of ABLATIONS) {
+    const cfg = { ...base, ...a.config };
+    console.log(`\n${a.name}: ${seeds.length} seeds x ${years} years on ${map}, config ${JSON.stringify(cfg)}`);
+    rows.push({ ...a, config: cfg, results: await runSeeds(seeds, years, JSON.stringify(cfg), map, jobs) });
+  }
+  const secs = (Date.now() - t0) / 1000;
+  const names = rows[0].results[0]?.targets.map((t) => t.name) ?? [];
+  const passes = (r: RunScore[], t: number) => r.filter((x) => x.targets[t].pass).length;
+  const mean = (r: RunScore[], f: (x: RunScore) => number) => r.reduce((a, x) => a + f(x), 0) / Math.max(1, r.length);
+  const baseline = rows[0].results;
+  const cell = (v: number, b: number, isBase: boolean) => (isBase || v === b ? `${v}` : `**${v}** (${v > b ? "+" : ""}${v - b})`);
+  const lines = [
+    `# Ablation: ${map}`,
+    "",
+    `Seeds ${seedSpec(seeds)} (${seeds.length}) x ${years} years. Base config: \`${config}\`. ${secs.toFixed(0)} s.`,
+    "Each row switches one mechanism off; cells give seeds passing, bold where they differ from the baseline.",
+    "",
+    `| Switched off | ${names.join(" | ")} | Births per century | Median lifetime (y) | Polities lasting 300+ y | Synchrony |`,
+    `| --- | ${names.map(() => "---").join(" | ")} | --- | --- | --- | --- |`,
+  ];
+  rows.forEach((row, i) => {
+    const counts = names.map((_, t) => cell(passes(row.results, t), passes(baseline, t), i === 0));
+    const m = (f: (x: RunScore) => number, d: number) => mean(row.results, f).toFixed(d);
+    lines.push(
+      `| ${row.name} | ${counts.join(" | ")} | ${m((x) => x.birthsPerCentury, 0)} | ${m((x) => x.lifetimes.median, 0)} | ${m((x) => x.lifetimes.longLived, 1)} | ${m((x) => x.synchrony, 3)} |`,
+    );
+  });
+  lines.push(
+    "",
+    "Lifetimes are for significant polities (ever >= 1% of all people); synchrony is phi over ~300 km tiles' mean asabiyya (0 independent, 1 in step). Both are means over seeds.",
+    "",
+    "What each row changes:",
+    "",
+  );
+  for (const row of rows) lines.push(`- **${row.name}**: ${row.what}. Config \`${JSON.stringify(row.config)}\`.`);
+  const md = lines.join("\n") + "\n";
+  writeFileSync(new URL(`reports/${label}.json`, root), JSON.stringify({ seeds, years, map, rows }, null, 2));
+  writeFileSync(new URL(`reports/${label}.md`, root), md);
+  console.log("\n" + md);
+  console.log(`Wrote reports/${label}.md and .json`);
 }
 
 function report(results: RunScore[], meta: { seeds: number[]; years: number; config: string; map: string; secs: number }): string {
@@ -139,12 +217,18 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     `Interesting to watch: ${mean((r) => r.birthsPerCentury).toFixed(1)} polity births per century; ` +
       `largest-polity share SD ${(100 * mean((r) => r.largestShareSd)).toFixed(1)} points (means over seeds).`,
     "",
+    `Lifetimes of significant polities (ever >= 1% of all people), means over seeds: ${mean((r) => r.lifetimes.count).toFixed(0)} per run, ` +
+      `median ${mean((r) => r.lifetimes.median).toFixed(0)} y, ${mean((r) => r.lifetimes.longLived).toFixed(1)} lasting 300+ y, longest ${mean((r) => r.lifetimes.longest).toFixed(0)} y.`,
+    `Synchrony of cohesion cycles across ~300 km tiles (phi: 0 independent, 1 in step): ${mean((r) => r.synchrony).toFixed(3)}.`,
+    "",
     "## Per seed",
     "",
   );
   for (const r of results) {
     lines.push(`**Seed ${r.seed}**`, "");
     for (const t of r.targets) lines.push(`- ${t.pass ? "✓" : "✗"} ${t.name}: ${t.value}`);
+    const l = r.lifetimes;
+    lines.push(`- lifetimes: ${l.count} significant polities, median ${l.median} y, ${l.longLived} lasting 300+ y, longest ${l.longest} y; synchrony ${r.synchrony.toFixed(3)}`);
     lines.push("");
   }
   return lines.join("\n");

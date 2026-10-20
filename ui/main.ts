@@ -11,7 +11,7 @@ import type { PaintFile } from "./paintEdits";
 import { buildParamPanel } from "./params";
 import { TimePlot } from "./plot";
 import type { SimEvent, SimStats } from "../sim/index";
-import { polityColor } from "./polityColor";
+import { explainHtml, swatch } from "./explain";
 import type { Fields, FromWorker, ToWorker } from "./protocol";
 import { borderLines } from "./render/edgeLayer";
 import { Palette, type HexStyle } from "./render/hexLayer";
@@ -67,6 +67,7 @@ const labelsLayer = $<HTMLDivElement>("#labels-layer");
 const legendEl = $<HTMLDivElement>("#legend");
 const statsEl = $<HTMLDListElement>("#stats");
 const inspectEl = $<HTMLDListElement>("#inspect");
+const explainEl = $<HTMLDivElement>("#explain");
 
 const renderer = new Renderer(canvas, grid, map);
 
@@ -371,7 +372,6 @@ for (const t of EVENT_TYPES) {
   $("#event-filters").append(label);
 }
 
-const swatch = (id: number) => `<span class="swatch" style="background:${polityColor(id)}"></span>#${id}`;
 
 function eventText(e: SimEvent): string {
   switch (e.type) {
@@ -480,6 +480,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       ["rainfall", `${c.rainfall.toFixed(0)} mm`],
       ["slope", c.slope.toFixed(4)],
       ["marsh", c.marsh.toFixed(2)],
+      ["oasis", c.oasis.toFixed(2)],
       ["Ymax", fmt(c.Ymax)],
       ["river access", c.riverAccess.toFixed(2)],
       ["L", fmt(c.L)],
@@ -504,8 +505,10 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       );
     }
     inspectEl.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+    explainEl.innerHTML = explainHtml(c, { year: fields?.year ?? 0, hysteresis: config.hysteresis, fmt, fmtBig });
   }
 };
+
 
 playBtn.onclick = () => {
   playing = !playing;

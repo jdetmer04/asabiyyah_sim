@@ -12,6 +12,14 @@ import type { WorldMap } from "./map";
 import type { Sim } from "./index";
 
 export const SAMPLE_EVERY = 25;
+/** A polity is "significant" for lifetimes if it ever held this share of all people at a sample. */
+export const SIGNIFICANT_SHARE = 0.01;
+/** Lifetimes at least this long (years) count as long-lived (about a dynasty or more). */
+export const LONG_LIVED = 300;
+/** Synchrony is measured on tiles of about this size (km). */
+const TILE_KM = 300;
+/** Synchrony ignores the start, when every cell begins at the same asabiyya. */
+const SYNCHRONY_FROM = 500;
 
 /** Regions the targets talk about, as cell masks. */
 export interface Regions {
@@ -80,6 +88,12 @@ export class RunRecorder {
   /** Over all samples: owned-owned edges, and how many are big-river edges (the "chance" rate). */
   ownedEdges = 0;
   ownedRiverEdges = 0;
+  /** Per polity id: largest share of all people it held at any sample. */
+  peakShare: number[] = [];
+  /** Per sample (from SYNCHRONY_FROM): population-weighted mean asabiyya per tile (NaN where a tile has nobody). */
+  readonly tileA: Float64Array[] = [];
+  private readonly tileOf: Int32Array;
+  private readonly tileCount: number;
 
   constructor(
     private readonly map: WorldMap,
@@ -87,6 +101,16 @@ export class RunRecorder {
   ) {
     this.regions = regions(map);
     this.borderAge = new Int32Array(grid.edgeCount);
+    // Square-ish tiles of TILE_KM over the grid (rows are 0.866 hex widths apart).
+    const tw = Math.max(1, Math.round(TILE_KM / map.hexKm));
+    const th = Math.max(1, Math.round(TILE_KM / (map.hexKm * 0.866)));
+    const cols = Math.ceil(grid.width / tw);
+    this.tileCount = cols * Math.ceil(grid.height / th);
+    this.tileOf = new Int32Array(grid.cellCount);
+    for (let i = 0; i < grid.cellCount; i++) {
+      const row = Math.floor(i / grid.width);
+      this.tileOf[i] = Math.floor(row / th) * cols + Math.floor((i - row * grid.width) / tw);
+    }
   }
 
   /** Call every SAMPLE_EVERY years. */
@@ -125,6 +149,7 @@ export class RunRecorder {
     let largest = 0;
     let egyptLargest = 0;
     for (let k = 1; k < nPol; k++) {
+      if (total > 0) this.peakShare[k] = Math.max(this.peakShare[k] ?? 0, pop[k] / total);
       if (egyptTotal > 0) egyptLargest = Math.max(egyptLargest, egyptPop[k] / egyptTotal);
       if (coreTotal > 0) {
         coreLargest = Math.max(coreLargest, corePop[k] / coreTotal);
@@ -140,6 +165,18 @@ export class RunRecorder {
       highlandForeign: hlTotal > 0 ? hlForeign / hlTotal : 0,
       egyptLargest,
     });
+
+    if (sim.year >= SYNCHRONY_FROM) {
+      const { A } = sim.state;
+      const w = new Float64Array(this.tileCount);
+      const a = new Float64Array(this.tileCount);
+      for (let i = 0; i < P.length; i++) {
+        if (!map.land[i] || P[i] <= 0) continue;
+        w[this.tileOf[i]] += P[i];
+        a[this.tileOf[i]] += P[i] * A[i];
+      }
+      this.tileA.push(a.map((x, t) => (w[t] > 0 ? x / w[t] : NaN)));
+    }
 
     // Border ages and river frontiers.
     for (let i = 0; i < grid.cellCount; i++) {
@@ -181,6 +218,27 @@ export interface RunScore {
   /** "Interesting to watch" (spec open question) */
   birthsPerCentury: number;
   largestShareSd: number;
+  /** Lifetimes of significant polities (peak >= SIGNIFICANT_SHARE of all people) */
+  lifetimes: Lifetimes;
+  /**
+   * Synchrony of cohesion cycles across ~300 km tiles, Loreau and de
+   * Mazancourt's phi: var(sum of tile series) / (sum of tile SDs)^2, from 0
+   * (tiles rise and fall independently or in compensation) to 1 (all in step).
+   * Tile series are population-weighted mean asabiyya, sampled every
+   * SAMPLE_EVERY years after SYNCHRONY_FROM.
+   */
+  synchrony: number;
+}
+
+export interface Lifetimes {
+  /** Significant polities born during the run */
+  count: number;
+  /** Median lifetime in years (polities still alive at the end count up to the end) */
+  median: number;
+  /** How many lasted at least LONG_LIVED years */
+  longLived: number;
+  /** Longest lifetime in years */
+  longest: number;
 }
 
 /** Scores a finished run. `densestInCore` is computed from the final state. */
@@ -281,7 +339,46 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
     ],
     birthsPerCentury: (100 * births) / Math.max(1, sim.year),
     largestShareSd: sd,
+    lifetimes: lifetimes(sim, rec),
+    synchrony: synchrony(rec.tileA),
   };
+}
+
+function lifetimes(sim: Sim, rec: RunRecorder): Lifetimes {
+  const spans: number[] = [];
+  for (const p of sim.state.polities) {
+    if ((rec.peakShare[p.id] ?? 0) < SIGNIFICANT_SHARE) continue;
+    spans.push((p.deathYear ?? sim.year) - p.birthYear);
+  }
+  spans.sort((a, b) => a - b);
+  return {
+    count: spans.length,
+    median: spans.length ? spans[spans.length >> 1] : 0,
+    longLived: spans.filter((y) => y >= LONG_LIVED).length,
+    longest: spans.length ? spans[spans.length - 1] : 0,
+  };
+}
+
+/** Loreau-de Mazancourt synchrony over tile series (tiles with a gap are left out). */
+export function synchrony(series: Float64Array[]): number {
+  if (series.length < 2) return 0;
+  const tiles = series[0].length;
+  let sumSd = 0;
+  const total = new Float64Array(series.length);
+  for (let t = 0; t < tiles; t++) {
+    if (series.some((x) => Number.isNaN(x[t]))) continue;
+    let m = 0;
+    for (const x of series) m += x[t];
+    m /= series.length;
+    let v = 0;
+    for (const x of series) v += (x[t] - m) ** 2;
+    sumSd += Math.sqrt(v / series.length);
+    series.forEach((x, k) => (total[k] += x[t]));
+  }
+  if (sumSd === 0) return 0;
+  const m = total.reduce((a, b) => a + b, 0) / total.length;
+  const v = total.reduce((a, b) => a + (b - m) ** 2, 0) / total.length;
+  return v / (sumSd * sumSd);
 }
 
 /**

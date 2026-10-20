@@ -135,6 +135,14 @@ polygon's `levels: [[maxElevation, value], ...]` that its mean elevation is at o
 Painted marsh cells then set exact values. Sea is always 0. Marsh does not affect
 routing.
 
+The oasis layer ([oases.py](../tools/pipeline/oases.py)) comes from `--oases` (default
+[oases.json](../tools/pipeline/corrections/oases.json); `--no-oases` for none): points
+with `areaKm2` of spring-fed farmland. Each oasis fills the land hexes nearest its point,
+one after another, up to one hex's area each, until its area is placed, so the share per
+hex means the same at any hex size (a 10 km² oasis is 0.05 of a 15 km hex). The build
+prints where each one landed, or "off the map" (counting only hexes inside the crop).
+The paint tool can't edit oases yet.
+
 ### 3.4 River guide lines ([guides.py](../tools/pipeline/guides.py))
 
 For each guide in `--guides` (default
@@ -252,7 +260,7 @@ then each array at an 8-byte-aligned offset from the start of the file
 Header: `name`, `width`, `height`, `hexKm`, `projection` (proj4), `box`
 (`latMin/latMax/lonMin/lonMax`), `sources`, `params` (`runoffThreshold`,
 `runoffCoef`, `minFlow`, `routePercentile`, `guides`, `burnDepth`, `coast`, `lakes`,
-`inflows`, `marsh`, `cataracts`, `paint`: file names, null when disabled), `paintEdits` (the full
+`inflows`, `marsh`, `oases`, `cataracts`, `paint`: file names, null when disabled), `paintEdits` (the full
 paint.json that was applied, or null), `landmarks` (`{name, lon, lat, x, y}`),
 `cultureSeeds` (see section 7), `version: 1`, and
 `arrays: {name: {dtype, offset, length}}` (length in elements). The writer iterates
@@ -267,6 +275,7 @@ until the header length is stable, since offsets depend on it.
 | `vertexDown` | i32 | vertices | receiver vertex id, or -1 |
 | `lon`, `lat` | f32 | cells | degrees at cell centers |
 | `marsh` | f32 | cells | marsh fraction 0..1 (optional) |
+| `oasis` | f32 | cells | spring-fed share 0..1 (optional) |
 | `cataract` | u8 | vertices | 1 = cuts the river travel network (optional) |
 | `windX`, `windY` | f32 | cells | prevailing wind, m/s, grid frame (x right, y down; optional) |
 
@@ -276,7 +285,7 @@ own buffer, and returns a `WorldMap` ([sim/map.ts](../sim/map.ts); `validateMap`
 checks lengths). It uses only `name`, `width`, `height`, `hexKm`, `landmarks` and
 `arrays`, plus `paintEdits` for the paint tool. It ignores unknown arrays and throws
 on any missing required one, including `lon` and `lat`, which `WorldMap` declares
-optional. `marsh`, `cataract`, `windX` and `windY` are read with an optional getter, so maps
+optional. `marsh`, `oasis`, `cataract`, `windX` and `windY` are read with an optional getter, so maps
 built before them still load; new layers should do the same.
 
 ## 6. River check report

@@ -31,6 +31,8 @@ export interface WorldMap {
   landmarks?: Landmark[];
   /** Optional per-cell marsh fraction, 0 (dry) to 1 (open marsh); missing = no marsh. */
   marsh?: Float32Array;
+  /** Optional per-cell oasis share, 0..1: the part of the hex watered by springs or groundwater; missing = none. */
+  oasis?: Float32Array;
   /** Optional per-vertex cataract marks (1 = cuts the river travel network); missing = none. */
   cataract?: Uint8Array;
   /** Optional per-cell prevailing wind, m/s, in grid coordinates (x right, y down): the direction it blows toward. Missing = calm. */
@@ -61,7 +63,7 @@ export function gridFor(map: WorldMap): HexGrid {
 
 export function validateMap(map: WorldMap): void {
   const n = map.width * map.height;
-  const perCell = { elevation: map.elevation, rainfall: map.rainfall, slope: map.slope, land: map.land, marsh: map.marsh, windX: map.windX, windY: map.windY };
+  const perCell = { elevation: map.elevation, rainfall: map.rainfall, slope: map.slope, land: map.land, marsh: map.marsh, oasis: map.oasis, windX: map.windX, windY: map.windY };
   for (const [name, arr] of Object.entries(perCell)) {
     if (arr && arr.length !== n) throw new Error(`map.${name} has length ${arr.length}, expected ${n}`);
   }

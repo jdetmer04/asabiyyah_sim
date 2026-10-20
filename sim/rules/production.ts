@@ -7,7 +7,7 @@ import type { SimContext } from "../state";
  * Rule 1, static part: each cell's maximum food output.
  *
  *   Ymax = yieldPerKm2 * area * ( (1 - marsh) * farm + marsh * marshYield )
- *   farm = f(rain) * g(slope) + beta * riverAccess
+ *   farm = f(rain) * g(slope) + beta * access,  access = riverAccess + oasis (1 - riverAccess)
  *
  * f ramps from 0 at rainMin to 1 at rainFull (rain-fed farming).
  * g falls off with slope: 1 / (1 + (slope / slopeScale)^2).
@@ -20,6 +20,9 @@ import type { SimContext } from "../state";
  * The marsh share of a cell feeds people by fishing, buffalo and rice
  * instead, at marshYield whatever the rain or rivers: about 40% of what
  * irrigated farmland feeds (Ma'dan vs irrigated-farmer densities, 1950s).
+ * The oasis share of a cell (map.oasis: springs and groundwater, from
+ * corrections/oases.json) is fully irrigated whatever the rain or rivers:
+ * Jericho, the Damascus Ghouta, Palmyra, the Egyptian oases, Dilmun.
  * L, the labor scale, is proportional to Ymax so carrying capacity is too.
  */
 export interface ProductionStatics {
@@ -70,8 +73,9 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
     if (!map.land[i]) continue;
     const f = Math.min(1, Math.max(0, (map.rainfall[i] - config.rainMin) / rainSpan));
     const g = 1 / (1 + (map.slope[i] / config.slopeScale) ** 2);
-    const farm = f * g + config.irrigationBonus * riverAccess[i];
-    const m = map.marsh?.[i] ?? 0;
+    const o = config.oasis ? (map.oasis?.[i] ?? 0) : 0;
+    const farm = f * g + config.irrigationBonus * (riverAccess[i] + o * (1 - riverAccess[i]));
+    const m = config.marsh ? (map.marsh?.[i] ?? 0) : 0;
     Ymax[i] = config.yieldPerKm2 * areaKm2 * ((1 - m) * farm + m * config.marshYield);
     L[i] = config.laborPerFood * Ymax[i];
   }

@@ -31,6 +31,10 @@ export interface SimConfig {
   laborPerFood: number;
   /** Food potential of full marsh (fish, buffalo, rice), relative to ideal rain-fed farmland; needs no rain or river */
   marshYield: number;
+  /** Marsh on (Rule 1 food and the travel cost); off treats every cell as dry land */
+  marsh: boolean;
+  /** Oases on: the spring-fed share of a cell is fully irrigated (Rule 1); off leaves it to rain and rivers */
+  oasis: boolean;
 
   // ---- Movement (see sim/rules/movement.ts) ----
   /** Extra travel cost per unit of slope, as a multiple of flat-land cost per km */
@@ -147,6 +151,8 @@ export const defaultConfig: Readonly<SimConfig> = {
   irrigationSlopeScale: 0.003,
   laborPerFood: 0.5,
   marshYield: 0.7,
+  marsh: true,
+  oasis: true,
 
   crossSlopeCost: 20,
   riverCrossKm: 200,

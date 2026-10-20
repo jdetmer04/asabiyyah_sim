@@ -2,7 +2,7 @@ import type { SimConfig } from "../config";
 import { hexScale } from "../config";
 import { COST_UNIT_KM, DIAGONAL } from "./movement";
 import type { EventLog } from "../events";
-import type { Polity, SimContext } from "../state";
+import { ChangeKind, recordChange, type Polity, type SimContext } from "../state";
 
 /**
  * Rule 3: polity formation and power projection.
@@ -160,6 +160,7 @@ export function founding(ctx: SimContext, config: SimConfig, log: EventLog): voi
     const id = ctx.state.nextPolityId++;
     polities.push({ id, center: i, birthYear: year, parentId: 0, deathYear: null, power: 0 });
     owner[i] = id;
+    recordChange(ctx.state.change, i, year, ChangeKind.Founded, 0, S[i], theta);
     log.emit({ year, type: "founded", polity: id, center: i });
   }
 }

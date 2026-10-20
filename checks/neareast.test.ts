@@ -24,6 +24,20 @@ function vertexLat(v: number): number {
   return c >= 0 ? map.lat![c] : NaN;
 }
 
+describe("culture seeds", () => {
+  // A seed on a sea or lake cell spreads nowhere (the Urmia-basin seed sat in the lake until Oct 20, 2026).
+  it.each(["near_east", "mesopotamia"])("every seed on the %s grid is on land", (name) => {
+    const b = readFileSync(new URL(`../public/maps/${name}.chmap`, import.meta.url));
+    const m = parseChmap(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+    const g = createGrid(m.width, m.height);
+    const onSea = (m.cultureSeeds ?? []).filter((s) => {
+      const c = cellAt(g, s.x, s.y);
+      return c >= 0 && !m.land[c];
+    });
+    expect(onSea.map((s) => s.name)).toEqual([]);
+  });
+});
+
 describe("near_east map: the Nile", () => {
   it("carries the Nile from the First Cataract to the sea", () => {
     const marks = [...map.cataract!.keys()].filter((v) => map.cataract![v]);

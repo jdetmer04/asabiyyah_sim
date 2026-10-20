@@ -76,6 +76,61 @@ export function createScratch(cellCount: number, nodeCount: number): Scratch {
   };
 }
 
+/** How a cell last changed hands (ChangeRecord.kind). */
+export const ChangeKind = {
+  /** Never changed hands */
+  None: 0,
+  /** Unclaimed cell joined polity k: Pi_k > R */
+  Claimed: 1,
+  /** Taken from its owner: Pi_k > (1 + h) Pi_owner */
+  Conquered: 2,
+  /** Revolted (Pi_owner < R) and split off as a new polity */
+  Split: 3,
+  /** Revolted (Pi_owner < R), but too poor to found a polity: left unclaimed */
+  Lapsed: 4,
+  /** Founded a polity: S > theta */
+  Founded: 5,
+} as const;
+export type ChangeKind = (typeof ChangeKind)[keyof typeof ChangeKind];
+
+/**
+ * Why each cell last changed hands, for the explain panel. Pure
+ * bookkeeping: no rule reads it. `pi` is the winning side's figure and `vs`
+ * what it had to beat:
+ *   Claimed    pi = Pi_k,      vs = R
+ *   Conquered  pi = Pi_k,      vs = Pi_owner (the bar was (1 + h) vs)
+ *   Split, Lapsed  pi = Pi_owner, vs = R (the owner's Pi fell below R)
+ *   Founded    pi = S,         vs = theta
+ */
+export interface ChangeRecord {
+  /** Year of the last change (0 = never) */
+  year: Int32Array;
+  kind: Uint8Array;
+  /** Owner before the change (0 = unclaimed) */
+  from: Int32Array;
+  pi: Float32Array;
+  vs: Float32Array;
+}
+
+export function createChangeRecord(cellCount: number): ChangeRecord {
+  return {
+    year: new Int32Array(cellCount),
+    kind: new Uint8Array(cellCount),
+    from: new Int32Array(cellCount),
+    pi: new Float32Array(cellCount),
+    vs: new Float32Array(cellCount),
+  };
+}
+
+/** Records a change of hands at cell j. */
+export function recordChange(c: ChangeRecord, j: number, year: number, kind: ChangeKind, from: number, pi: number, vs: number): void {
+  c.year[j] = year;
+  c.kind[j] = kind;
+  c.from[j] = from;
+  c.pi[j] = pi;
+  c.vs[j] = vs;
+}
+
 /** Dynamic state: everything a snapshot must capture. Struct of arrays. */
 export interface DynamicState {
   year: number;
@@ -91,6 +146,8 @@ export interface DynamicState {
   proj: Float32Array;
   /** Culture: CULTURE_DIMS arrays, one per dimension */
   culture: Float32Array[];
+  /** Why each cell last changed hands (explain panel only) */
+  change: ChangeRecord;
   polities: Polity[];
   nextPolityId: number;
 }
@@ -113,6 +170,7 @@ export function createDynamicState(cellCount: number): DynamicState {
     owner: new Int32Array(cellCount),
     proj: new Float32Array(cellCount),
     culture: Array.from({ length: CULTURE_DIMS }, () => new Float32Array(cellCount)),
+    change: createChangeRecord(cellCount),
     polities: [],
     nextPolityId: 1,
   };

@@ -1,6 +1,6 @@
 import type { SimConfig } from "../config";
 import type { EventLog } from "../events";
-import type { SimContext } from "../state";
+import { ChangeKind, recordChange, type SimContext } from "../state";
 import { resistance } from "./asabiyya";
 
 /**
@@ -26,16 +26,23 @@ export function allegiance(ctx: SimContext, config: SimConfig): Int32Array {
   const n = owner.length;
   const takenBy = new Int32Array(polities.length + 1);
 
+  const { change, year } = ctx.state;
   const next = owner.slice();
   for (let j = 0; j < n; j++) {
     const k = bestK[j];
     if (k === 0 || !map.land[j]) continue;
     const cur = owner[j];
     if (cur === 0) {
-      if (Ymax[j] > 0 && bestPi[j] > resistance(ctx, config, j)) next[j] = k;
+      if (Ymax[j] <= 0) continue;
+      const R = resistance(ctx, config, j);
+      if (bestPi[j] > R) {
+        next[j] = k;
+        recordChange(change, j, year, ChangeKind.Claimed, 0, bestPi[j], R);
+      }
     } else if (bestPi[j] > (1 + config.hysteresis) * proj[j]) {
       next[j] = k;
       takenBy[cur] = k;
+      recordChange(change, j, year, ChangeKind.Conquered, cur, bestPi[j], proj[j]);
     }
   }
   owner.set(next);
