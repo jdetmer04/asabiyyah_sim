@@ -95,6 +95,8 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 - Oases (Oct 20): a cell's `oasis` share is fully irrigated in Rule 1 (access = riverAccess + o(1 − riverAccess)); no new parameter, it uses β. Areas and sources are in `oases.json`; several are rough estimates.
 - Culture seeds must sit on land (test in checks/neareast.test.ts). The Urmia seed was in the lake until Oct 20, which split the basin between the Kura-Araxes and Zagros families (the "Urmia fiefdoms").
 - Mechanism switches: `marsh`, `oasis`, `windAssistRef: 0` (wind rule), `culture`, `cultureFrontier`, `rule5`. Every new mechanism gets one and a row in `ABLATIONS` (scripts/batch.ts); `npm run batch -- --ablate --map <map>` writes reports/ablation-<map>.md.
+- Cities (Phase 1 step 1, Oct 20; docs/cities-design.md, `sim/rules/cities.ts`): every living polity's capital is a city (`DynamicState.cities`, `cityAt`, `urban`, `catchment`; all snapshotted). Each field pass, owned cells send S⁺ exp(−d/λ) to their owner's nearest held city (`costSearch` in `sim/rules/search.ts`, `ownedOnly`), other cities pass `capitalShare` on to the capital, and urban people relax toward tribute / c at `urbanGrowth`. In step 1 nothing else reads them: `cities` on or off is bit-identical for P, A and owners.
+- `costSearch` (sim/rules/search.ts) is the one Dijkstra over the move graph; power projection and tribute both use it.
 - Explain panel: `DynamicState.change` records why each cell last changed hands (kind, previous owner, the winning Π and what it beat). It's bookkeeping only (no rule reads it; state hashes unchanged) but it's snapshotted. `ui/explain.ts` renders it with the polity's power split (surplus × cohesion × τ).
 
 ## Milestone checks

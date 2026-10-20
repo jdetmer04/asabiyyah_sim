@@ -12,6 +12,10 @@ export interface SimStats {
   largestShare: number;
   /** Population-weighted mean asabiyya over owned cells */
   meanAsabiyya: number;
+  /** People living in cities (not counted in totalPopulation) */
+  urbanPopulation: number;
+  /** Biggest city's population */
+  largestCity: number;
 }
 
 export function computeStats(ctx: SimContext): SimStats {
@@ -32,6 +36,13 @@ export function computeStats(ctx: SimContext): SimStats {
       ownedA += P[i] * A[i];
     }
   }
+  let urban = 0;
+  let largestCity = 0;
+  for (const c of ctx.state.cities) {
+    const u = ctx.state.urban[c.cell];
+    urban += u;
+    largestCity = Math.max(largestCity, u);
+  }
   let largest = 0;
   for (let k = 1; k < polityPop.length; k++) largest = Math.max(largest, polityPop[k]);
   return {
@@ -41,5 +52,7 @@ export function computeStats(ctx: SimContext): SimStats {
     polityCount: polities.filter((p) => p.deathYear === null).length,
     largestShare: total > 0 ? largest / total : 0,
     meanAsabiyya: ownedPop > 0 ? ownedA / ownedPop : 0,
+    urbanPopulation: urban,
+    largestCity,
   };
 }

@@ -22,6 +22,14 @@ export interface Fields {
   culture: Float32Array[];
   /** Year each cell last changed hands (0 = never) */
   changeYear: Int32Array;
+  /** Urban population per cell (nonzero only on city cells) */
+  urban: Float32Array;
+  /** City id per cell (0 = none) */
+  cityAt: Int32Array;
+  /** City each cell sends its tribute to (0 = none) */
+  catchment: Int32Array;
+  /** Capital cell of every living polity */
+  capitals: Int32Array;
   /** The year these fields describe */
   year: number;
 }

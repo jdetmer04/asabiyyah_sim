@@ -22,6 +22,23 @@ export interface Polity {
   power: number;
 }
 
+/**
+ * A city (docs/cities-design.md): created at a polity's capital, never moved
+ * or deleted. Ids start at 1; city c is always cities[c - 1]. An empty city is
+ * a ruin.
+ */
+export interface City {
+  id: number;
+  cell: number;
+  foundedYear: number;
+  /** The polity whose capital it was when founded */
+  foundedBy: number;
+  /** Owner of its cell at the last field pass (0 = unclaimed) */
+  holder: number;
+  /** Tribute it received at the last field pass, food per year (after the capital's cut) */
+  tribute: number;
+}
+
 /** Static fields derived from the map and config (recomputed when config changes). */
 export interface DerivedStatics {
   /** Maximum food output if fully worked */
@@ -53,6 +70,8 @@ export interface Scratch {
   /** Strongest adjacent challenger per cell and its projected power (Rule 4) */
   bestK: Int32Array;
   bestPi: Float32Array;
+  /** Dijkstra: nearest-source label per graph node (tribute catchments) */
+  label: Int32Array;
   /** Owners when the fields were computed (proj refers to these) */
   ownerAtField: Int32Array;
   /** Culture contact deltas (cell * CULTURE_DIMS + dim) and per-cell total rate */
@@ -70,6 +89,7 @@ export function createScratch(cellCount: number, nodeCount: number): Scratch {
     heap: new MinHeap(4096),
     bestK: new Int32Array(cellCount),
     bestPi: new Float32Array(cellCount),
+    label: new Int32Array(nodeCount),
     ownerAtField: new Int32Array(cellCount),
     dC: new Float64Array(cellCount * CULTURE_DIMS),
     cRate: new Float64Array(cellCount),
@@ -150,6 +170,13 @@ export interface DynamicState {
   change: ChangeRecord;
   polities: Polity[];
   nextPolityId: number;
+  cities: City[];
+  /** City id per cell, 0 = none */
+  cityAt: Int32Array;
+  /** Urban population per cell (people fed by tribute, not farming; only city cells), separate from P */
+  urban: Float32Array;
+  /** City each owned cell sent its tribute to at the last field pass, 0 = none */
+  catchment: Int32Array;
 }
 
 export interface SimContext {
@@ -173,5 +200,9 @@ export function createDynamicState(cellCount: number): DynamicState {
     change: createChangeRecord(cellCount),
     polities: [],
     nextPolityId: 1,
+    cities: [],
+    cityAt: new Int32Array(cellCount),
+    urban: new Float32Array(cellCount),
+    catchment: new Int32Array(cellCount),
   };
 }

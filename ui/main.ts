@@ -64,6 +64,8 @@ const riversBox = $<HTMLInputElement>("#rivers");
 const bordersBox = $<HTMLInputElement>("#borders");
 const labelsBox = $<HTMLInputElement>("#labels");
 const labelsLayer = $<HTMLDivElement>("#labels-layer");
+const citiesLayer = $<HTMLDivElement>("#cities-layer");
+const citiesBox = $<HTMLInputElement>("#cities-box");
 const legendEl = $<HTMLDivElement>("#legend");
 const statsEl = $<HTMLDListElement>("#stats");
 const inspectEl = $<HTMLDListElement>("#inspect");
@@ -95,7 +97,42 @@ renderer.onDraw = () => {
   for (const { lm, el } of siteEls) place(el, lm.x, lm.y);
   for (const { x, y, el } of cataractEls) place(el, x, y);
   for (const { x, y, el } of windEls) place(el, x, y);
+  for (const { x, y, el } of cityEls.values()) place(el, x, y);
 };
+citiesBox.onchange = () => {
+  citiesLayer.style.display = citiesBox.checked ? "" : "none";
+};
+
+// City markers: a dot per city of at least CITY_MIN people, area proportional to its people; capitals in gold.
+const CITY_MIN = 300;
+const cityEls = new Map<number, { x: number; y: number; el: HTMLDivElement }>();
+function showCities(f: Fields): void {
+  const capitals = new Set(f.capitals);
+  const seen = new Set<number>();
+  for (let c = 0; c < f.urban.length; c++) {
+    const u = f.urban[c];
+    if (u < CITY_MIN) continue;
+    seen.add(c);
+    let m = cityEls.get(c);
+    if (!m) {
+      const [x, y] = cellCenter(grid, c);
+      const el = document.createElement("div");
+      el.className = "city";
+      citiesLayer.append(el);
+      m = { x, y, el };
+      cityEls.set(c, m);
+    }
+    const size = Math.max(4, Math.min(28, 3 * Math.sqrt(u / 300)));
+    m.el.style.width = m.el.style.height = `${size.toFixed(1)}px`;
+    m.el.classList.toggle("capital", capitals.has(c));
+  }
+  for (const [c, m] of cityEls) {
+    if (seen.has(c)) continue;
+    m.el.remove();
+    cityEls.delete(c);
+  }
+  renderer.requestDraw();
+}
 labelsBox.onchange = () => {
   labelsLayer.style.display = labelsBox.checked ? "" : "none";
 };
@@ -165,7 +202,10 @@ function showOverlay(): void {
   renderer.setOverlay(values, style);
   if (style.palette === Palette.Political || style.palette === Palette.TerrainPolitical) {
     const unclaimed = style.palette === Palette.Political ? "Gray" : "Bare terrain";
-    legendEl.innerHTML = `<div class="muted">One color per polity; borders on edges. ${unclaimed} = unclaimed.</div>`;
+    legendEl.innerHTML =
+      current.id === "catchment"
+        ? `<div class="muted">One color per city: where each cell sends its tribute. Gray = none.</div>`
+        : `<div class="muted">One color per polity; borders on edges. ${unclaimed} = unclaimed.</div>`;
     return;
   }
   legendEl.innerHTML = `
@@ -193,6 +233,7 @@ const plot = new TimePlot($("#pop-plot"), fmtBig);
 const polityPlot = new TimePlot($("#polity-plot"), (v) => v.toFixed(0));
 const largestPlot = new TimePlot($("#largest-plot"), (v) => `${(v * 100).toFixed(0)}%`);
 const asabiyyaPlot = new TimePlot($("#asabiyya-plot"), (v) => v.toFixed(2));
+const urbanPlot = new TimePlot($("#urban-plot"), (v) => `${(v * 100).toFixed(1)}%`);
 
 function applyConfig(changes: Partial<SimConfig>): void {
   Object.assign(config, changes);
@@ -429,6 +470,7 @@ const plots = [
   { plot: polityPlot, value: (s: SimStats) => s.polityCount },
   { plot: largestPlot, value: (s: SimStats) => s.largestShare },
   { plot: asabiyyaPlot, value: (s: SimStats) => s.meanAsabiyya },
+  { plot: urbanPlot, value: (s: SimStats) => s.urbanPopulation / Math.max(1, s.urbanPopulation + s.totalPopulation) },
 ];
 
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
@@ -451,10 +493,13 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     scrub.value = String(stats.year);
     scrubLabel.textContent = `Year ${stats.year} of ${msg.maxYear}`;
     renderer.setBorders(borderLines(grid, map.land, fields.owner));
+    showCities(fields);
     yearEl.textContent = `Year ${stats.year}`;
     statsEl.innerHTML = `
       <dt>population</dt><dd>${fmtBig(stats.totalPopulation)}</dd>
-      <dt>in irrigated cells</dt><dd>${(stats.riverShare * 100).toFixed(1)}%</dd>`;
+      <dt>in irrigated cells</dt><dd>${(stats.riverShare * 100).toFixed(1)}%</dd>
+      <dt>in cities</dt><dd>${fmtBig(stats.urbanPopulation)}</dd>
+      <dt>largest city</dt><dd>${fmtBig(stats.largestCity)}</dd>`;
     if (current.dynamic) showOverlay();
     if (selected >= 0) send({ type: "query", cell: selected });
 
@@ -505,7 +550,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       );
     }
     inspectEl.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
-    explainEl.innerHTML = explainHtml(c, { year: fields?.year ?? 0, hysteresis: config.hysteresis, fmt, fmtBig });
+    explainEl.innerHTML = explainHtml(c, { year: fields?.year ?? 0, hysteresis: config.hysteresis, foodPerPerson: config.foodPerPerson, fmt, fmtBig });
   }
 };
 

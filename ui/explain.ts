@@ -10,6 +10,8 @@ export interface ExplainOptions {
   year: number;
   /** Border hysteresis h (the current setting) */
   hysteresis: number;
+  /** c, food per person per year (the current setting) */
+  foodPerPerson: number;
   fmt: (v: number) => string;
   fmtBig: (v: number) => string;
 }
@@ -45,6 +47,20 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
     }
     if (ch.to !== c.owner) why += ` <span class="muted">(Now ${polityRef(c.owner)}.)</span>`;
     out.push(`<p><b>Year ${ch.year}</b> ${ago}<br>${why}</p>`);
+  }
+
+  const city = c.city;
+  if (city) {
+    const status = city.holder
+      ? `held by ${swatch(city.holder)}${city.isCapital ? " (its capital)" : ""}`
+      : `unclaimed${city.urban < 100 ? ": a ruin" : ""}`;
+    out.push(
+      `<p><b>City #${city.id}</b>, founded year ${city.foundedYear} as the capital of ${swatch(city.foundedBy)}; ${status}. ` +
+        `${fmtBig(city.urban)} people, fed by tribute of ${fmt(city.tribute)} food a year from ${city.catchmentCells} cells ` +
+        `<span class="muted">(it tends toward ${fmtBig(city.tribute / o.foodPerPerson)} people)</span>.</p>`,
+    );
+  } else if (c.feeds) {
+    out.push(`<p>Sends its tribute to city #${c.feeds.id} (${fmtBig(c.feeds.urban)} people).</p>`);
   }
 
   const now = c.now;

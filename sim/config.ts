@@ -124,6 +124,13 @@ export interface SimConfig {
   cultureFrontierDist: number;
   /** Frontier strength of a border between rivals of the same culture (a border between peoples is 1) */
   cultureFrontierMin: number;
+  // ---- Cities (sim/rules/cities.ts, docs/cities-design.md) ----
+  /** Cities on: capitals become cities, fed by tribute */
+  cities: boolean;
+  /** r_U: yearly rate at which a city's people approach what its tribute feeds (T / c) */
+  urbanGrowth: number;
+  /** kappa_cap: share of every other city's tribute sent on to the capital (decayed by distance) */
+  capitalShare: number;
   /** N: years between power-field / allegiance passes */
   fieldInterval: number;
   /** Years between full-state snapshots for timeline scrubbing */
@@ -196,6 +203,9 @@ export const defaultConfig: Readonly<SimConfig> = {
   cultureAssimilation: 0.002,
   cultureFrontierDist: 0.6,
   cultureFrontierMin: 0.3,
+  cities: true,
+  urbanGrowth: 0.05,
+  capitalShare: 0.15,
   fieldInterval: 5,
   snapshotInterval: 50,
 };

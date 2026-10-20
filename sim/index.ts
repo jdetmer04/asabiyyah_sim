@@ -5,7 +5,7 @@ import { Rng } from "./rng";
 import { computeStatics } from "./statics";
 import { resistance } from "./rules/asabiyya";
 import { cultureDistance, frontierStrength, seedCulture } from "./rules/culture";
-import { ChangeKind, createDynamicState, createScratch, type ChangeRecord, type DynamicState, type Polity, type SimContext } from "./state";
+import { ChangeKind, createDynamicState, createScratch, type ChangeRecord, type City, type DynamicState, type Polity, type SimContext } from "./state";
 import { computeStats, type SimStats } from "./stats";
 import { tick } from "./tick";
 
@@ -29,7 +29,20 @@ export interface Snapshot {
   change: ChangeRecord;
   polities: Polity[];
   nextPolityId: number;
+  cities: City[];
+  cityAt: Int32Array;
+  urban: Float32Array;
+  catchment: Int32Array;
   rng: [number, number, number, number];
+}
+
+/** A city, as the inspector shows it. */
+export interface CityInfo extends City {
+  urban: number;
+  /** Capital of its holder */
+  isCapital: boolean;
+  /** Cells that sent it tribute at the last pass */
+  catchmentCells: number;
 }
 
 /** Why a cell last changed hands (see ChangeRecord in sim/state.ts for what pi and vs mean per kind). */
@@ -86,6 +99,10 @@ export interface CellInfo {
   polity: (Polity & { cells: number; population: number; breakdown: PowerBreakdown }) | null;
   /** The last change of hands, or null if the cell never changed hands */
   change: CellChange | null;
+  /** The city on this cell, if any */
+  city: CityInfo | null;
+  /** The city this cell sent its tribute to at the last pass, if any */
+  feeds: CityInfo | null;
   /** What it would take to change hands now: the strongest neighbour's Pi here and the bar it must beat (R if unclaimed, (1 + h) Pi_owner if owned); null before the first field pass */
   now: { challenger: number; challengerPi: number; bar: number; R: number } | null;
 }
@@ -179,6 +196,10 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         },
         polities: s.polities.map((p) => ({ ...p })),
         nextPolityId: s.nextPolityId,
+        cities: s.cities.map((c) => ({ ...c })),
+        cityAt: s.cityAt.slice(),
+        urban: s.urban.slice(),
+        catchment: s.catchment.slice(),
         rng: ctx.rng.getState(),
       };
     },
@@ -199,6 +220,10 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
       s.change.vs.set(snap.change.vs);
       s.polities = snap.polities.map((p) => ({ ...p }));
       s.nextPolityId = snap.nextPolityId;
+      s.cities = snap.cities.map((c) => ({ ...c }));
+      s.cityAt.set(snap.cityAt);
+      s.urban.set(snap.urban);
+      s.catchment.set(snap.catchment);
       ctx.rng.setState(snap.rng);
       log.truncateAfter(snap.year);
     },
@@ -226,6 +251,8 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         cultureToCapital: s.owner[cell] ? cultureDistance(s.culture, cell, s.polities[s.owner[cell] - 1].center) : 0,
         polity: polityInfo(s, s.owner[cell], cfg),
         change: cellChange(s, cell),
+        city: cityInfo(s, s.cityAt[cell]),
+        feeds: cityInfo(s, s.catchment[cell]),
         now: challenge(ctx, cfg, cell),
       };
     },
@@ -260,6 +287,15 @@ function polityInfo(s: DynamicState, id: number, cfg: SimConfig): CellInfo["poli
     topDecileShare: raw > 0 ? top / raw : 0,
   };
   return { ...s.polities[id - 1], cells, population, breakdown };
+}
+
+function cityInfo(s: DynamicState, id: number): CityInfo | null {
+  if (id === 0) return null;
+  const c = s.cities[id - 1];
+  let catchmentCells = 0;
+  for (let i = 0; i < s.catchment.length; i++) if (s.catchment[i] === id) catchmentCells++;
+  const holder = s.owner[c.cell];
+  return { ...c, urban: s.urban[c.cell], isCapital: holder > 0 && s.polities[holder - 1].center === c.cell, catchmentCells };
 }
 
 function cellChange(s: DynamicState, cell: number): CellChange | null {

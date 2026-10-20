@@ -114,6 +114,14 @@ export const GROUPS: Group[] = [
     ],
   },
   {
+    title: "Cities",
+    params: [
+      { key: "cities", label: "cities on (capitals fed by tribute)" },
+      { key: "urbanGrowth", label: "r_U urban growth toward tribute", min: 0, max: 0.3, step: 0.005 },
+      { key: "capitalShare", label: "κ capital's cut of other cities' tribute", min: 0, max: 1, step: 0.05 },
+    ],
+  },
+  {
     title: "Timeline",
     params: [{ key: "snapshotInterval", label: "years between snapshots", min: 10, max: 200, step: 10 }],
   },

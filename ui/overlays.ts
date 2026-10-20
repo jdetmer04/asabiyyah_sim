@@ -175,6 +175,25 @@ export const overlays: Overlay[] = [
     },
   },
   {
+    id: "urban",
+    label: "Cities (urban population)",
+    unit: "people in the city",
+    dynamic: true,
+    values: ({ map, fields }) => fields?.urban ?? new Float32Array(map.land.length),
+    style: (v, m) => {
+      const [, hi] = landRange(v, m);
+      return { palette: Palette.Sequential, min: 1, max: Math.max(hi, 10), log: true };
+    },
+  },
+  {
+    id: "catchment",
+    label: "Tribute catchments",
+    unit: "city",
+    dynamic: true,
+    values: ({ map, fields }) => (fields ? Float32Array.from(fields.catchment) : new Float32Array(map.land.length)),
+    style: () => ({ palette: Palette.Political, min: 0, max: 1, log: false }),
+  },
+  {
     id: "stability",
     label: "Years since change of hands",
     unit: "years",

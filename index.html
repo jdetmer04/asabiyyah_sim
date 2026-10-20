@@ -31,6 +31,7 @@
       <label><input type="checkbox" id="rivers" checked /> Rivers</label>
       <label><input type="checkbox" id="borders" checked /> Borders</label>
       <label><input type="checkbox" id="labels" checked /> Sites</label>
+      <label><input type="checkbox" id="cities-box" checked /> Cities</label>
       <button id="fit">Fit</button>
       <button id="paint-toggle" title="Paint historical corrections onto the map">Paint</button>
     </header>
@@ -41,6 +42,7 @@
     <main>
       <div id="mapwrap">
         <canvas id="map"></canvas>
+        <div id="cities-layer"></div>
         <div id="labels-layer"></div>
       </div>
       <aside>
@@ -117,6 +119,10 @@
         <section>
           <h2>Largest polity, share of population</h2>
           <div id="largest-plot"></div>
+        </section>
+        <section>
+          <h2>Urban share of all people</h2>
+          <div id="urban-plot"></div>
         </section>
         <section>
           <h2>Mean asabiyya (owned land, by population)</h2>

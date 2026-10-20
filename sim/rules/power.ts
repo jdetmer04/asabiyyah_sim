@@ -1,6 +1,7 @@
 import type { SimConfig } from "../config";
 import { hexScale } from "../config";
-import { COST_UNIT_KM, DIAGONAL } from "./movement";
+import { COST_UNIT_KM } from "./movement";
+import { costSearch } from "./search";
 import type { EventLog } from "../events";
 import { ChangeKind, recordChange, type Polity, type SimContext } from "../state";
 
@@ -37,94 +38,28 @@ export function computePower(ctx: SimContext, config: SimConfig): void {
  * Ties keep the lower polity id.
  */
 export function projectFields(ctx: SimContext, config: SimConfig): void {
-  const { grid } = ctx;
-  const g = ctx.statics.moveGraph;
   const { owner, proj, polities } = ctx.state;
-  const { dist, touched, heap, bestK, bestPi } = ctx.scratch;
-  const n = grid.cellCount;
+  const { bestK, bestPi } = ctx.scratch;
   const lambda = config.adminReachKm / COST_UNIT_KM;
   const floor = config.projectionFloor;
   proj.fill(0);
   bestK.fill(0);
   bestPi.fill(0);
   ctx.scratch.ownerAtField.set(owner);
+  const source = [0];
 
   for (const p of polities) {
     if (p.deathYear !== null || p.power <= floor) continue;
     const k = p.id;
-    const dMax = lambda * Math.log(p.power / floor);
-    let nTouched = 0;
-    heap.clear();
-    dist[p.center] = 0;
-    touched[nTouched++] = p.center;
-    heap.push(0, p.center);
-
-    while (heap.size) {
-      const d = heap.topKey();
-      const u = heap.pop();
-      if (d > dist[u]) continue; // stale entry
-
-      if (u < n) {
-        const pi = p.power * Math.exp(-d / lambda);
-        if (owner[u] === k) proj[u] = pi;
-        else if (pi > bestPi[u] && touchesPolity(ctx, u, k)) {
-          bestPi[u] = pi;
-          bestK[u] = k;
-        }
-        // Six neighbors, then six "diagonal" second-ring cells (sqrt 3 away,
-        // between neighbors d and d+1). A diagonal costs sqrt(3)/2 times the
-        // cheaper of its two 2-step paths, so river and ridge costs still
-        // count, but contours come out near-circular instead of hexagonal.
-        for (let dir = 0; dir < 6; dir++) {
-          const c1 = stepCost(u, dir);
-          if (c1 !== Infinity) nTouched = relax(grid.neighbors[u * 6 + dir], d + c1, nTouched);
-          const t = g.diagTarget[u * 6 + dir];
-          if (t < 0) continue;
-          let c2 = g.diagCost[u * 6 + dir];
-          if (c2 !== c2) {
-            // A river is involved: cost depends on who holds the banks.
-            const dir2 = (dir + 1) % 6;
-            const a = grid.neighbors[u * 6 + dir];
-            const b = grid.neighbors[u * 6 + dir2];
-            c2 = DIAGONAL * Math.min(stepCost(u, dir) + stepCost(a, dir2), stepCost(u, dir2) + stepCost(b, dir));
-          }
-          if (c2 !== Infinity) nTouched = relax(t, d + c2, nTouched);
-        }
-        for (let q = g.cellVertStart[u]; q < g.cellVertStart[u + 1]; q++) {
-          nTouched = relax(g.cellVerts[q], d + g.boardCost, nTouched);
-        }
-      } else {
-        const v = u - n;
-        for (let q = g.vertCellStart[v]; q < g.vertCellStart[v + 1]; q++) {
-          nTouched = relax(g.vertCells[q], d + g.boardCost, nTouched);
-        }
-        if (g.down[v] >= 0) nTouched = relax(n + g.down[v], d + g.downCost[v], nTouched);
-        for (let q = g.upStart[v]; q < g.upStart[v + 1]; q++) {
-          const w = g.up[q];
-          nTouched = relax(n + w, d + g.upCost[w], nTouched);
-        }
+    source[0] = p.center;
+    costSearch(ctx, config, k, source, lambda * Math.log(p.power / floor), (u, d) => {
+      const pi = p.power * Math.exp(-d / lambda);
+      if (owner[u] === k) proj[u] = pi;
+      else if (pi > bestPi[u] && touchesPolity(ctx, u, k)) {
+        bestPi[u] = pi;
+        bestK[u] = k;
       }
-    }
-    for (let t = 0; t < nTouched; t++) dist[touched[t]] = Infinity;
-
-    /** Cost to cross from cell `from` to its neighbor in direction `dir`; river crossings are cheap within k. */
-    function stepCost(from: number, dir: number): number {
-      const e = grid.edgeOf[from * 6 + dir];
-      if (e < 0) return Infinity;
-      const land = g.landCost[e];
-      if (land === Infinity) return Infinity;
-      const to = grid.neighbors[from * 6 + dir];
-      const held = owner[from] === k && owner[to] === k;
-      return land + (held ? g.riverCost[e] * config.ownedRiverFactor : g.riverCost[e]);
-    }
-
-    function relax(node: number, nd: number, count: number): number {
-      if (nd > dMax || nd >= dist[node]) return count;
-      if (dist[node] === Infinity) touched[count++] = node;
-      dist[node] = nd;
-      heap.push(nd, node);
-      return count;
-    }
+    });
   }
 }
 

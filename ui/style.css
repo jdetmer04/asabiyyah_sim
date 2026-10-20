@@ -344,3 +344,19 @@ body.painting canvas {
   font-size: 12px;
   line-height: 1.4;
 }
+.city {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #f4e9c8;
+  box-shadow: 0 0 0 1.5px #000;
+  pointer-events: none;
+}
+.city.capital {
+  background: #ffd24a;
+}
+#cities-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}

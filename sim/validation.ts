@@ -75,6 +75,33 @@ interface Sample {
   highlandForeign: number;
   /** Largest single polity's share of Egypt's population (0 off the near_east map) */
   egyptLargest: number;
+  /** Biggest city's people */
+  largestCity: number;
+  /** Rank-size (Zipf) slope of cities with >= RANK_SIZE_MIN people, NaN with fewer than 5 */
+  rankSize: number;
+  /** Urban people as a share of all people in the alluvium, and in Egypt */
+  coreUrban: number;
+  egyptUrban: number;
+}
+
+/** Cities this big or bigger enter the rank-size fit. */
+export const RANK_SIZE_MIN = 1000;
+
+/** Slope of ln(size) on ln(rank) by least squares (Zipf's law: about -1). NaN for fewer than 5 sizes. */
+export function rankSizeSlope(sizes: number[]): number {
+  const s = sizes.filter((x) => x > 0).sort((a, b) => b - a);
+  if (s.length < 5) return NaN;
+  const xs = s.map((_, i) => Math.log(i + 1));
+  const ys = s.map((v) => Math.log(v));
+  const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+  let num = 0;
+  let den = 0;
+  for (let i = 0; i < xs.length; i++) {
+    num += (xs[i] - mx) * (ys[i] - my);
+    den += (xs[i] - mx) ** 2;
+  }
+  return num / den;
 }
 
 export class RunRecorder {
@@ -157,7 +184,21 @@ export class RunRecorder {
       }
       if (total > 0) largest = Math.max(largest, pop[k] / total);
     }
+    const { urban, cities } = sim.state;
+    let coreUrban = 0;
+    let egyptUrban = 0;
+    const sizes: number[] = [];
+    for (const c of cities) {
+      const u = urban[c.cell];
+      if (u >= RANK_SIZE_MIN) sizes.push(u);
+      if (core[c.cell]) coreUrban += u;
+      if (egypt[c.cell]) egyptUrban += u;
+    }
     this.samples.push({
+      largestCity: sizes.length ? Math.max(...sizes) : Math.max(0, ...cities.map((c) => urban[c.cell])),
+      rankSize: rankSizeSlope(sizes),
+      coreUrban: coreUrban / Math.max(1, coreUrban + coreTotal),
+      egyptUrban: egyptUrban / Math.max(1, egyptUrban + egyptTotal),
       year: sim.year,
       coreLargest,
       coreSignificant,
@@ -228,6 +269,20 @@ export interface RunScore {
    * SAMPLE_EVERY years after SYNCHRONY_FROM.
    */
   synchrony: number;
+  /** City measures, means over samples from year 300 (cities.ts) */
+  urban: UrbanScore;
+}
+
+export interface UrbanScore {
+  /** Biggest city at any sample */
+  largestEver: number;
+  /** Mean over samples of the biggest city */
+  meanLargest: number;
+  /** Mean rank-size slope (samples with at least 5 cities of RANK_SIZE_MIN) */
+  rankSize: number;
+  /** Mean urban share of people, alluvium and Egypt (0 off the near_east map) */
+  coreShare: number;
+  egyptShare: number;
 }
 
 export interface Lifetimes {
@@ -341,6 +396,19 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
     largestShareSd: sd,
     lifetimes: lifetimes(sim, rec),
     synchrony: synchrony(rec.tileA),
+    urban: urbanScore(after(300)),
+  };
+}
+
+function urbanScore(s: Sample[]): UrbanScore {
+  const mean = (f: (x: Sample) => number, xs = s) => (xs.length ? xs.reduce((a, x) => a + f(x), 0) / xs.length : 0);
+  const fitted = s.filter((x) => !Number.isNaN(x.rankSize));
+  return {
+    largestEver: Math.max(0, ...s.map((x) => x.largestCity)),
+    meanLargest: mean((x) => x.largestCity),
+    rankSize: fitted.length ? mean((x) => x.rankSize, fitted) : NaN,
+    coreShare: mean((x) => x.coreUrban),
+    egyptShare: mean((x) => x.egyptUrban),
   };
 }
 
