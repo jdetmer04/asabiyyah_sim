@@ -35,6 +35,7 @@ export interface Snapshot {
   urban: Float32Array;
   catchment: Int32Array;
   walls: Float32Array;
+  residents: Float32Array;
   insecurity: Float32Array;
   warDebt: number[];
   rng: [number, number, number, number];
@@ -43,6 +44,8 @@ export interface Snapshot {
 /** A city, as the inspector shows it. */
 export interface CityInfo extends City {
   urban: number;
+  /** Farmers living in it (nucleation) */
+  residents: number;
   walls: number;
   /** Capital of its holder */
   isCapital: boolean;
@@ -209,6 +212,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         urban: s.urban.slice(),
         catchment: s.catchment.slice(),
         walls: s.walls.slice(),
+        residents: s.residents.slice(),
         insecurity: s.insecurity.slice(),
         warDebt: s.warDebt.slice(),
         rng: ctx.rng.getState(),
@@ -237,6 +241,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
       s.urban.set(snap.urban);
       s.catchment.set(snap.catchment);
       s.walls.set(snap.walls);
+      s.residents.set(snap.residents);
       s.insecurity.set(snap.insecurity);
       s.warDebt = snap.warDebt.slice();
       ctx.rng.setState(snap.rng);
@@ -310,7 +315,7 @@ function cityInfo(s: DynamicState, id: number): CityInfo | null {
   let catchmentCells = 0;
   for (let i = 0; i < s.catchment.length; i++) if (s.catchment[i] === id) catchmentCells++;
   const holder = s.owner[c.cell];
-  return { ...c, urban: s.urban[c.cell], walls: s.walls[c.cell], isCapital: holder > 0 && s.polities[holder - 1].center === c.cell, catchmentCells };
+  return { ...c, urban: s.urban[c.cell], residents: s.residents[c.cell], walls: s.walls[c.cell], isCapital: holder > 0 && s.polities[holder - 1].center === c.cell, catchmentCells };
 }
 
 function cellChange(s: DynamicState, cell: number): CellChange | null {

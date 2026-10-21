@@ -28,6 +28,8 @@ export interface Fields {
   cityAt: Int32Array;
   /** City each cell sends its tribute to (0 = none) */
   catchment: Int32Array;
+  /** Farmers living in each city (per city cell) */
+  residents: Float32Array;
   /** Walls per cell, 0..1 */
   walls: Float32Array;
   /** Insecurity per cell, 0..1 */

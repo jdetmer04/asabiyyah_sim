@@ -8,17 +8,26 @@ import { DIAGONAL } from "./movement";
  * Costs depend on k only through river crossings, which are cheap where k
  * holds both banks (ownedRiverFactor), so the same search serves both.
  *
- * Starts from every node in `sources` at distance 0 and stops past `dMax`.
- * `visit(cell, d)` is called once for each cell node as it is settled, in
- * order of distance (ties by node index). With `label`, each settled node
- * gets the label of the source it was reached from (`sourceLabels[i]` for
- * sources[i]), i.e. its nearest source; `label` is only valid at settled nodes.
+ * Starts from every node in `sources` (at distance 0, or at
+ * `opts.sourceDist[i]`, a head start or handicap per source) and stops past
+ * `dMax`. `visit(cell, d)` is called once for each cell node as it is
+ * settled, in order of distance (ties by node index). With `opts.label`, each
+ * settled node gets the label of the source it was reached from
+ * (`opts.sourceLabels[i]` for sources[i]), i.e. the source minimizing
+ * sourceDist + distance; labels are only valid at settled nodes.
  *
- * With `ownedOnly`, the search doesn't continue out of cells k doesn't own
- * (they are still visited), so it stays inside k's territory and its rivers.
+ * With `opts.ownedOnly`, the search doesn't continue out of cells k doesn't
+ * own (they are still visited), so it stays inside k's territory and rivers.
  *
  * Uses the scratch dist/touched/heap buffers and leaves dist at Infinity.
  */
+export interface SearchOptions {
+  label?: Int32Array;
+  sourceLabels?: ArrayLike<number>;
+  sourceDist?: ArrayLike<number>;
+  ownedOnly?: boolean;
+}
+
 export function costSearch(
   ctx: SimContext,
   config: SimConfig,
@@ -26,10 +35,9 @@ export function costSearch(
   sources: ArrayLike<number>,
   dMax: number,
   visit: (cell: number, d: number) => void,
-  label?: Int32Array,
-  sourceLabels?: ArrayLike<number>,
-  ownedOnly = false,
+  opts: SearchOptions = {},
 ): void {
+  const { label, sourceLabels, sourceDist, ownedOnly = false } = opts;
   const { grid } = ctx;
   const g = ctx.statics.moveGraph;
   const { owner } = ctx.state;
@@ -40,11 +48,12 @@ export function costSearch(
   heap.clear();
   for (let i = 0; i < sources.length; i++) {
     const s = sources[i];
-    if (dist[s] === 0) continue; // duplicate source: the first label wins
-    dist[s] = 0;
-    touched[nTouched++] = s;
+    const d0 = sourceDist ? sourceDist[i] : 0;
+    if (d0 > dMax || d0 >= dist[s]) continue; // duplicate source: the better start wins
+    if (dist[s] === Infinity) touched[nTouched++] = s;
+    dist[s] = d0;
     if (label) label[s] = sourceLabels![i];
-    heap.push(0, s);
+    heap.push(d0, s);
   }
 
   while (heap.size) {

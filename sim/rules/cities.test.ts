@@ -3,29 +3,42 @@ import { init } from "../index";
 import { makeTestMap } from "../testMap";
 import { rankSizeSlope } from "../validation";
 
-describe("cities (step 1)", () => {
+describe("cities", () => {
   const map = makeTestMap();
-  const on = init(map, {}, 5);
+  // The test map is small and poor: lower the city thresholds so cities form.
+  const small = { cityFoundMin: 100, cityAbandonMin: 50 };
+  const on = init(map, small, 5);
   const off = init(map, { cities: false }, 5);
+  // (Cities now affect other rules: abandonment returns people to farming, walls and war change conquest.)
   on.step(300);
   off.step(300);
   const s = on.state;
 
-  it("changes no other rule: population, cohesion and owners match a run without cities", () => {
-    expect(s.P).toEqual(off.state.P);
-    expect(s.A).toEqual(off.state.A);
-    expect(s.owner).toEqual(off.state.owner);
+  it("is off without a trace", () => {
     expect(off.state.cities.length).toBe(0);
+    expect(off.state.urban.every((u) => u === 0)).toBe(true);
   });
 
-  it("makes every living polity's capital a city", () => {
+  it("founds cities at capitals and keeps ids, cells and abandonment consistent", () => {
     const living = s.polities.filter((p) => p.deathYear === null);
     expect(living.length).toBeGreaterThan(0);
-    for (const p of living) expect(s.cityAt[p.center]).toBeGreaterThan(0);
+    expect(living.some((p) => s.cityAt[p.center] > 0)).toBe(true);
     s.cities.forEach((c, i) => {
       expect(c.id).toBe(i + 1);
-      expect(s.cityAt[c.cell]).toBe(c.id);
+      if (c.abandonedYear === null) {
+        expect(s.cityAt[c.cell]).toBe(c.id);
+      } else {
+        expect(s.cityAt[c.cell]).not.toBe(c.id);
+        expect(s.urban[c.cell] === 0 || s.cityAt[c.cell] > 0).toBe(true);
+      }
     });
+  });
+
+  it("abandons cities that shrink below cityAbandonMin and can't grow back", () => {
+    for (const c of s.cities) {
+      if (c.abandonedYear !== null) continue;
+      expect(s.urban[c.cell] >= on.config.cityAbandonMin || c.tribute / on.config.foodPerPerson >= on.config.cityAbandonMin).toBe(true);
+    }
   });
 
   it("feeds cities from surplus their holders' land produces, never more", () => {
@@ -42,7 +55,7 @@ describe("cities (step 1)", () => {
   });
 
   it("moves urban people toward tribute / c by 1 - exp(-r_U N) each pass", () => {
-    const sim = init(map, {}, 5);
+    const sim = init(map, { ...small, walls: false }, 5); // no sacks between the two looks
     sim.step(300);
     const before = sim.state.urban.slice();
     sim.step(5); // one field pass (year 305)
@@ -51,6 +64,7 @@ describe("cities (step 1)", () => {
     const fed = st.cities.filter((c) => c.tribute > 100);
     expect(fed.length).toBeGreaterThan(0);
     for (const c of st.cities) {
+      if (c.abandonedYear !== null) continue;
       const expected = before[c.cell] + (c.tribute / sim.config.foodPerPerson - before[c.cell]) * relax;
       expect(st.urban[c.cell]).toBeCloseTo(expected, 1);
     }

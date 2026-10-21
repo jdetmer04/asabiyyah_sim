@@ -40,6 +40,11 @@ export const ABLATIONS: { name: string; what: string; config: Partial<SimConfig>
   { name: "no wind rule", what: "every river is towed upstream (windAssistRef 0)", config: { windAssistRef: 0 } },
   { name: "no culture dynamics", what: "the year-0 culture map never changes (still keys frontiers)", config: { culture: false } },
   { name: "no cultural frontier", what: "any different owner is a full frontier (culture still evolves)", config: { cultureFrontier: false } },
+  { name: "irrigation stacked on rain", what: "old Rule 1: the irrigation bonus adds to rain-fed yield (irrigationTopUp off)", config: { irrigationTopUp: false } },
+  { name: "per-cell founding", what: "old founding rule: one cell's surplus over theta (foundingHinterland off)", config: { foundingHinterland: false } },
+  { name: "nearest-city tribute", what: "no gravity: cells pay their nearest city (cityAttraction 0)", config: { cityAttraction: 0 } },
+  { name: "no persistence", what: "capitals don't move to cities, revolts don't center on them, no re-founding", config: { cityPersistence: false } },
+  { name: "no nucleation", what: "no farmers living behind town walls", config: { nucleation: false } },
   { name: "no war losses", what: "conquest costs the conqueror nothing", config: { warCost: false } },
   { name: "walls everywhere", what: "cities wall themselves wherever there is tribute, not only where insecure", config: { wallThreat: false } },
   { name: "with city resistance", what: "city people add to their cell's resistance (on: more revolts)", config: { cityResistance: true } },
@@ -226,7 +231,7 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
       `median ${mean((r) => r.lifetimes.median).toFixed(0)} y, ${mean((r) => r.lifetimes.longLived).toFixed(1)} lasting 300+ y, longest ${mean((r) => r.lifetimes.longest).toFixed(0)} y.`,
     `Synchrony of cohesion cycles across ~300 km tiles (phi: 0 independent, 1 in step): ${mean((r) => r.synchrony).toFixed(3)}.`,
     `Stasis (share of 25-year windows in which a living polity's borders didn't change): ${(100 * mean((r) => r.stasis)).toFixed(1)}%; ` +
-      `${mean((r) => r.sacksPerCentury).toFixed(1)} cities sacked per century.`,
+      `${mean((r) => r.sacksPerCentury).toFixed(1)} cities sacked per century; ${(100 * mean((r) => r.rainfedFoundings)).toFixed(0)}% of foundings on rain-fed land.`,
     `Cities (means over seeds, from year 300): largest ${mean((r) => r.urban.meanLargest).toFixed(0)} people (biggest ever ${mean((r) => r.urban.largestEver).toFixed(0)}), ` +
       `rank-size slope ${mean((r) => r.urban.rankSize).toFixed(2)} (Zipf: -1), urban share of people ${(100 * mean((r) => r.urban.coreShare)).toFixed(1)}% in the alluvium` +
       `${results[0]?.targets.some((t) => t.name === "Egypt unifies easily") ? `, ${(100 * mean((r) => r.urban.egyptShare)).toFixed(1)}% in Egypt` : ""}.`,

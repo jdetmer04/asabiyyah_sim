@@ -33,7 +33,7 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
     if (config.warCost) warLosses(ctx, config); //  war losses in conquerors' heartlands
     founding(ctx, config, log); //                polity formation (Rule 3)
     if (config.cities && config.walls) updateInsecurity(ctx, config);
-    if (config.cities) cities(ctx, config); //     cities: capitals, tribute, urban people, walls
+    if (config.cities) cities(ctx, config, log); //     cities: capitals, tribute, urban people, walls
     if (config.culture) culture(ctx, config); // 7. Culture: contact, drift, assimilation
   }
   // 8. Events are emitted by the rules above via `log`.

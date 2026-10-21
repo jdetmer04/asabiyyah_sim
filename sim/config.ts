@@ -29,6 +29,8 @@ export interface SimConfig {
   irrigationSlopeScale: number;
   /** L / Ymax: people needed to work the land per unit of potential food */
   laborPerFood: number;
+  /** Irrigation tops up missing rain instead of stacking on it: farm = f g + beta access (1 - f) (variant; off = f g + beta access) */
+  irrigationTopUp: boolean;
   /** Food potential of full marsh (fish, buffalo, rice), relative to ideal rain-fed farmland; needs no rain or river */
   marshYield: number;
   /** Marsh on (Rule 1 food and the travel cost); off treats every cell as dry land */
@@ -78,6 +80,10 @@ export interface SimConfig {
   migrationRate: number;
   /** theta: surplus threshold for founding a polity, per 10 km hex (scaled by cell area) */
   foundingThreshold: number;
+  /** Found polities on the pooled surplus of unclaimed land within reach (hinterland.ts) instead of one cell's surplus (variant) */
+  foundingHinterland: boolean;
+  /** Theta_h: pooled hinterland surplus (food/yr) above which a cell can found a polity (with foundingHinterland) */
+  hinterlandThreshold: number;
   /** p: base yearly probability of founding a polity */
   foundingProbability: number;
   /** tau: extraction rate */
@@ -129,6 +135,24 @@ export interface SimConfig {
   cities: boolean;
   /** r_U: yearly rate at which a city's people approach what its tribute feeds (T / c) */
   urbanGrowth: number;
+  /** A capital becomes a city once its tribute could feed this many people */
+  cityFoundMin: number;
+  /** A city below this many people that its tribute can't bring back up is abandoned */
+  cityAbandonMin: number;
+  /** alpha: gravity of city size in where tribute goes (cells pay the city maximizing size^alpha exp(-d / lambda)); 0 = nearest city */
+  cityAttraction: number;
+  /** Cities outlive states (step 4): capitals move to cities, revolts center on cities, unclaimed cities re-found states */
+  cityPersistence: boolean;
+  /** M: how many times bigger than the capital a fully foreign conquered city must be to become the capital (same culture: 1.25) */
+  capitalMoveForeign: number;
+  /** U_ref: an unclaimed city of U people founds a polity with yearly probability p U / U_ref */
+  cityRefoundRef: number;
+  /** Nucleation (step 5): farmers near a walled city live in it, in proportion to its walls (built where insecure) */
+  nucleation: boolean;
+  /** nu_max: share of nearby farmers living in a town with full walls */
+  nucleationMax: number;
+  /** Farmers live in town only within this travel distance of it, km of flat land */
+  commuteKm: number;
   /** kappa_cap: share of every other city's tribute sent on to the capital (decayed by distance) */
   capitalShare: number;
   /** Walls on (step 2): cities build walls, walls raise the bar for conquest, conquest sacks, city people resist */
@@ -181,6 +205,7 @@ export const defaultConfig: Readonly<SimConfig> = {
   irrigationMaxSlope: 0.003,
   irrigationSlopeScale: 0.003,
   laborPerFood: 0.5,
+  irrigationTopUp: true,
   marshYield: 0.7,
   marsh: true,
   oasis: true,
@@ -206,6 +231,8 @@ export const defaultConfig: Readonly<SimConfig> = {
   migrationRate: 0.05,
   foundingThreshold: 150,
   foundingProbability: 0.01,
+  foundingHinterland: true,
+  hinterlandThreshold: 2500,
   extractionRate: 1,
   adminReachKm: 30,
   projectionFloor: 1,
@@ -229,7 +256,16 @@ export const defaultConfig: Readonly<SimConfig> = {
   cultureFrontierMin: 0.3,
   cities: true,
   urbanGrowth: 0.05,
+  cityFoundMin: 1000,
+  cityAbandonMin: 500,
+  cityAttraction: 1,
   capitalShare: 0.15,
+  cityPersistence: true,
+  nucleation: true,
+  nucleationMax: 0.7,
+  commuteKm: 20,
+  capitalMoveForeign: 10,
+  cityRefoundRef: 1000,
   walls: true,
   cityResistance: false,
   wallThreat: true,
@@ -239,7 +275,7 @@ export const defaultConfig: Readonly<SimConfig> = {
   wallStrength: 2,
   warCost: true,
   warCostRate: 0.5,
-  warLossMax: 0.05,
+  warLossMax: 0.02,
   sackLoss: 0.3,
   sackWallLoss: 0.2,
   fieldInterval: 5,

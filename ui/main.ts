@@ -103,15 +103,14 @@ citiesBox.onchange = () => {
   citiesLayer.style.display = citiesBox.checked ? "" : "none";
 };
 
-// City markers: a dot per city of at least CITY_MIN people, area proportional to its people; capitals in gold.
-const CITY_MIN = 300;
+// City markers: a dot per standing city, area proportional to its people; capitals in gold.
 const cityEls = new Map<number, { x: number; y: number; el: HTMLDivElement }>();
 function showCities(f: Fields): void {
   const capitals = new Set(f.capitals);
   const seen = new Set<number>();
   for (let c = 0; c < f.urban.length; c++) {
-    const u = f.urban[c];
-    if (u < CITY_MIN) continue;
+    if (!f.cityAt[c]) continue;
+    const u = f.urban[c] + f.residents[c];
     seen.add(c);
     let m = cityEls.get(c);
     if (!m) {
@@ -122,7 +121,7 @@ function showCities(f: Fields): void {
       m = { x, y, el };
       cityEls.set(c, m);
     }
-    const size = Math.max(4, Math.min(28, 3 * Math.sqrt(u / 300)));
+    const size = Math.max(4, Math.min(30, 3 * Math.sqrt(u / 300)));
     m.el.style.width = m.el.style.height = `${size.toFixed(1)}px`;
     m.el.classList.toggle("capital", capitals.has(c));
     // Walls as a dark ring, thicker with stronger walls.
@@ -476,7 +475,7 @@ const plots = [
   { plot: polityPlot, value: (s: SimStats) => s.polityCount },
   { plot: largestPlot, value: (s: SimStats) => s.largestShare },
   { plot: asabiyyaPlot, value: (s: SimStats) => s.meanAsabiyya },
-  { plot: urbanPlot, value: (s: SimStats) => s.urbanPopulation / Math.max(1, s.urbanPopulation + s.totalPopulation) },
+  { plot: urbanPlot, value: (s: SimStats) => s.urbanShare },
 ];
 
 worker.onmessage = (e: MessageEvent<FromWorker>) => {

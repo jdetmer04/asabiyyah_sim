@@ -1,6 +1,7 @@
 import type { SimConfig } from "../sim/config";
 import type { HexGrid } from "../sim/grid";
 import { cultureDistance, frontierStrength } from "../sim/rules/culture";
+import { hinterlandSurplus } from "../sim/rules/hinterland";
 import type { WorldMap } from "../sim/map";
 import type { DerivedStatics } from "../sim/state";
 import type { Fields } from "./protocol";
@@ -179,7 +180,23 @@ export const overlays: Overlay[] = [
     label: "Cities (urban population)",
     unit: "people in the city",
     dynamic: true,
-    values: ({ map, fields }) => fields?.urban ?? new Float32Array(map.land.length),
+    values: ({ map, fields }) => {
+      if (!fields) return new Float32Array(map.land.length);
+      const out = fields.urban.slice();
+      for (let i = 0; i < out.length; i++) out[i] += fields.residents[i];
+      return out;
+    },
+    style: (v, m) => {
+      const [, hi] = landRange(v, m);
+      return { palette: Palette.Sequential, min: 1, max: Math.max(hi, 10), log: true };
+    },
+  },
+  {
+    id: "residents",
+    label: "Farmers living in town",
+    unit: "people (nucleation)",
+    dynamic: true,
+    values: ({ map, fields }) => fields?.residents ?? new Float32Array(map.land.length),
     style: (v, m) => {
       const [, hi] = landRange(v, m);
       return { palette: Palette.Sequential, min: 1, max: Math.max(hi, 10), log: true };
@@ -208,6 +225,19 @@ export const overlays: Overlay[] = [
     dynamic: true,
     values: ({ map, fields }) => (fields ? Float32Array.from(fields.catchment) : new Float32Array(map.land.length)),
     style: () => ({ palette: Palette.Political, min: 0, max: 1, log: false }),
+  },
+  {
+    id: "hinterland",
+    label: "Founding hinterland (pooled surplus)",
+    unit: "× threshold",
+    dynamic: true,
+    values: ({ map, grid, fields, config }) => {
+      if (!fields) return new Float32Array(map.land.length);
+      const pool = hinterlandSurplus(map, grid, config, fields.S, fields.owner);
+      for (let i = 0; i < pool.length; i++) pool[i] /= config.hinterlandThreshold;
+      return pool;
+    },
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 3, log: false }),
   },
   {
     id: "stability",

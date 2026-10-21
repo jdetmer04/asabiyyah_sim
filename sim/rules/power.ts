@@ -2,6 +2,7 @@ import type { SimConfig } from "../config";
 import { hexScale } from "../config";
 import { COST_UNIT_KM } from "./movement";
 import { costSearch } from "./search";
+import { hinterlandAt } from "./hinterland";
 import type { EventLog } from "../events";
 import { ChangeKind, recordChange, type Polity, type SimContext } from "../state";
 
@@ -80,6 +81,9 @@ export function touchesPolity(ctx: SimContext, j: number, k: number): boolean {
  * theta is per 10 km hex: a cell of a times that area compares S with
  * a theta, and its probability is a times higher, so founding per km^2 doesn't
  * depend on hex size.
+ * With foundingHinterland (variant), the test is on S_pool, the surplus of
+ * unclaimed land within reach (hinterland.ts), against hinterlandThreshold:
+ * a city-state lives on a hinterland, not one field.
  */
 export function founding(ctx: SimContext, config: SimConfig, log: EventLog): void {
   const { map } = ctx;
@@ -87,15 +91,31 @@ export function founding(ctx: SimContext, config: SimConfig, log: EventLog): voi
   const { area } = hexScale(map.hexKm);
   const theta = config.foundingThreshold * area;
   const year = ctx.state.year;
+  const Th = config.hinterlandThreshold;
   for (let i = 0; i < owner.length; i++) {
-    if (!map.land[i] || owner[i] !== 0 || S[i] <= theta) continue;
-    const yearly = Math.min(1, (area * config.foundingProbability * (S[i] - theta)) / theta);
+    if (!map.land[i] || owner[i] !== 0) continue;
+    // Surplus over threshold, as (value - bar) / bar.
+    let value: number;
+    let bar: number;
+    if (config.foundingHinterland) {
+      // Variant: the pooled surplus of unclaimed land within reach (hinterland.ts).
+      value = S[i] > 0 ? hinterlandAt(map, ctx.grid, config, S, owner, i) : 0;
+      bar = Th;
+    } else {
+      value = S[i];
+      bar = theta;
+    }
+    // Cities outlive states: an unclaimed city with people re-founds a polity, whatever the surplus test says.
+    const { cityAt, urban } = ctx.state;
+    const city = config.cities && config.cityPersistence && cityAt[i] ? (config.foundingProbability * urban[i]) / config.cityRefoundRef : 0;
+    if (value <= bar && city <= 0) continue;
+    const yearly = Math.min(1, (value > bar ? (area * config.foundingProbability * (value - bar)) / bar : 0) + city);
     const prob = 1 - (1 - yearly) ** config.fieldInterval;
     if (ctx.rng.next() >= prob) continue;
     const id = ctx.state.nextPolityId++;
     polities.push({ id, center: i, birthYear: year, parentId: 0, deathYear: null, power: 0 });
     owner[i] = id;
-    recordChange(ctx.state.change, i, year, ChangeKind.Founded, 0, S[i], theta);
+    recordChange(ctx.state.change, i, year, ChangeKind.Founded, 0, value, bar);
     log.emit({ year, type: "founded", polity: id, center: i });
   }
 }

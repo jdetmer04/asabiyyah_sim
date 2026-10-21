@@ -23,9 +23,10 @@ export interface Polity {
 }
 
 /**
- * A city (docs/cities-design.md): created at a polity's capital, never moved
- * or deleted. Ids start at 1; city c is always cities[c - 1]. An empty city is
- * a ruin.
+ * A city (docs/cities-design.md): founded at a polity's capital once its
+ * tribute can feed cityFoundMin people; never moved. Ids start at 1 and are
+ * never reused; city c is always cities[c - 1]. Abandoned cities stay in the
+ * list (abandonedYear set) for the history.
  */
 export interface City {
   id: number;
@@ -37,6 +38,8 @@ export interface City {
   holder: number;
   /** Tribute it received at the last field pass, food per year (after the capital's cut) */
   tribute: number;
+  /** Year it was abandoned (shrank below cityAbandonMin), or null while it stands */
+  abandonedYear: number | null;
 }
 
 /** Static fields derived from the map and config (recomputed when config changes). */
@@ -181,6 +184,8 @@ export interface DynamicState {
   urban: Float32Array;
   /** City each owned cell sent its tribute to at the last field pass, 0 = none */
   catchment: Int32Array;
+  /** Farmers living in each city (per city cell; they are counted in P of the cells they farm), from nucleation */
+  residents: Float32Array;
   /** Walls per cell, 0 (none) to 1 (a full circuit); only city cells build them */
   walls: Float32Array;
   /** Per polity id: war losses still owed by its heartland, in cohesive people (war.ts) */
@@ -215,6 +220,7 @@ export function createDynamicState(cellCount: number): DynamicState {
     urban: new Float32Array(cellCount),
     catchment: new Int32Array(cellCount),
     walls: new Float32Array(cellCount),
+    residents: new Float32Array(cellCount),
     insecurity: new Float32Array(cellCount),
     warDebt: [],
   };

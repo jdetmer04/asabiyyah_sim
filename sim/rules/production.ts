@@ -8,6 +8,8 @@ import type { SimContext } from "../state";
  *
  *   Ymax = yieldPerKm2 * area * ( (1 - marsh) * farm + marsh * marshYield )
  *   farm = f(rain) * g(slope) + beta * access,  access = riverAccess + oasis (1 - riverAccess)
+ * (with the irrigationTopUp variant, beta * access * (1 - f): irrigation
+ * supplies only the water rain doesn't, so it no longer stacks on rain-fed yield)
  *
  * f ramps from 0 at rainMin to 1 at rainFull (rain-fed farming).
  * g falls off with slope: 1 / (1 + (slope / slopeScale)^2).
@@ -74,7 +76,9 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
     const f = Math.min(1, Math.max(0, (map.rainfall[i] - config.rainMin) / rainSpan));
     const g = 1 / (1 + (map.slope[i] / config.slopeScale) ** 2);
     const o = config.oasis ? (map.oasis?.[i] ?? 0) : 0;
-    const farm = f * g + config.irrigationBonus * (riverAccess[i] + o * (1 - riverAccess[i]));
+    const access = riverAccess[i] + o * (1 - riverAccess[i]);
+    // With irrigationTopUp, canals supply only the water rain doesn't.
+    const farm = f * g + config.irrigationBonus * access * (config.irrigationTopUp ? 1 - f : 1);
     const m = config.marsh ? (map.marsh?.[i] ?? 0) : 0;
     Ymax[i] = config.yieldPerKm2 * areaKm2 * ((1 - m) * farm + m * config.marshYield);
     L[i] = config.laborPerFood * Ymax[i];

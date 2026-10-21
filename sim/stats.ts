@@ -12,8 +12,10 @@ export interface SimStats {
   largestShare: number;
   /** Population-weighted mean asabiyya over owned cells */
   meanAsabiyya: number;
-  /** People living in cities (not counted in totalPopulation) */
+  /** People living in cities: fed by tribute (not counted in totalPopulation) plus farmers living in town (counted there) */
   urbanPopulation: number;
+  /** Urban people as a share of all people */
+  urbanShare: number;
   /** Biggest city's population */
   largestCity: number;
 }
@@ -37,9 +39,12 @@ export function computeStats(ctx: SimContext): SimStats {
     }
   }
   let urban = 0;
+  let fed = 0;
   let largestCity = 0;
   for (const c of ctx.state.cities) {
-    const u = ctx.state.urban[c.cell];
+    if (c.abandonedYear !== null) continue;
+    const u = ctx.state.urban[c.cell] + ctx.state.residents[c.cell];
+    fed += ctx.state.urban[c.cell];
     urban += u;
     largestCity = Math.max(largestCity, u);
   }
@@ -53,6 +58,7 @@ export function computeStats(ctx: SimContext): SimStats {
     largestShare: total > 0 ? largest / total : 0,
     meanAsabiyya: ownedPop > 0 ? ownedA / ownedPop : 0,
     urbanPopulation: urban,
+    urbanShare: total + fed > 0 ? urban / (total + fed) : 0,
     largestCity,
   };
 }

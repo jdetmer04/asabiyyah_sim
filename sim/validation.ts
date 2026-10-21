@@ -189,21 +189,31 @@ export class RunRecorder {
       }
       if (total > 0) largest = Math.max(largest, pop[k] / total);
     }
-    const { urban, cities } = sim.state;
+    const { urban, residents, cities } = sim.state;
     let coreUrban = 0;
+    let coreFed = 0;
     let egyptUrban = 0;
+    let egyptFed = 0;
     const sizes: number[] = [];
     for (const c of cities) {
-      const u = urban[c.cell];
+      if (c.abandonedYear !== null) continue;
+      const u = urban[c.cell] + residents[c.cell];
       if (u >= RANK_SIZE_MIN) sizes.push(u);
-      if (core[c.cell]) coreUrban += u;
-      if (egypt[c.cell]) egyptUrban += u;
+      if (core[c.cell]) {
+        coreUrban += u;
+        coreFed += urban[c.cell];
+      }
+      if (egypt[c.cell]) {
+        egyptUrban += u;
+        egyptFed += urban[c.cell];
+      }
     }
     this.samples.push({
-      largestCity: sizes.length ? Math.max(...sizes) : Math.max(0, ...cities.map((c) => urban[c.cell])),
+      largestCity: sizes.length ? Math.max(...sizes) : Math.max(0, ...cities.map((c) => urban[c.cell] + residents[c.cell])),
       rankSize: rankSizeSlope(sizes),
-      coreUrban: coreUrban / Math.max(1, coreUrban + coreTotal),
-      egyptUrban: egyptUrban / Math.max(1, egyptUrban + egyptTotal),
+      // Resident farmers are already in the region's P; tribute-fed people aren't.
+      coreUrban: coreUrban / Math.max(1, coreFed + coreTotal),
+      egyptUrban: egyptUrban / Math.max(1, egyptFed + egyptTotal),
       year: sim.year,
       coreLargest,
       coreSignificant,
@@ -297,6 +307,8 @@ export interface RunScore {
   stasis: number;
   /** Cities sacked per century */
   sacksPerCentury: number;
+  /** Share of polities founded (not split) on rain-fed land: no river access, marsh or oasis */
+  rainfedFoundings: number;
 }
 
 export interface UrbanScore {
@@ -425,7 +437,20 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
     urban: urbanScore(after(300)),
     stasis: rec.stasisStill / Math.max(1, rec.stasisWindows),
     sacksPerCentury: (100 * sim.events.filter((e) => e.type === "sacked").length) / Math.max(1, sim.year),
+    rainfedFoundings: rainfedShare(sim, map),
   };
+}
+
+function rainfedShare(sim: Sim, map: WorldMap): number {
+  let n = 0;
+  let rainfed = 0;
+  for (const e of sim.events) {
+    if (e.type !== "founded") continue;
+    n++;
+    const c = e.center;
+    if (sim.query(c).riverAccess < 0.05 && !(map.marsh?.[c] ?? 0) && !(map.oasis?.[c] ?? 0)) rainfed++;
+  }
+  return n ? rainfed / n : 0;
 }
 
 function urbanScore(s: Sample[]): UrbanScore {

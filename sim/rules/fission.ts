@@ -6,7 +6,8 @@ import { resistance } from "./asabiyya";
 /**
  * Rule 5, fission: an owned cell revolts when its owner can no longer
  * overawe it, Pi_owner(j) < R_j. Each connected group of revolting cells
- * (same old owner) becomes a new polity centered on its highest-surplus cell,
+ * (same old owner) becomes a new polity centered on its highest-surplus cell
+ * (or, with cityPersistence, its largest city),
  * with parentId = the old polity, or goes unclaimed if its total surplus is
  * below theta (per 10 km hex, so scaled by cell area).
  *
@@ -60,6 +61,12 @@ export function fission(ctx: SimContext, config: SimConfig, log: EventLog): void
     for (const c of group) {
       total += Math.max(0, S[c]);
       if (S[c] > S[center]) center = c;
+    }
+    // Cities outlive states: a revolt centers on its largest city, if it has one.
+    if (config.cities && config.cityPersistence) {
+      let city = -1;
+      for (const c of group) if (ctx.state.cityAt[c] && (city < 0 || ctx.state.urban[c] > ctx.state.urban[city])) city = c;
+      if (city >= 0) center = city;
     }
     if (total < config.foundingThreshold * hexScale(map.hexKm).area) {
       for (const c of group) {

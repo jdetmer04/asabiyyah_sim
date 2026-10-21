@@ -25,14 +25,14 @@ function setup() {
 describe("war losses in the heartland", () => {
   it("takes cohesive people from the conqueror's own culture only, lowering cohesion", () => {
     const { ctx, cfg, s } = setup();
-    s.warDebt[1] = 240; // below the cap (0.05 x 6,000 cohesive people)
+    s.warDebt[1] = 96; // below the cap (warLossMax 0.02 x 6,000 cohesive people)
     warLosses(ctx, cfg);
     const lostHome = 12 * 1000 - Array.from(s.P.slice(0, 12)).reduce((a, b) => a + b, 0);
-    expect(lostHome).toBeCloseTo(240, 2);
+    expect(lostHome).toBeCloseTo(96, 2);
     expect(s.warDebt[1]).toBeCloseTo(0, 6);
     for (let i = 12; i < 24; i++) expect(s.P[i]).toBe(1000); // foreign row untouched
-    // x = 20 per home cell: A' = (500 - 20) / 980
-    expect(s.A[0]).toBeCloseTo(480 / 980, 5);
+    // x = 8 per home cell: A' = (500 - 8) / 992
+    expect(s.A[0]).toBeCloseTo(492 / 992, 5);
   });
 
   it("collects at most warLossMax of the heartland's cohesive people per pass", () => {
@@ -57,7 +57,7 @@ describe("walls and war switches", () => {
   });
 
   it("keep walls in 0..1 and only on city cells", () => {
-    const sim = init(makeTestMap(), {}, 4);
+    const sim = init(makeTestMap(), { cityFoundMin: 100, cityAbandonMin: 50 }, 4);
     sim.step(400);
     const { walls, cityAt } = sim.state;
     for (let i = 0; i < walls.length; i++) {

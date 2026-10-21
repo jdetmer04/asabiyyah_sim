@@ -85,8 +85,8 @@ export function conquestBar(ctx: SimContext, config: SimConfig, j: number): numb
 /**
  * After allegiance and fission: a polity with no cells dies (absorbed if
  * another polity took its last cells); one that lost its center moves it to
- * its highest-surplus remaining cell and takes an asabiyya penalty on all its
- * cells.
+ * its largest remaining city (with cityPersistence), else its highest-surplus
+ * remaining cell, and takes an asabiyya penalty on all its cells.
  */
 export function settlePolities(ctx: SimContext, config: SimConfig, log: EventLog, takenBy: Int32Array): void {
   const { owner, S, A, polities } = ctx.state;
@@ -101,6 +101,16 @@ export function settlePolities(ctx: SimContext, config: SimConfig, log: EventLog
     if (best[k] < 0 || S[i] > S[best[k]]) best[k] = i;
   }
 
+  // Cities outlive states: a polity that lost its capital moves to the largest city it still holds.
+  const bigCity = new Int32Array(polities.length + 1).fill(-1);
+  if (config.cities && config.cityPersistence) {
+    const { cities, urban } = ctx.state;
+    for (const c of cities) {
+      const k = owner[c.cell];
+      if (c.abandonedYear !== null || k === 0) continue;
+      if (bigCity[k] < 0 || urban[c.cell] > urban[bigCity[k]]) bigCity[k] = c.cell;
+    }
+  }
   const penalized = new Uint8Array(polities.length + 1);
   for (const p of polities) {
     if (p.deathYear !== null) continue;
@@ -111,7 +121,7 @@ export function settlePolities(ctx: SimContext, config: SimConfig, log: EventLog
       else log.emit({ year, type: "died", polity: p.id, center: p.center });
     } else if (owner[p.center] !== p.id) {
       const from = p.center;
-      p.center = best[p.id];
+      p.center = bigCity[p.id] >= 0 ? bigCity[p.id] : best[p.id];
       penalized[p.id] = 1;
       log.emit({ year, type: "centerMoved", polity: p.id, from, to: p.center });
     }

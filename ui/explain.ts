@@ -63,11 +63,11 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
       : `unclaimed${city.urban < 100 ? ": a ruin" : ""}`;
     out.push(
       `<p><b>City #${city.id}</b>, founded year ${city.foundedYear} as the capital of ${swatch(city.foundedBy)}; ${status}. ` +
-        `${fmtBig(city.urban)} people${city.walls > 0.01 ? `, walls ${city.walls.toFixed(2)}` : ", no walls"}, fed by tribute of ${fmt(city.tribute)} food a year from ${city.catchmentCells} cells ` +
-        `<span class="muted">(it tends toward ${fmtBig(city.tribute / o.foodPerPerson)} people)</span>.</p>`,
+        `${fmtBig(city.urban + city.residents)} people${city.residents >= 1 ? ` (${fmtBig(city.residents)} of them farmers living behind its walls)` : ""}${city.walls > 0.01 ? `, walls ${city.walls.toFixed(2)}` : ", no walls"}, fed by tribute of ${fmt(city.tribute)} food a year from ${city.catchmentCells} cells ` +
+        `<span class="muted">(it tends toward ${fmtBig(city.tribute / o.foodPerPerson)} people fed by tribute)</span>.</p>`,
     );
   } else if (c.feeds) {
-    out.push(`<p>Sends its tribute to city #${c.feeds.id} (${fmtBig(c.feeds.urban)} people).</p>`);
+    out.push(`<p>Sends its tribute to city #${c.feeds.id} (${fmtBig(c.feeds.urban + c.feeds.residents)} people).</p>`);
   }
 
   const now = c.now;
