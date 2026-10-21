@@ -49,7 +49,10 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
         why = `It revolted from ${polityRef(ch.from)} (owner's Π ${fmt(ch.pi)} &lt; R = ${fmt(ch.vs)}), but the revolt was too poor to found a state, so it was left unclaimed.`;
         break;
       case ChangeKind.Founded:
-        why = `${polityRef(ch.to)} was founded here: surplus S = ${fmt(ch.pi)} above the founding threshold θ = ${fmt(ch.vs)}.`;
+        why =
+          ch.pi > ch.vs
+            ? `${polityRef(ch.to)} was founded here: the unclaimed hinterland's surplus, ${fmt(ch.pi)}, was above the founding threshold Θ_h = ${fmt(ch.vs)}.`
+            : `${polityRef(ch.to)} was founded here around an unclaimed city (the hinterland's surplus, ${fmt(ch.pi)}, was below Θ_h = ${fmt(ch.vs)}).`;
         break;
     }
     if (ch.to !== c.owner) why += ` <span class="muted">(Now ${polityRef(c.owner)}.)</span>`;

@@ -37,14 +37,13 @@ import type { EventLog } from "../events";
  *   and its record stays (abandonedYear).
  *
  * - Walls (step 2, `walls`): dW = g_W (1 - W) min(1, T / T_wall) I - delta_W W,
- *   where I is the mean insecurity of the city's catchment (with wallThreat;
- *   else 1): walls go up where there is war, and a city deep inside a
+ *   where I is the mean insecurity of the city's catchment: walls go up where there is war, and a city deep inside a
  *   secure realm lets them decay (half-life ~350 years). Walls raise the conquest bar
  *   (allegiance.ts).
  *
  * Tribute is surplus that nothing else uses (S = sigma Y, the set-aside), so
  * rural people are untouched. Cities alone affect no other rule; with walls
- * on, city people count in the city's resistance and walls in Rule 4.
+ * on, walls raise the bars in Rule 4.
  * Runs in the field pass after allegiance, fission and founding; polities in
  * id order, cities in id order.
  */
@@ -213,7 +212,7 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
     }
     if (!config.walls) continue;
     // Walls: dW = a (1 - W) - delta_W W with a = g_W min(1, T / T_wall) I, integrated exactly over N years.
-    const threatened = config.wallThreat ? (d && d.cells ? d.threat / d.cells : 0) : 1;
+    const threatened = d && d.cells ? d.threat / d.cells : 0;
     const a = config.wallBuild * Math.min(1, city.tribute / config.wallTribute) * threatened;
     const rate = a + config.wallDecay;
     if (rate > 0) walls[city.cell] += (a / rate - walls[city.cell]) * (1 - Math.exp(-rate * N));

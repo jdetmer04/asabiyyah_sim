@@ -76,35 +76,23 @@ export function touchesPolity(ctx: SimContext, j: number, k: number): boolean {
 }
 
 /**
- * An unclaimed cell with surplus S > theta founds a polity with yearly
- * probability p (S - theta) / theta (compounded over the field interval).
- * theta is per 10 km hex: a cell of a times that area compares S with
- * a theta, and its probability is a times higher, so founding per km^2 doesn't
- * depend on hex size.
- * With foundingHinterland (variant), the test is on S_pool, the surplus of
- * unclaimed land within reach (hinterland.ts), against hinterlandThreshold:
- * a city-state lives on a hinterland, not one field.
+ * An unclaimed cell with surplus founds a polity with yearly probability
+ * a p (S_pool - Theta_h) / Theta_h (compounded over the field interval), where
+ * S_pool is the surplus of unclaimed land within reach (hinterland.ts) and
+ * Theta_h is hinterlandThreshold: a city-state lives on a hinterland, not one
+ * field. a is the cell's area relative to a 10 km hex, so founding per km^2
+ * doesn't depend on hex size.
  */
 export function founding(ctx: SimContext, config: SimConfig, log: EventLog): void {
   const { map } = ctx;
   const { owner, S, polities } = ctx.state;
   const { area } = hexScale(map.hexKm);
-  const theta = config.foundingThreshold * area;
   const year = ctx.state.year;
-  const Th = config.hinterlandThreshold;
+  const bar = config.hinterlandThreshold;
   for (let i = 0; i < owner.length; i++) {
     if (!map.land[i] || owner[i] !== 0) continue;
-    // Surplus over threshold, as (value - bar) / bar.
-    let value: number;
-    let bar: number;
-    if (config.foundingHinterland) {
-      // Variant: the pooled surplus of unclaimed land within reach (hinterland.ts).
-      value = S[i] > 0 ? hinterlandAt(map, ctx.grid, config, S, owner, i) : 0;
-      bar = Th;
-    } else {
-      value = S[i];
-      bar = theta;
-    }
+    // Pooled surplus over the threshold, as (value - bar) / bar.
+    const value = S[i] > 0 ? hinterlandAt(map, ctx.grid, config, S, owner, i) : 0;
     // Cities outlive states: an unclaimed city with people re-founds a polity, whatever the surplus test says.
     const { cityAt, urban } = ctx.state;
     const city = config.cities && config.cityPersistence && cityAt[i] ? (config.foundingProbability * urban[i]) / config.cityRefoundRef : 0;

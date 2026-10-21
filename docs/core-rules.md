@@ -111,7 +111,7 @@ Y_{max,i} = (1 - m_i)\left[f(\text{rain}_i)\, g(\text{slope}_i) + \beta \cdot \t
 
 > **Revised (Oct 18, 2026, Jack: "err on the side of historicity").** Originally marsh had no effect on food. Marsh cells beside the rivers were then as rich as the best irrigated land, while marsh far from the rivers (much of the Hawizeh) produced nothing and couldn't even be claimed. The Ma'dan of the 1950s numbered about half a million on 15,000–20,000 km² of marsh, roughly 25–33 people per km². In the 1957 census, irrigated Hilla province had about 70 per km² and marsh-dominated Amara about 20. So marsh fed people at roughly 40% of irrigated farmland's density. Y\_marsh (`marshYield`) = 0.7, in units of ideal rain-fed farmland, is about 40% of the median farmed alluvium cell (1.73).
 
-> **Revised (Oct 20, 2026, Jack approved as a switchable variant; `irrigationTopUp`, now on).** Irrigation tops up missing rain instead of stacking on it: farm = f g + β access (1 − f).
+> **Revised (Oct 20, 2026, Jack approved as a switchable variant; `irrigationTopUp`, adopted; switch removed Oct 21, 2026).** Irrigation tops up missing rain instead of stacking on it: farm = f g + β access (1 − f).
 > - Before, a flat river plain with moderate rain got rain-fed yield *plus* the full irrigation bonus. The Kura lowland (333 mm, two big rivers) out-produced Uruk (7,862 vs 6,910), and on the Near East map the densest 100 cells sat exactly at the 80% alluvium-or-Egypt bar.
 > - Canals bring the water rain doesn't. With the change, alluvial concentration passes 24/24 on the Near East map.
 > - The alluvium also unifies earlier (median first unification ~year 500 instead of ~900), which costs a few seeds of "city-states first" (which needs year ≥ 300).
@@ -154,7 +154,7 @@ Here d is a Dijkstra cost-distance over edge crossing costs, cut off where Π fa
 
 Each cell connects to its 6 neighbors and to the 6 second-ring cells between them ("diagonals", √3 hex widths away), at √3/2 times the cheaper of the two 2-step paths, so river and ridge costs on the way still count.
 
-> **Revised (Oct 20, 2026, Jack approved as a switchable variant; `foundingHinterland`, now on).** Founding tests the cell's *hinterland* surplus instead of its own. S\_pool(i) = Σ\_j S\_j⁺ e^(−dist\_ij/λ) sums positive surplus over unclaimed land within 3λ (straight-line km), and the yearly probability is p (S\_pool − Θ\_h)/Θ\_h with Θ\_h = 2,500 food/yr.
+> **Revised (Oct 20, 2026, Jack approved as a switchable variant; `foundingHinterland`, adopted; switch removed Oct 21, 2026). θ (`foundingThreshold`) now only sets how much surplus a breakaway group needs in fission.** Founding tests the cell's *hinterland* surplus instead of its own. S\_pool(i) = Σ\_j S\_j⁺ e^(−dist\_ij/λ) sums positive surplus over unclaimed land within 3λ (straight-line km), and the yearly probability is p (S\_pool − Θ\_h)/Θ\_h with Θ\_h = 2,500 food/yr.
 > - Why: with the per-cell rule, rain-fed land could never found a polity, even ideal flat land at full rain (surplus ~135 against θ = 150 on the 10 km map, ~300 against 338 at 15 km). The southern Levant was empty, though Early Bronze II–III Arad, Megiddo and Yarmuth were walled towns, and Ebla was a great rain-fed city.
 > - Pooled surplus is an area sum, so it's the same at any hex size: the alluvium's median is ~7,000 on both maps. The southern Levant tops out ~3,300 and the Jezira ~5,500, so the alluvium still founds ~8 times faster.
 > - Effect: 54–90% of foundings are now on rain-fed land, the southern Levant is held ~39% of the time instead of 8%, and Egypt unifies easily in 22/24 seeds instead of 13.
@@ -244,7 +244,7 @@ Because d jumps at contested river crossings and at ridge edges, the point where
 > - Walls are built from a city's tribute in proportion to the insecurity of its catchment, and decay slowly.
 > - A city taken by conquest is sacked: it loses part of its people and walls.
 > - Each conquest also costs the conqueror c\_war Π\_owner(j)(1 + ω W\_j)/ρ cohesive people, paid by its culturally weighted heartland, at most q\_max of a cell per pass. The losses come out of the cohesive part, so A falls as well as P (a burn-out of the conqueror's core).
-> - All of this is switchable (`walls`, `wallThreat`, `warCost`); with them off, the rule above is unchanged. Why and how it was tuned: cities-design.md, "As built".
+> - Walls and war losses are switchable (`walls`, `warCost`); with them off, the rule above is unchanged. Two choices were decided and their switches removed Oct 21, 2026: walls are built only where insecure (was `wallThreat`), and city people don't add to R (was `cityResistance`). Why and how it was tuned: cities-design.md, "As built".
 
 ### Rule 5 — Asabiyya and fission
 

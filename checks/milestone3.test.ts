@@ -15,8 +15,8 @@ const map = parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byt
 const grid = createGrid(map.width, map.height);
 
 describe("milestone 3 on the Mesopotamia map", () => {
-  // Milestone 3's rules: no Rule 5, the original per-cell founding rule, no cities or war losses.
-  const M3 = { rule5: false, foundingHinterland: false, cities: false, warCost: false };
+  // Milestone 3's rules: no Rule 5, no cities or war losses (founding is the hinterland rule since Oct 21).
+  const M3 = { rule5: false, cities: false, warCost: false };
   const sim = init(map, M3, 1);
   sim.step(600);
 

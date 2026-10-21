@@ -329,7 +329,7 @@ bigger capital share, or trade (Phase 4).
 0.02, `wallTribute` 2,000, `wallDecay` 0.002, `sackLoss` 0.3,
 `sackWallLoss` 0.2), with two changes:
 
-- **Walls go up where there is war** (`wallThreat`, on). Building speed is
+- **Walls go up where there is war** (was `wallThreat`; adopted, switch removed Oct 21). Building speed is
   multiplied by the **insecurity** of the city's catchment: a ~50-year moving
   average of whether a cell or a neighbour was lost by its owner in a pass
   (state `insecurity`, overlay "Insecurity"). It was planned for step 5 and is
@@ -337,8 +337,8 @@ bigger capital share, or trade (Phase 4).
   itself: on the Near East map consolidation then fragmentation fell from 23
   to 12/24, and the alluvium rarely got past 50%. That's the city-state
   lock-in risk above. With threat-driven walls it's back to 21/24.
-- **City people don't add to resistance by default** (`cityResistance`,
-  off). With them on, big provincial cities revolt so often that births per
+- **City people don't add to resistance** (was `cityResistance`; switch
+  removed Oct 21). With them on, big provincial cities revolt so often that births per
   century went from 68 to 105–142.
 
 Sacks of cities under 500 people (ruins, mostly) happen without an event.

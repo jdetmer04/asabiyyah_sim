@@ -111,7 +111,7 @@ export const ChangeKind = {
   Split: 3,
   /** Revolted (Pi_owner < R), but too poor to found a polity: left unclaimed */
   Lapsed: 4,
-  /** Founded a polity: S > theta */
+  /** Founded a polity: S_pool > Theta_h */
   Founded: 5,
 } as const;
 export type ChangeKind = (typeof ChangeKind)[keyof typeof ChangeKind];
@@ -123,7 +123,7 @@ export type ChangeKind = (typeof ChangeKind)[keyof typeof ChangeKind];
  *   Claimed    pi = Pi_k,      vs = R (the bar was (1 + omega wall) R)
  *   Conquered  pi = Pi_k,      vs = Pi_owner (the bar was (1 + h + omega wall) vs)
  *   Split, Lapsed  pi = Pi_owner, vs = R (the owner's Pi fell below R)
- *   Founded    pi = S,         vs = theta
+ *   Founded    pi = S_pool,    vs = Theta_h (hinterland.ts)
  */
 export interface ChangeRecord {
   /** Year of the last change (0 = never) */

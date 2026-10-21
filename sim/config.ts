@@ -29,8 +29,6 @@ export interface SimConfig {
   irrigationSlopeScale: number;
   /** L / Ymax: people needed to work the land per unit of potential food */
   laborPerFood: number;
-  /** Irrigation tops up missing rain instead of stacking on it: farm = f g + beta access (1 - f) (variant; off = f g + beta access) */
-  irrigationTopUp: boolean;
   /** Food potential of full marsh (fish, buffalo, rice), relative to ideal rain-fed farmland; needs no rain or river */
   marshYield: number;
   /** Marsh on (Rule 1 food and the travel cost); off treats every cell as dry land */
@@ -78,11 +76,9 @@ export interface SimConfig {
   irrigationBonus: number;
   /** m: migration rate */
   migrationRate: number;
-  /** theta: surplus threshold for founding a polity, per 10 km hex (scaled by cell area) */
+  /** theta: surplus a breakaway group needs to stand as its own polity in fission, per 10 km hex (scaled by cell area) */
   foundingThreshold: number;
-  /** Found polities on the pooled surplus of unclaimed land within reach (hinterland.ts) instead of one cell's surplus (variant) */
-  foundingHinterland: boolean;
-  /** Theta_h: pooled hinterland surplus (food/yr) above which a cell can found a polity (with foundingHinterland) */
+  /** Theta_h: pooled surplus (food/yr) of unclaimed land within reach above which a cell can found a polity (hinterland.ts) */
   hinterlandThreshold: number;
   /** p: base yearly probability of founding a polity */
   foundingProbability: number;
@@ -159,11 +155,7 @@ export interface SimConfig {
   capitalShare: number;
   /** Walls on (step 2): cities build walls, walls raise the bar for conquest, conquest sacks, city people resist */
   walls: boolean;
-  /** City people count in their cell's resistance (rho (P + U) A), with walls on */
-  cityResistance: boolean;
-  /** Walls are built in proportion to insecurity (how often the city's catchment changes hands); off: wherever there is tribute */
-  wallThreat: boolean;
-  /** g_W: yearly wall building rate at full tribute (and, with wallThreat, full insecurity) */
+  /** g_W: yearly wall building rate at full tribute and full insecurity (how often the city's catchment changes hands) */
   wallBuild: number;
   /** T_wall: tribute (food/yr) at which a city builds walls at full speed */
   wallTribute: number;
@@ -207,7 +199,6 @@ export const defaultConfig: Readonly<SimConfig> = {
   irrigationMaxSlope: 0.003,
   irrigationSlopeScale: 0.003,
   laborPerFood: 0.5,
-  irrigationTopUp: true,
   marshYield: 0.7,
   marsh: true,
   oasis: true,
@@ -233,7 +224,6 @@ export const defaultConfig: Readonly<SimConfig> = {
   migrationRate: 0.05,
   foundingThreshold: 150,
   foundingProbability: 0.01,
-  foundingHinterland: true,
   hinterlandThreshold: 2500,
   extractionRate: 1,
   adminReachKm: 30,
@@ -270,8 +260,6 @@ export const defaultConfig: Readonly<SimConfig> = {
   capitalMoveForeign: 10,
   cityRefoundRef: 1000,
   walls: true,
-  cityResistance: false,
-  wallThreat: true,
   wallBuild: 0.02,
   wallTribute: 2000,
   wallDecay: 0.002,

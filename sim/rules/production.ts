@@ -7,9 +7,9 @@ import type { SimContext } from "../state";
  * Rule 1, static part: each cell's maximum food output.
  *
  *   Ymax = yieldPerKm2 * area * ( (1 - marsh) * farm + marsh * marshYield )
- *   farm = f(rain) * g(slope) + beta * access,  access = riverAccess + oasis (1 - riverAccess)
- * (with the irrigationTopUp variant, beta * access * (1 - f): irrigation
- * supplies only the water rain doesn't, so it no longer stacks on rain-fed yield)
+ *   farm = f(rain) * g(slope) + beta * access * (1 - f),  access = riverAccess + oasis (1 - riverAccess)
+ * Irrigation tops up the water rain doesn't supply, so it doesn't stack on
+ * rain-fed yield (core-rules.md, Rule 1, "Revised").
  *
  * f ramps from 0 at rainMin to 1 at rainFull (rain-fed farming).
  * g falls off with slope: 1 / (1 + (slope / slopeScale)^2).
@@ -77,8 +77,8 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
     const g = 1 / (1 + (map.slope[i] / config.slopeScale) ** 2);
     const o = config.oasis ? (map.oasis?.[i] ?? 0) : 0;
     const access = riverAccess[i] + o * (1 - riverAccess[i]);
-    // With irrigationTopUp, canals supply only the water rain doesn't.
-    const farm = f * g + config.irrigationBonus * access * (config.irrigationTopUp ? 1 - f : 1);
+    // Canals supply only the water rain doesn't.
+    const farm = f * g + config.irrigationBonus * access * (1 - f);
     const m = config.marsh ? (map.marsh?.[i] ?? 0) : 0;
     Ymax[i] = config.yieldPerKm2 * areaKm2 * ((1 - m) * farm + m * config.marshYield);
     L[i] = config.laborPerFood * Ymax[i];
