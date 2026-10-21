@@ -12,18 +12,24 @@ No new mechanisms and no tuning. Default-config results are bit-identical to the
 - **Ablation tiers.** `npm run batch -- --ablate` runs 7 hypothesis rows (culture dynamics, cultural frontier, cities, walls, war losses, persistence, nucleation); `--givens` adds marsh, oases, wind, no culture and nearest-city tribute; `--quick` screens on seeds 13–20, Near East only. Batch and ablation default to 2,000 years and the Near East map.
 - **2,000 vs 3,000 years** (seeds 13–36, same runs scored at both): every target is the same except consolidation then fragmentation (Near East 23 → 20, Mesopotamia 22 → 20: less time for an episode) and Near East rivers as frontiers (15 → 13 seeds; median ratio unchanged). No validation window needed changing: they start at years 100–500 and none ends.
 - **Robust targets** (Jack chose Oct 21). Each target has a score, 1 on the bar and higher better. Batch reports lead with the median and 25th percentile over seeds (a target holds at median ≥ 1); ablation cells give the median, its change, and how many seeds got worse (↓) and better (↑) than on the same seed in the baseline, bold when a sign test gives p ≤ 0.1 (7 of 8 seeds, 17 of 24). Egypt keeps a pass count. Bars are unchanged.
-- **Speed** (scripts/speed.ts, 2,000 years, seed 13, one run at a time on Jack's 16-core machine): see the baseline below. The quick ablation (7 rows + baseline, 8 seeds) takes ~4 min; the full 24-seed ablation should be ~10 min per map. `npm test` takes ~1 min.
+- **Speed** (scripts/speed.ts, 2,000 years, seed 13, one run at a time on Jack's 8-core laptop): see the baseline below. The quick ablation (7 rows + baseline, 8 seeds) takes ~3 min; the full 24-seed ablation should be ~7 min (estimated). `npm test` takes ~1 min.
 - **Snapshots are bigger than we thought:** 77 bytes per cell, ~2.7 MB per Near East snapshot (the old test counted 5 arrays and said ~30 MB for 6,000 years). The timeline now keeps one every 50 years for the last 500 years and one every 200 before that: ~110 MB for 6,000 years instead of ~330 MB; scrubbing far back replays up to 200 years (~2 s). Budget in the test: 150 MB.
+- Snapshots copy `DynamicState` generically: a new state field needs no snapshot code. Four pinned hashes (two with mechanisms off).
 - `cities.ts` is split into tribute, walls (and insecurity), nucleation and persistence. A headless UI smoke test (`checks/ui.test.ts`) calls every overlay and the explain panel on a real run.
 
-**Performance baseline** (years/s, sim only; validation recording and scoring add < 1%):
+**Performance baseline** (years/s, sim only, 2,000 years, seed 13, one run at a time on Jack's laptop: Ryzen 7 5800H, 8 cores / 16 threads; runs vary ±5–10%):
 
-| | Before | After |
+| | Before consolidation | After |
 | --- | --- | --- |
-| Near East (32,494 cells) | 74 | 103 |
-| Mesopotamia (11,730 cells) | 142 | 204 |
+| Near East (32,494 cells) | 74 | ~110 |
+| Mesopotamia (11,730 cells) | 142 | ~210 |
 
-Most of the gain: a polity's power-projection search stops once it has settled every cell it owns or borders (exact; nothing else reads it). What's left in a profile: cost searches ~30%, migration ~17%, hinterland founding ~12%, asabiyya ~9%. Faster still needs behavior changes, e.g. a projection floor relative to local resistance, or founding checks every other pass.
+The gains:
+- A polity's power-projection search stops once it has settled every cell it owns or borders. This is exact: nothing else reads the rest of the search.
+- Migration runs over precomputed neighbor links (+10% on the Near East).
+- The quick ablation takes 3 min (was ~4 min before the worker pool, and ~5 min before the speed pass).
+
+What's left in a profile: cost searches ~30%, migration ~15%, hinterland founding ~12%, asabiyya ~9%. Tried and dropped, for < 5%: a box bound to skip founding checks, an early exit for the tribute search, and row runs for the hinterland kernel. Faster still needs behavior changes, e.g. a projection floor relative to local resistance, or founding checks every other pass.
 
 **Baseline under the new reports** (Near East, seeds 13–36, 2,000 years; median score, then seeds passing): alluvial concentration 1.25 (24), city-states first 1.59 (21), consolidation 1.0 (20), highland resistance at the cap (24), rivers as frontiers 1.13 (13; P25 0.95), Egypt 22/24. Mesopotamia: 1.25, 1.70, 1.0, at the cap, rivers 3.69; all 24 except consolidation 20.
 
