@@ -1,5 +1,5 @@
 import { hexScale, type SimConfig } from "../config";
-import type { HexGrid } from "../grid";
+import { edgeCorners, vertexId, type HexGrid } from "../grid";
 import type { WorldMap } from "../map";
 import type { SimContext } from "../state";
 
@@ -31,6 +31,12 @@ export interface ProductionStatics {
   Ymax: Float32Array;
   L: Float32Array;
   riverAccess: Float32Array;
+  /**
+   * Per cell, the river vertex its access comes from (the upstream end of the
+   * bank edge it spread from), or -1 without river access. Floods vary
+   * irrigated yield through it (climate.ts).
+   */
+  irrigationSource: Int32Array;
 }
 
 export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: SimConfig): ProductionStatics {
@@ -38,6 +44,7 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
   const Ymax = new Float32Array(n);
   const L = new Float32Array(n);
   const riverAccess = new Float32Array(n);
+  const source = new Int32Array(n).fill(-1);
 
   // River access at the bank.
   for (let i = 0; i < n; i++) {
@@ -45,7 +52,10 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
     let flow = 0;
     for (let d = 0; d < 6; d++) {
       const e = grid.edgeOf[i * 6 + d];
-      if (e >= 0) flow = Math.max(flow, map.riverFlow[e]);
+      if (e >= 0 && map.riverFlow[e] > flow) {
+        flow = map.riverFlow[e];
+        source[i] = upstreamEnd(map, grid, i, d);
+      }
     }
     if (flow > 0) riverAccess[i] = Math.min(1, Math.sqrt(flow / config.irrigationFlowRef));
   }
@@ -56,16 +66,24 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
   const { s: hexS } = hexScale(map.hexKm);
   const decay = hexS === 1 ? config.irrigationDecay : config.irrigationDecay ** hexS;
   const next = new Float32Array(n);
+  const nextSource = new Int32Array(n);
   for (let s = 0; s < steps; s++) {
     next.set(riverAccess);
+    nextSource.set(source);
     for (let i = 0; i < n; i++) {
       if (!map.land[i] || map.slope[i] > config.irrigationMaxSlope) continue;
       for (let d = 0; d < 6; d++) {
         const j = grid.neighbors[i * 6 + d];
-        if (j >= 0) next[i] = Math.max(next[i], riverAccess[j] * decay);
+        if (j < 0) continue;
+        const a = riverAccess[j] * decay;
+        if (a > next[i]) {
+          next[i] = a;
+          nextSource[i] = source[j];
+        }
       }
     }
     riverAccess.set(next);
+    source.set(nextSource);
   }
   for (let i = 0; i < n; i++) riverAccess[i] /= 1 + (map.slope[i] / config.irrigationSlopeScale) ** 2;
 
@@ -84,7 +102,15 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
     L[i] = config.laborPerFood * Ymax[i];
   }
 
-  return { Ymax, L, riverAccess };
+  return { Ymax, L, riverAccess, irrigationSource: source };
+}
+
+/** The upstream end of cell i's edge in direction d: the vertex that drains across it (its flow is the edge's). */
+function upstreamEnd(map: WorldMap, grid: HexGrid, i: number, d: number): number {
+  const [ka, kb] = edgeCorners(d);
+  const a = vertexId(grid, i, ka);
+  const b = vertexId(grid, i, kb);
+  return map.vertexDown[b] === a ? b : a;
 }
 
 /** Output of a cell with population p: Y = Ymax (1 - exp(-p / L)). */

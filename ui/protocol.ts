@@ -34,6 +34,8 @@ export interface Fields {
   walls: Float32Array;
   /** Insecurity per cell, 0..1 */
   insecurity: Float32Array;
+  /** This year's harvest per cell, Ymax over normal (all 1 with harvests off) */
+  harvest: Float32Array;
   /** Capital cell of every living polity */
   capitals: Int32Array;
   /** The year these fields describe */

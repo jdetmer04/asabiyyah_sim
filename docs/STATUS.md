@@ -19,11 +19,11 @@ Near East, held-out seeds 13–36, 2,000 years (year 0 = 3000 BCE, so a run ends
 | Rivers as frontiers | 1.13 (P25 0.95) | 13 |
 | Egypt unifies easily | n/a | 22/24 |
 | Population swing (Phase 2) | 0.08: the median tile's largest fall is 2% (bar 25%) | 0 |
-| Collapse synchrony (Phase 2) | 1.52: far-apart collapses 0.99× chance (bar ≤ 1.5×) | 24 |
+| Collapse synchrony (guard) | 1.52: far-apart collapses 0.99× chance (bar ≤ 1.5×) | 24 |
 | State lifetimes (guard) | 1.29: median 352 y (range 150–450) | 24 |
 | Stasis (guard) | 1.22: 73% (bar ≥ 60%) | 24 |
 
-The last four were added Oct 21 (docs/shocks-design.md, section 4); baseline detail: [history/2026-10-21-phase2-step0-measures.md](history/2026-10-21-phase2-step0-measures.md). Population swing is what Phase 2 must fix. Collapse synchrony already passes at every distance over 150 km, so gap 2 may be gone since Phase 1 (see Known issues).
+The last four were added Oct 21 (docs/shocks-design.md, section 4); baseline detail: [history/2026-10-21-phase2-step0-measures.md](history/2026-10-21-phase2-step0-measures.md). Population swing is what Phase 2 must fix. Collapse synchrony already passes at every distance over 150 km: gap 2 is closed (Jack, Oct 21), and it stays as a guard against shared shocks.
 
 Mesopotamia (small test map, no Egypt): 1.25, 1.70, 1.0, at the cap, rivers 3.69; every target passes on all 24 seeds except consolidation (20).
 
@@ -72,7 +72,7 @@ Still true as of Oct 21. Older items (superseded or fixed) are in [history/2026-
 
 - **States radiate evenly.** New states grow in all directions at once on open terrain, and territories on uniformly farmable land (the rain-fed north) are roundish. ROADMAP gap 9.
 - **Egypt is less united than its 22/24 suggests** (see Validation).
-- **Gap 2 doesn't show in collapse timing.** Collapses of states > 150 km apart are timed as chance predicts; lifetimes spread from ~180 to ~800 y. Jack to check whether what he saw (Oct 18–20, before Phase 1) is still there, and if so what it looks like.
+- **Phase 2, before step 2: variability shifts mean yields.** With `harvests` on, Rule 1's clamped rain ramp averages to +27% on the 200–300 mm margin and −4–5% on wet land and the alluvium (Jensen's inequality). Jack to decide: keep it, or make the harvest mean-preserving (recommended). The `harvests` switch is built but no rule reads it yet (history/2026-10-21-phase2-step1-climate.md).
 - **Scale effects left alone:** the asabiyya frontier band is one hex wide (15 km on the Near East map), and migration and expansion speed are per edge. Rivers as frontiers transfers worst to 15 km.
 - **Marsh sits mostly outside unified states (Oct 18):** whenever one polity holds more than half the alluvium, 84% of marsh people stay outside it (dry land: 43%). Mostly geography (the marsh is at the southern edge), and likely higher than history, where Akkad, Ur III and Babylon held the south.
 - **The milestone 6 check is fragile under parameter changes:** it runs 4 seeds and needs 3/4 per target. Judge changes on the batch, not on that check.

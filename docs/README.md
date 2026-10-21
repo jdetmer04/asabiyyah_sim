@@ -37,6 +37,7 @@ Written during the sessions named in the filenames. They are not current: run le
 | [history/2026-10-21-urban-fix.md](history/2026-10-21-urban-fix.md) | Nucleation follows insecurity; before/after urban numbers |
 | [history/2026-10-21-consolidation.md](history/2026-10-21-consolidation.md) | Retired switches, ablation tiers, pinned hashes, robust targets, the speed pass |
 | [history/2026-10-21-phase2-step0-measures.md](history/2026-10-21-phase2-step0-measures.md) | Phase 2 measures (swing, collapse synchrony, guards) and their baseline; collapse timing by distance |
+| [history/2026-10-21-phase2-step1-climate.md](history/2026-10-21-phase2-step1-climate.md) | Phase 2 climate input: off-map inflows, the speed passes, harvest statistics by zone, the mean-yield finding |
 
 ## Keeping these up to date
 

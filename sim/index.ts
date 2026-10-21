@@ -5,6 +5,7 @@ import { Rng } from "./rng";
 import { computeStatics } from "./statics";
 import { resistance } from "./rules/asabiyya";
 import { conquestBar } from "./rules/allegiance";
+import { computeHarvest, floodAt, rainFactor } from "./rules/climate";
 import { cultureDistance, frontierStrength, seedCulture } from "./rules/culture";
 import { ChangeKind, copyState, createDynamicState, createScratch, restoreState, type City, type DerivedStatics, type DynamicState, type Polity, type SimContext } from "./state";
 import { computeStats, type SimStats } from "./stats";
@@ -95,6 +96,8 @@ export interface CellInfo {
   city: CityInfo | null;
   /** The city this cell sent its tribute to at the last pass, if any */
   feeds: CityInfo | null;
+  /** This year's harvest (Ymax over normal) and its rain and flood parts; null with harvests off */
+  harvest: { total: number; rain: number; flood: number } | null;
   /** What it would take to change hands now: the strongest neighbour's Pi here and the bar it must beat (R if unclaimed, (1 + h) Pi_owner if owned); null before the first field pass */
   now: { challenger: number; challengerPi: number; bar: number; R: number } | null;
 }
@@ -127,6 +130,7 @@ export function createContext(map: WorldMap, cfg: SimConfig, seed: number): SimC
     statics,
     scratch: createScratch(grid.cellCount, statics.moveGraph.nodeCount),
     rng: new Rng(seed),
+    seed,
     state: createDynamicState(grid.cellCount),
   };
 
@@ -179,8 +183,11 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
     },
 
     restore(snap: Snapshot) {
-      const { rng, ...state } = snap;
+      const { rng, climate, ...state } = snap;
       restoreState(ctx.state, state);
+      // Optional, so restoreState's in-place copy doesn't fit: replace or drop it.
+      if (climate) ctx.state.climate = copyState(climate);
+      else delete ctx.state.climate;
       ctx.rng.setState(rng);
       log.truncateAfter(snap.year);
     },
@@ -211,6 +218,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         city: cityInfo(s, s.cityAt[cell]),
         feeds: cityInfo(s, s.catchment[cell]),
         now: challenge(ctx, cfg, cell),
+        harvest: harvestInfo(ctx, cfg, cell),
       };
     },
   };
@@ -244,6 +252,15 @@ function polityInfo(s: DynamicState, id: number, cfg: SimConfig): CellInfo["poli
     topDecileShare: raw > 0 ? top / raw : 0,
   };
   return { ...s.polities[id - 1], cells, population, breakdown, warDebt: s.warDebt[id] ?? 0 };
+}
+
+function harvestInfo(ctx: SimContext, cfg: SimConfig, cell: number): CellInfo["harvest"] {
+  const st = ctx.statics.climate;
+  const cs = ctx.state.climate;
+  if (!st || !cs || !ctx.map.land[cell]) return null;
+  // Recompute this year's river flow (a working buffer, stale after a restore) without touching the state.
+  computeHarvest(ctx, cfg, { ...cs, harvest: new Float32Array(cs.harvest.length) }, st);
+  return { total: cs.harvest[cell], rain: rainFactor(st, cs, cfg, cell), flood: floodAt(ctx, cell) };
 }
 
 function cityInfo(s: DynamicState, id: number): CityInfo | null {

@@ -1,4 +1,4 @@
-import type { CultureSeed, Landmark, WorldMap } from "../sim/map";
+import { RUNOFF_DEFAULTS, type CultureSeed, type Landmark, type WorldMap } from "../sim/map";
 import type { PaintFile } from "./paintEdits";
 
 /** Reader for .chmap files written by tools/pipeline/export.py. */
@@ -19,6 +19,8 @@ interface Header {
   cultureSeeds?: CultureSeed[];
   /** Paint-tool edits the pipeline applied (tools/pipeline/paint.py); already in the arrays. */
   paintEdits?: PaintFile | null;
+  /** Pipeline settings; the runoff ones let the sim vary river flow with rain (sim/rules/climate.ts). */
+  params?: { runoffThreshold?: number; runoffCoef?: number; minFlow?: number };
   arrays: Record<string, ArraySpec>;
 }
 
@@ -65,6 +67,11 @@ export function parseChmap(buf: ArrayBuffer): LoadedMap {
     lat: get("lat") as Float32Array,
     landmarks: header.landmarks ?? [],
     cultureSeeds: header.cultureSeeds ?? [],
+    runoff: {
+      thresholdMm: header.params?.runoffThreshold ?? RUNOFF_DEFAULTS.thresholdMm,
+      coef: header.params?.runoffCoef ?? RUNOFF_DEFAULTS.coef,
+      minFlow: header.params?.minFlow ?? RUNOFF_DEFAULTS.minFlow,
+    },
     paintEdits: header.paintEdits ?? null,
     marsh: getOptional("marsh") as Float32Array | undefined,
     oasis: getOptional("oasis") as Float32Array | undefined,

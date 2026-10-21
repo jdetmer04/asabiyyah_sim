@@ -1,6 +1,7 @@
 import type { SimConfig } from "./config";
 import type { HexGrid } from "./grid";
 import type { WorldMap } from "./map";
+import { computeClimateStatics } from "./rules/climate";
 import { contactPairs } from "./rules/culture";
 import { buildMoveGraph, computeCrossCost } from "./rules/movement";
 import { migrationLinks } from "./rules/population";
@@ -11,8 +12,10 @@ import type { DerivedStatics } from "./state";
 export function computeStatics(map: WorldMap, grid: HexGrid, config: SimConfig): DerivedStatics {
   const moveGraph = buildMoveGraph(map, grid, config);
   const crossCost = computeCrossCost(map, grid, config);
+  const production = computeProductionStatics(map, grid, config);
   return {
-    ...computeProductionStatics(map, grid, config),
+    ...production,
+    climate: config.harvests ? computeClimateStatics(map, grid, config, production.Ymax, production.riverAccess, production.irrigationSource) : undefined,
     crossCost,
     migrationLinks: migrationLinks(grid, crossCost),
     moveGraph,

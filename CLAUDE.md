@@ -4,7 +4,7 @@ Start at `docs/README.md`: it says which doc to read when. Every session: `docs/
 
 ## Hard rules
 - `sim/` is pure TypeScript with no DOM. `tsconfig.sim.json` has no DOM lib, so `npm run typecheck` enforces it.
-- Determinism: all randomness goes through the sim's single `Rng` (`sim/rng.ts`). Never use `Math.random`, `Date`, or iteration over unordered structures in sim code. Process polities in id order and cells in index order.
+- Determinism: all randomness goes through the sim's two `Rng`s (`sim/rng.ts`): one for politics, one for climate (seeded from the run seed, so weather doesn't depend on politics). Never use `Math.random`, `Date`, or iteration over unordered structures in sim code. Process polities in id order and cells in index order.
 - Parameters: one table, `sim/paramTable.ts` (name, label, doc, default, slider range, group). `SimConfig`, `defaultConfig` and the UI sliders are derived from it. Add a parameter by adding one entry there.
 - Struct of arrays: per-cell state is one typed array per variable, indexed by cell.
 - Anything a snapshot must capture lives in `DynamicState` (`sim/state.ts`); `snapshot()` / `restore()` copy all of it generically.

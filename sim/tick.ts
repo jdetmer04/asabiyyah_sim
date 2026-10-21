@@ -2,6 +2,7 @@ import type { SimConfig } from "./config";
 import type { EventLog } from "./events";
 import { allegiance, settlePolities } from "./rules/allegiance";
 import { asabiyya } from "./rules/asabiyya";
+import { climate } from "./rules/climate";
 import { cities } from "./rules/cities";
 import { updateInsecurity } from "./rules/walls";
 import { culture } from "./rules/culture";
@@ -20,6 +21,7 @@ import type { SimContext } from "./state";
 export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
   const year = ctx.state.year + 1;
 
+  if (config.harvests) climate(ctx, config); // 0. This year's weather and harvests (read by no rule yet)
   production(ctx, config); // 1. Production and surplus (Rule 1)
   growth(ctx, config); //     2. Population growth (Rule 2)
   migration(ctx, config); //  3. Migration via scratch buffer (Rule 2)

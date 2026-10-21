@@ -219,6 +219,14 @@ export const overlays: Overlay[] = [
     style: () => ({ palette: Palette.Sequential, min: 0, max: 0.5, log: false }),
   },
   {
+    id: "harvest",
+    label: "Harvest (this year ÷ normal)",
+    unit: "× a normal year (needs harvests on)",
+    dynamic: true,
+    values: ({ map, fields }) => fields?.harvest ?? new Float32Array(map.land.length).fill(1),
+    style: () => ({ palette: Palette.Diverging, min: 0, max: 2, log: false }),
+  },
+  {
     id: "catchment",
     label: "Tribute catchments",
     unit: "city",

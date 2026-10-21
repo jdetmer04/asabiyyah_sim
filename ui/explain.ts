@@ -73,6 +73,12 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
     out.push(`<p>Sends its tribute to city #${c.feeds.id} (${fmtBig(c.feeds.urban + c.feeds.residents)} people).</p>`);
   }
 
+  const hv = c.harvest;
+  if (hv && c.Ymax > 0) {
+    const flood = c.riverAccess > 0 ? `, its river's flood ×${hv.flood.toFixed(2)}` : "";
+    out.push(`<p>This year's harvest: <b>×${hv.total.toFixed(2)}</b> of a normal year <span class="muted">(rain ×${hv.rain.toFixed(2)}${flood})</span>.</p>`);
+  }
+
   const now = c.now;
   if (now && c.Ymax > 0) {
     if (c.owner) {

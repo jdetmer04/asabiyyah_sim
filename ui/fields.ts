@@ -18,6 +18,7 @@ export function fieldsOf(sim: Sim): Fields {
     walls: s.walls.slice(),
     residents: s.residents.slice(),
     insecurity: s.insecurity.slice(),
+    harvest: s.climate ? s.climate.harvest.slice() : new Float32Array(s.P.length).fill(1),
     capitals: Int32Array.from(s.polities.filter((p) => p.deathYear === null).map((p) => p.center)),
     year: sim.year,
   };

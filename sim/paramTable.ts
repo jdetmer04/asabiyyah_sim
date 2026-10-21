@@ -16,7 +16,7 @@
  * sliders in the panel.
  */
 
-export type GroupId = "production" | "population" | "movement" | "polities" | "asabiyya" | "culture" | "cities" | "timeline";
+export type GroupId = "production" | "population" | "movement" | "polities" | "asabiyya" | "culture" | "cities" | "shocks" | "timeline";
 
 export interface ParamGroup {
   id: GroupId;
@@ -35,6 +35,7 @@ export const PARAM_GROUPS: readonly ParamGroup[] = [
   { id: "asabiyya", title: "Rule 5 · Asabiyya", open: true },
   { id: "culture", title: "Culture" },
   { id: "cities", title: "Cities" },
+  { id: "shocks", title: "Shocks and pressure" },
   { id: "timeline", title: "Timeline" },
 ];
 
@@ -545,6 +546,49 @@ export const PARAMS = {
     label: "walls lost to a sack",
     doc: "Wall lost when a city is taken by conquest",
     def: 0.2, min: 0, max: 1, step: 0.05,
+  }),
+  // ---- Shocks and pressure (sim/rules/climate.ts, docs/shocks-design.md) ----
+  harvests: bool({
+    group: "shocks",
+    label: "harvests vary (rain and floods)",
+    doc: "Yearly rain and flood variability. Step 1: computed and shown (Harvest overlay) but read by no rule yet",
+    def: false,
+  }),
+  shockScaleKm: num({
+    group: "shocks",
+    label: "weather scale (km)",
+    doc: "Spacing of the climate lattice, km: weather is shared within a few hundred km and independent beyond twice this",
+    def: 400, min: 100, max: 1500, step: 50,
+  }),
+  rainCv: num({
+    group: "shocks",
+    label: "s_R yearly rain spread",
+    doc: "s_R: spread of yearly rain (log standard deviation; about its coefficient of variation)",
+    def: 0.25, min: 0, max: 0.6, step: 0.01,
+  }),
+  shockDecadal: num({
+    group: "shocks",
+    label: "share of weather in decades",
+    doc: "Share of weather variance in a component with a ~10-year memory (runs of good and bad years)",
+    def: 0.3, min: 0, max: 0.9, step: 0.05,
+  }),
+  shockCentennial: num({
+    group: "shocks",
+    label: "share of weather in centuries",
+    doc: "Share of weather variance in a component with a ~100-year memory",
+    def: 0.1, min: 0, max: 0.9, step: 0.05,
+  }),
+  inflowCv: num({
+    group: "shocks",
+    label: "s_F off-map inflow spread",
+    doc: "s_F: spread of rivers entering from off the map (the Nile's yearly flow varies ~20%)",
+    def: 0.2, min: 0, max: 0.6, step: 0.01,
+  }),
+  floodResponse: num({
+    group: "shocks",
+    label: "γ irrigation response to floods",
+    doc: "gamma: irrigated access scales with the flood index F^gamma (1 = in proportion)",
+    def: 1, min: 0, max: 3, step: 0.1,
   }),
   // ---- Timeline ----
   snapshotInterval: num({

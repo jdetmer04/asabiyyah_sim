@@ -4,6 +4,7 @@ import { MinHeap } from "./heap";
 import type { Rng } from "./rng";
 import type { MoveGraph } from "./rules/movement";
 import type { MigrationLinks } from "./rules/population";
+import type { ClimateState, ClimateStatics } from "./rules/climate";
 import { CULTURE_DIMS, type ContactPairs } from "./rules/culture";
 
 /**
@@ -51,6 +52,10 @@ export interface DerivedStatics {
   L: Float32Array;
   /** 0..1 irrigation access from nearby rivers */
   riverAccess: Float32Array;
+  /** Per cell: the river vertex its irrigation access comes from, or -1 (production.ts) */
+  irrigationSource: Int32Array;
+  /** Climate lattice, drainage and Rule 1 parts; only while harvests are on (climate.ts) */
+  climate?: ClimateStatics;
   /** Per edge: movement cost across it (Infinity = impassable) */
   crossCost: Float32Array;
   /** Migration links (neighbors with a finite crossCost), derived from crossCost */
@@ -201,6 +206,11 @@ export interface DynamicState {
   warDebt: number[];
   /** Insecurity per cell, 0..1: moving average (~50 y) of whether it or a neighbour was lost by its owner in a field pass */
   insecurity: Float32Array;
+  /**
+   * The climate (climate.ts): present only once harvests have been on, so a
+   * run without them snapshots (and hashes) exactly as before.
+   */
+  climate?: ClimateState;
 }
 
 export interface SimContext {
@@ -209,6 +219,8 @@ export interface SimContext {
   statics: DerivedStatics;
   readonly scratch: Scratch;
   readonly rng: Rng;
+  /** The run's seed (the climate stream is seeded from it) */
+  readonly seed: number;
   state: DynamicState;
 }
 

@@ -40,7 +40,19 @@ export interface WorldMap {
   windY?: Float32Array;
   /** Optional historical culture seeds for year 0; missing = random seeds. */
   cultureSeeds?: CultureSeed[];
+  /** Optional: how the pipeline turned rain into river flow (header params); missing = its defaults (RUNOFF_DEFAULTS). */
+  runoff?: Runoff;
 }
+
+/** The pipeline's runoff rule: runoffCoef of the rain above thresholdMm runs off; rivers carry >= minFlow m^3/s. */
+export interface Runoff {
+  thresholdMm: number;
+  coef: number;
+  minFlow: number;
+}
+
+/** tools/pipeline/build_map.py defaults (--runoff-threshold, --runoff-coef, --min-flow). */
+export const RUNOFF_DEFAULTS: Runoff = { thresholdMm: 200, coef: 0.5, minFlow: 15 };
 
 /** A culture seed (tools/pipeline/corrections/cultures.json); x, y may lie off the map. */
 export interface CultureSeed {

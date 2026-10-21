@@ -51,7 +51,7 @@ Tiles are the 300 km tiles of the existing synchrony measure. Only tiles holding
 | Measure | Definition | Now | Proposed bar | Role |
 | --- | --- | --- | --- | --- |
 | **Population swing** (gap 4) | Per tile, the largest fall from a running peak, 1 − P(t) / max over s ≤ t of P(s). Score: median over tiles ÷ bar | ~0.05 (section 2) | ≥ 0.25 | target |
-| **Collapse synchrony** (gap 2) | A *collapse* is a significant polity (ever ≥ 1% of people) dying or falling below half its peak people. Take pairs of collapses whose capitals are > 600 km apart. Measure the share of those pairs within 25 years (one sample) of each other, divided by the share expected if collapse dates were random on the sample grid (~0.05). 1 = no shared clock | unknown | ≤ 1.5 | target |
+| **Collapse synchrony** (gap 2; a guard since Oct 21) | A *collapse* is a significant polity (ever ≥ 1% of people) dying or falling below half its peak people. Take pairs of collapses whose capitals are > 600 km apart. Measure the share of those pairs within 25 years (one sample) of each other, divided by the share expected if collapse dates were random on the sample grid (~0.05). 1 = no shared clock | unknown | ≤ 1.5 | target |
 | Population synchrony φ_P | φ (Loreau–de Mazancourt, as now) on tile population series | meaningless now (no variance) | report; bar later | reported |
 | Asabiyya synchrony φ_A | the existing measure | ≈ 0.4 | report | reported |
 | State lifetimes | median lifetime of significant polities | ~300 y | 150–450 y | guard |
@@ -285,7 +285,7 @@ Each switch gets an `ABLATIONS` row and a named hypothesis:
 Each step ends with the batch (24 seeds) and, from step 2, the quick ablation. With all Phase 2 switches off the pinned hashes hold throughout.
 
 0. **Measures only.** Swing, collapse synchrony and φ_P go into `sim/validation.ts` and the batch report. No behavior change, so the hashes are unchanged. Run the 24-seed baseline; Jack sets the bars. *Done Oct 21: swing 2%, collapse synchrony 0.99× (already passing), guards pass; see [history/2026-10-21-phase2-step0-measures.md](history/2026-10-21-phase2-step0-measures.md).*
-1. **Climate input, read by nothing.** The generator, the flood index, the harvest overlay and explain lines, with `harvests` off by default. Check by eye (Jack): margins volatile, Egypt independent of the alluvium, the alluvium's flood following northern rain. Check speed.
+1. **Climate input, read by nothing.** The generator, the flood index, the harvest overlay and explain lines, with `harvests` off by default. Check by eye (Jack): margins volatile, Egypt independent of the alluvium, the alluvium's flood following northern rain. Check speed. *Done Oct 21: all three hold in numbers (Egypt vs alluvium −0.03, alluvium flood vs northern rain 0.49), 0.38 ms a year; one finding for step 2, variability shifts mean yields; see [history/2026-10-21-phase2-step1-climate.md](history/2026-10-21-phase2-step1-climate.md).*
 2. **Harvests feed Rule 1; S̄ in the field pass; famine (F1).** Batch and quick ablation.
 3. **Devastation (D1).** Batch and quick ablation.
 4. **Pressure (A), plus the δ × κ sweep.** Full 24-seed ablation.
