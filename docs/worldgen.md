@@ -1,8 +1,10 @@
 # World generation
 
+> **Status:** the pipeline is built and both maps (`mesopotamia`, `near_east`) are committed. Read this only when rebuilding or extending a map; section 10 is the short version of the conventions. Section 9 is the Near East checklist (built Oct 18).
+
 How the hex map is built from real data, and what it takes to extend it, most
 importantly to the wider Near East box with the Nile (section 9). Design intent:
-[core-rules.md](core-rules.md) ("World representation"). Conventions:
+[core-rules.md](core-rules.md) ("World representation"). Conventions: section 10 below and
 [CLAUDE.md](../CLAUDE.md). Short pipeline README: [tools/README.md](../tools/README.md).
 
 ## 1. Purpose and workflow
@@ -22,9 +24,8 @@ python -m pipeline.build_map --box near_east      # -> public/maps/near_east.chm
 pytest                                            # pipeline unit tests
 ```
 
-`build_map` writes `public/maps/<box>.chmap` unless `--out` is given (the README's
-"outputs go to `data/out/`" is out of date); `pyproject.toml` also installs it as
-`build-map`. A default build also adds the map to `public/maps/index.json`, which feeds the
+`build_map` writes `public/maps/<box>.chmap` unless `--out` is given;
+`pyproject.toml` also installs it as `build-map`. A default build also adds the map to `public/maps/index.json`, which feeds the
 app's map switcher. The app loads `public/maps/<name>.chmap` from `?map=<name>` (default
 `near_east`; `?map=test` is the synthetic map in `sim/testMap.ts`), see
 [ui/main.ts](../ui/main.ts).
@@ -490,12 +491,14 @@ what was done:
     bit-identical.
 11. **Validation.** *Done:* "Egypt unifies easily" in `sim/validation.ts`, and
     `checks/neareast.test.ts` (map structure and that the target is scored).
-    Expect ~75 simulated years/s per process; a 24-seed batch takes ~2 minutes.
+    Speed was ~75 simulated years/s per process on Oct 18; it is ~110 now (baseline in [STATUS.md](STATUS.md)).
 
-**Result:** with the wind rule Egypt passes 4/24 held-out seeds. It unifies first
-but doesn't hold it. A hand-set Nile discount (rejected) passed 23/24, and cheaper
-rivers everywhere unify Mesopotamia as well. Details and the open decision: core-rules.md (Validation
-targets, "Egypt") and STATUS.md (question 6).
+**Result (Oct 18):** with the wind rule Egypt passed 4/24 held-out seeds. It unified first
+but didn't hold it. A hand-set Nile discount (rejected) passed 23/24, and cheaper
+rivers everywhere unify Mesopotamia as well. Culture then took it to 16/24, and it passes 22/24 now
+([STATUS.md](STATUS.md)). Details: core-rules.md (Validation
+targets, "Egypt") and
+[history/2026-10-18-milestones-1-6-near-east.md](history/2026-10-18-milestones-1-6-near-east.md) (question 6).
 
 ## 10. Conventions at a glance
 

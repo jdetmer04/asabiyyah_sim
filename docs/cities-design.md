@@ -1,6 +1,8 @@
 # Design: cities, walls and the cost of conquest (draft for review)
 
-ROADMAP Phase 1. Status: **steps 1–3 built Oct 20, 2026** (see "As built" at the end); steps 4–5 not built. It changes Rule 4
+> **Status: built Oct 20–21, 2026.** All five steps exist. The design sections below are the original proposal (parameter values there are proposals; the "As built" sections at the end say what changed). Current behavior is in [core-rules.md](core-rules.md) (Rule 4 "Revised" notes) and [decisions.md](decisions.md) ("Cities, walls and war"); results are in [history/](history/).
+
+ROADMAP Phase 1. Status when written: steps 1–3 built Oct 20, 2026 (see "As built" at the end); steps 4–5 were built the evening of Oct 20 ("As built, round 2"). It changes Rule 4
 (conquest) and adds state that feeds back into Rules 3–5, so it needs Jack's OK
 first. Choices marked **(Q)** are still open; **Decided** marks Jack's answers
 from the first review (Oct 20).

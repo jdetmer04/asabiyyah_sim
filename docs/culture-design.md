@@ -1,5 +1,7 @@
 # Design: culture vector and cultural frontiers (draft for review)
 
+> **Status: built Oct 18, 2026.** Current behavior is in [core-rules.md](core-rules.md) (Rule 5, "Culture and cultural frontiers") and [decisions.md](decisions.md) ("Culture"). The sections below are the original design plus "As built" at the end.
+
 Spec backlog item 4. Status: **built Oct 18** (after Jack's review: seeded start instead of a random burn-in). Two changes came from testing; see "As built" at the end. Rule 5 changes, so this needs
 Jack's OK first.
 
@@ -158,5 +160,5 @@ Defaults:
 | Random seeds | 16 |
 | Seed blend width | 30 km |
 
-Results are in core-rules.md, "Validation targets". With `culture: false,
+Results are in core-rules.md, "Validation targets" (Oct 18 numbers); later numbers are in [STATUS.md](STATUS.md). With `culture: false,
 cultureFrontier: false` the sim is bit-identical to the version before culture.

@@ -1,8 +1,8 @@
 # Chronicle v2 — Core Rules
 
-Oct 17, 2026 · @Jack · revised Oct 18, 2026 after milestones 1–6; marsh layer and paint tool added Oct 18; Near East map, per-km parameters and the Egypt target added Oct 18
+Oct 17, 2026 · @Jack · revised Oct 18, 2026 after milestones 1–6; marsh layer and paint tool added Oct 18; Near East map, per-km parameters and the Egypt target added Oct 18; cities, walls and war losses added Oct 20–21 (Rule 4 note below)
 
-> **Revisions.** Rules that turned out to be wrong or to produce clearly undesirable behavior in the Mesopotamia runs were revised. Each change is marked in place with the original rule and why it was replaced. Parameter values live in `sim/config.ts`; the reasoning behind tuned values is in `CLAUDE.md`.
+> **Revisions.** Rules that turned out to be wrong or to produce clearly undesirable behavior in the Mesopotamia runs were revised. Each change is marked in place with the original rule and why it was replaced. Parameter values live in `sim/config.ts`; the reasoning behind tuned values, and what was tried and rejected, is in [decisions.md](decisions.md). Sections written before Oct 21 (validation numbers, "Why this should cycle", snapshots, the tick order) keep their original figures, each with a dated note pointing to [STATUS.md](STATUS.md) for current ones; session logs are in [history/](history/).
 
 ## Purpose and principles
 
@@ -22,7 +22,7 @@ Anything not needed to watch city-states form, consolidate and fragment is out o
 - Procedural world generation, biomes beyond what feeds carrying capacity, and generated names.
 - Per-polity AI decision-making. Polity behavior comes from field rules only.
 - Characters, rulers and dynasties. The architecture leaves room for them (see Architecture).
-- Trade, culture, religion, disease and a tech tree. Each is a backlog item with a planned hook.
+- Trade, culture, religion, disease and a tech tree. Each is a backlog item with a planned hook. *(Culture was built Oct 18 and cities Oct 20–21; trade, religion, disease and tech are still out. See ROADMAP.md.)*
 - Sea travel. Coasts are impassable in v0, which is wrong for the Gulf and the Levant but fine for the first runs.
 - LLM-written chronicles. A structured event log comes first; prose is optional garnish later.
 
@@ -86,6 +86,8 @@ v0 tracks about ten numbers per cell, one per edge, and a small table of politie
 | id, center, birthYear, parentId, power | polity | dynamic | Polity record; parentId traces splits |
 
 All per-cell variables are stored as one typed array each (struct of arrays), indexed by cell number.
+
+*Added since (Oct 20–21):* cities add per-cell `cityAt`, `urban`, `walls`, `insecurity` and `catchment`, a `City` record table, and a per-polity `warDebt`; the explain panel adds `change`. See [cities-design.md](cities-design.md) and `sim/state.ts`.
 
 ## The five core rules
 
@@ -292,7 +294,7 @@ Fission: an owned cell revolts when its owner can no longer overawe it, that is 
 
 A successful polity turns frontier into interior, so its cohesion decays and its power falls. Peripheral cells far from the center, behind rivers or in highlands, then revolt first, and new polities with fresh frontier cohesion form in the gaps.
 
-Observed (Mesopotamia, held-out seeds): one polity holds more than half the alluvium and then breaks up in about 75–80% of 3,000-year runs. The cost is churn, about 52 polity births per century (47 before the marsh layer), many of them small breakaways. There are no persistent entities such as cities that outlast the polities ruling them; urban centers, diplomacy, tech and culture are expected to reduce churn later.
+Observed (Oct 18; Mesopotamia, held-out seeds): one polity holds more than half the alluvium and then breaks up in about 75–80% of 3,000-year runs. The cost is churn, about 52 polity births per century (47 before the marsh layer), many of them small breakaways. There were no persistent entities such as cities that outlast the polities ruling them; urban centers, diplomacy, tech and culture were expected to reduce churn later. *(Update Oct 21: cities, walls and culture are built; births are ~100 per century on the Near East map. See [STATUS.md](STATUS.md).)*
 
 ### Parameters
 
@@ -312,7 +314,7 @@ Observed (Mesopotamia, held-out seeds): one polity holds more than half the allu
 | r\_A, δ | Asabiyya growth and decay rates |
 | A\_min | Asabiyya floor (added) |
 
-Supporting parameters (yield scale, irrigation reach and slope limits, slope/marsh/river crossing costs, river navigation, migration cap, capital-loss penalty and others) are listed with comments in `sim/config.ts`.
+Supporting parameters (yield scale, irrigation reach and slope limits, slope/marsh/river crossing costs, river navigation, migration cap, capital-loss penalty and others) are listed with comments in `sim/config.ts`. Culture parameters are in [culture-design.md](culture-design.md) and city, wall and war parameters in [cities-design.md](cities-design.md).
 
 All parameters live in one config object exposed as live sliders.
 
@@ -328,9 +330,13 @@ One tick is one year; cheap rules run every tick and the expensive power fields 
 6. Every N years: allegiance changes, fission, then deaths and capital moves, then polity formation (Rules 3–5), in that order; then culture (contact, capital drift, assimilation).
 7. Emit events for anything that changed state.
 
+*Added since (Oct 20–21), in the same field pass:* war losses in conquerors' heartlands run after deaths and center moves (6); after polity formation come the insecurity update, then cities (capitals, tribute, urban people, walls, persistence, nucleation), then culture (7's contact, drift and assimilation). The order is in `sim/tick.ts`.
+
 **Determinism.** One seeded PRNG (for example sfc32 or xoshiro128) owned by the sim; never Math.random. Polities are processed in id order and cells in index order. Math.exp can differ slightly between JavaScript engines, so either accept same-browser determinism or use a small lookup-table exp.
 
 **Snapshots.** Store the full dynamic state every 50 simulated years. At about 10,000 cells it is roughly 200 KB per snapshot, so 6,000 years fits in memory. Scrubbing to any year = load the nearest earlier snapshot and replay forward. (Measured: ~230 KB per snapshot on the 11,730-cell Mesopotamia map. The event history is kept by the timeline rather than in snapshots, so jumping forward past snapshots doesn't lose events.)
+
+*Update (Oct 21):* with the later state (culture, cities, change record) a snapshot is 77 bytes per cell, ~2.7 MB on the Near East map. The timeline keeps one every 50 years for the last 500 years and one every 200 before that. See [architecture.md](architecture.md) ("Timeline").
 
 ## Instrumentation and UI
 
@@ -358,7 +364,7 @@ The UI is a map with switchable overlays, a few time-series plots, a timeline sc
 TypeScript in the browser: the sim core runs in a Web Worker with no rendering dependencies, and the UI renders with WebGL. Wrap with Tauri if it ever goes to Steam.
 
 - **sim/** — pure TypeScript, no DOM. Exposes `init(map, config, seed)`, `step(years)`, `snapshot()`, `restore(snap)`, `query(cell)`. This boundary is what makes a later Rust/WASM port a contained job.
-- **ui/** — map renderer (PixiJS or raw WebGL; one texture per overlay, borders and rivers as edge geometry), plots, controls. Can reuse React for panels.
+- **ui/** — map renderer (PixiJS or raw WebGL; one texture per overlay, borders and rivers as edge geometry), plots, controls. Can reuse React for panels. *(Built: raw WebGL2, decided over PixiJS in Oct 2026; panels are plain HTML. See [architecture.md](architecture.md).)*
 - **tools/** — the Python map pipeline.
 - **config** — one typed parameter object, editable live.
 
@@ -382,7 +388,7 @@ Six milestones, each ending in something to watch and an exit check; nothing mov
 5. **Timeline and event log.** Snapshots, scrubber, event list. Exit: scrubbing back and replaying gives identical history.
 6. **Tuning and validation.** Live sliders, batch runs over seeds, comparison against the targets below. Then expand to the Near East box.
 
-Status (Oct 18, 2026): milestones 1–6 pass their exit checks on the Mesopotamia box (`checks/milestone*.test.ts`). The Near East box is built (`public/maps/near_east.chmap`, with the Nile, its delta, the Aswan cataract and the prevailing wind) and scored; "Egypt unifies easily" mostly fails (4/24, see below). See `docs/STATUS.md` and `docs/worldgen.md`.
+Status (Oct 21, 2026): milestones 1–6 pass their exit checks on the Mesopotamia box (`checks/milestone*.test.ts`). The Near East box is built (`public/maps/near_east.chmap`, with the Nile, its delta, the Aswan cataract and the prevailing wind) and scored. "Egypt unifies easily" failed with the wind rule alone (4/24 on Oct 18, see below) and passes 22/24 at the current default, though Egypt still tends not to stay united. See [STATUS.md](STATUS.md) and [worldgen.md](worldgen.md).
 
 ## Validation targets
 
@@ -399,7 +405,7 @@ The sim is validated qualitatively against well-known patterns, across many seed
 
 The Egypt-versus-Mesopotamia contrast is the strongest single test, because it should come from geography alone.
 
-Current results (`npm run batch`, held-out seeds 13–36, 3,000 years each, with the wind-based river rule and the cultural frontier). "Rivers as frontiers" is measured on borders that last 200+ years.
+Results as of Oct 18 (`npm run batch`, held-out seeds 13–36, 3,000 years each, with the wind-based river rule and the cultural frontier). *Superseded Oct 21: these are pass counts before cities, walls and war losses. Current numbers (2,000 years, median scores) are in [STATUS.md](STATUS.md); the sections below are kept as the record of how Egypt was reached.* "Rivers as frontiers" is measured on borders that last 200+ years.
 
 | Target | Mesopotamia, historical seeds | Mesopotamia, random seeds | Near East, historical seeds | Near East, random seeds |
 | --- | --- | --- | --- | --- |
