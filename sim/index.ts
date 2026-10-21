@@ -6,7 +6,7 @@ import { computeStatics } from "./statics";
 import { resistance } from "./rules/asabiyya";
 import { conquestBar } from "./rules/allegiance";
 import { cultureDistance, frontierStrength, seedCulture } from "./rules/culture";
-import { ChangeKind, createDynamicState, createScratch, type ChangeRecord, type City, type DynamicState, type Polity, type SimContext } from "./state";
+import { ChangeKind, createDynamicState, createScratch, type ChangeRecord, type City, type DerivedStatics, type DynamicState, type Polity, type SimContext } from "./state";
 import { computeStats, type SimStats } from "./stats";
 import { tick } from "./tick";
 
@@ -130,6 +130,8 @@ export interface Sim {
   query(cell: number): CellInfo;
   /** Read-only view of the dynamic state, for renderers. */
   readonly state: Readonly<DynamicState>;
+  /** Static fields derived from the map and config (recomputed by setConfig). */
+  readonly statics: Readonly<DerivedStatics>;
 }
 
 /** Builds the sim's internal context at year 0. Exported for rule-level tests; apps use init(). */
@@ -172,6 +174,9 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
     },
     get state() {
       return ctx.state;
+    },
+    get statics() {
+      return ctx.statics;
     },
 
     setConfig(changes: Partial<SimConfig>) {

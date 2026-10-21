@@ -442,13 +442,14 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
 }
 
 function rainfedShare(sim: Sim, map: WorldMap): number {
+  const { riverAccess } = sim.statics;
   let n = 0;
   let rainfed = 0;
   for (const e of sim.events) {
     if (e.type !== "founded") continue;
     n++;
     const c = e.center;
-    if (sim.query(c).riverAccess < 0.05 && !(map.marsh?.[c] ?? 0) && !(map.oasis?.[c] ?? 0)) rainfed++;
+    if (riverAccess[c] < 0.05 && !(map.marsh?.[c] ?? 0) && !(map.oasis?.[c] ?? 0)) rainfed++;
   }
   return n ? rainfed / n : 0;
 }

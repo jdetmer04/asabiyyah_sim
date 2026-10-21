@@ -38,7 +38,8 @@ export function migration(ctx: SimContext, config: SimConfig): void {
   const eps = 1e-3;
   const n = P.length;
 
-  for (let i = 0; i < n; i++) u[i] = (c * P[i]) / (output(Ymax[i], L[i], P[i]) + eps);
+  // Empty cells (all sea, most desert) have u = 0; skip their output's exp.
+  for (let i = 0; i < n; i++) u[i] = P[i] > 0 ? (c * P[i]) / (output(Ymax[i], L[i], P[i]) + eps) : 0;
   dP.fill(0);
 
   const out = new Float64Array(6);

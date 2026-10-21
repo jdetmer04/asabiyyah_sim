@@ -37,6 +37,8 @@ export function computePower(ctx: SimContext, config: SimConfig): void {
  *   scratch.bestK[j]   strongest polity *adjacent to j* other than its owner
  *   scratch.bestPi[j]  that polity's Pi at j
  * Ties keep the lower polity id.
+ * Only k's own cells and the cells next to them read k's search, so it stops
+ * once all of those are settled (an exact shortcut: nothing else changes).
  */
 export function projectFields(ctx: SimContext, config: SimConfig): void {
   const { owner, proj, polities } = ctx.state;
@@ -48,20 +50,45 @@ export function projectFields(ctx: SimContext, config: SimConfig): void {
   bestPi.fill(0);
   ctx.scratch.ownerAtField.set(owner);
   const source = [0];
+  const pending = cellsNear(ctx);
 
   for (const p of polities) {
     if (p.deathYear !== null || p.power <= floor) continue;
     const k = p.id;
     source[0] = p.center;
+    let left = pending[k];
     costSearch(ctx, config, k, source, lambda * Math.log(p.power / floor), (u, d) => {
       const pi = p.power * Math.exp(-d / lambda);
       if (owner[u] === k) proj[u] = pi;
-      else if (pi > bestPi[u] && touchesPolity(ctx, u, k)) {
-        bestPi[u] = pi;
-        bestK[u] = k;
-      }
+      else if (touchesPolity(ctx, u, k)) {
+        if (pi > bestPi[u]) {
+          bestPi[u] = pi;
+          bestK[u] = k;
+        }
+      } else return false;
+      return --left === 0;
     });
   }
+}
+
+/** Per polity id: how many cells it owns or touches (owns a neighbor of). */
+function cellsNear(ctx: SimContext): Int32Array {
+  const { grid } = ctx;
+  const { owner, polities } = ctx.state;
+  const count = new Int32Array(polities.length + 1);
+  const seen: number[] = [];
+  for (let i = 0; i < owner.length; i++) {
+    seen.length = 0;
+    if (owner[i]) seen.push(owner[i]);
+    for (let d = 0; d < 6; d++) {
+      const nb = grid.neighbors[i * 6 + d];
+      if (nb < 0) continue;
+      const k = owner[nb];
+      if (k && !seen.includes(k)) seen.push(k);
+    }
+    for (const k of seen) count[k]++;
+  }
+  return count;
 }
 
 /** Does polity k own a neighbor of cell j? */
