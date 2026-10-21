@@ -282,7 +282,17 @@ export interface TargetResult {
   name: string;
   pass: boolean;
   value: string;
+  /**
+   * Continuous score with 1 on the bar and higher better: value / bar for
+   * "at least" targets, bar / value (capped at SCORE_CAP) for "at most" ones.
+   * Batch reports judge a target by the median over seeds. Undefined for
+   * targets without a single bar (Egypt's three-part test).
+   */
+  score?: number;
 }
+
+/** Scores of "at most" targets are capped here, so a near-zero value doesn't swamp a median. */
+export const SCORE_CAP = 10;
 
 export interface RunScore {
   seed: number;
@@ -406,26 +416,32 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
       {
         name: "Alluvial concentration",
         pass: inCore >= 0.8,
+        score: inCore / 0.8,
         value: `${(100 * inCore).toFixed(0)}% of densest 100 cells in the alluvium${egyptCells ? " or Egypt" : ""}`,
       },
       {
         name: "City-states before territorial states",
         pass: firstLarge >= 300 && meanCityStates >= 3,
+        // Both parts must clear their bars; the weaker one scores.
+        score: Math.min(firstLarge / 300, meanCityStates / 3),
         value: `first >50% of alluvium: ${fmtYear(firstLarge)}; ${meanCityStates.toFixed(1)} sizeable polities there before`,
       },
       {
         name: "Consolidation, then fragmentation",
         pass: episodes >= 1,
+        score: episodes,
         value: `${episodes} unify-then-break episodes; peak hold ${(100 * peakCore).toFixed(0)}% of alluvium`,
       },
       {
         name: "Highland resistance",
         pass: foreign <= 0.3,
+        score: Math.min(SCORE_CAP, 0.3 / Math.max(foreign, 1e-9)),
         value: `${(100 * foreign).toFixed(0)}% of highland people ruled from the lowlands (mean after year 300)`,
       },
       {
         name: "Rivers as frontiers",
         pass: riverX >= 1.5,
+        score: riverX / 1.5,
         value: `long-lived borders on big rivers ${riverX.toFixed(2)}x chance`,
       },
       ...egyptTarget,

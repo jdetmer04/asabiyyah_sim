@@ -34,6 +34,7 @@ import { createGrid } from "../sim/grid";
 import { init, type SimConfig } from "../sim/index";
 import { RunRecorder, SAMPLE_EVERY, scoreRun, type RunScore } from "../sim/validation";
 import { parseChmap } from "../ui/mapFile";
+import { SIGN_P, ablationCell, hasScore, summarize } from "./targets";
 
 const root = new URL("..", import.meta.url);
 
@@ -182,21 +183,20 @@ async function runAblation(ablations: typeof ABLATIONS, seeds: number[], years: 
   }
   const secs = (Date.now() - t0) / 1000;
   const names = rows[0].results[0]?.targets.map((t) => t.name) ?? [];
-  const passes = (r: RunScore[], t: number) => r.filter((x) => x.targets[t].pass).length;
   const mean = (r: RunScore[], f: (x: RunScore) => number) => r.reduce((a, x) => a + f(x), 0) / Math.max(1, r.length);
   const baseline = rows[0].results;
-  const cell = (v: number, b: number, isBase: boolean) => (isBase || v === b ? `${v}` : `**${v}** (${v > b ? "+" : ""}${v - b})`);
   const lines = [
     `# Ablation: ${map}`,
     "",
     `Seeds ${seedSpec(seeds)} (${seeds.length}) x ${years} years. Base config: \`${config}\`. ${secs.toFixed(0)} s.`,
-    "Each row switches one mechanism off; cells give seeds passing, bold where they differ from the baseline.",
+    "Each row switches one mechanism off. Target cells give the median score over seeds (1 = on the bar, higher is better; Egypt: seeds passing),",
+    `its change from the baseline, and how many seeds got worse (↓) and better (↑) than on the same seed in the baseline. Bold: a split that one-sided would happen by chance less than ${100 * SIGN_P}% of the time (two-sided sign test), so the mechanism matters there.`,
     "",
     `| Switched off | ${names.join(" | ")} | Births per century | Median lifetime (y) | Polities lasting 300+ y | Synchrony | Largest city | Urban % alluvium / Egypt | Stasis % | Sacks per century |`,
     `| --- | ${names.map(() => "---").join(" | ")} | --- | --- | --- | --- | --- | --- | --- | --- |`,
   ];
   rows.forEach((row, i) => {
-    const counts = names.map((_, t) => cell(passes(row.results, t), passes(baseline, t), i === 0));
+    const counts = names.map((_, t) => ablationCell(row.results, baseline, t, i === 0));
     const m = (f: (x: RunScore) => number, d: number) => mean(row.results, f).toFixed(d);
     lines.push(
       `| ${row.name} | ${counts.join(" | ")} | ${m((x) => x.birthsPerCentury, 0)} | ${m((x) => x.lifetimes.median, 0)} | ${m((x) => x.lifetimes.longLived, 1)} | ${m((x) => x.synchrony, 3)} | ${m((x) => x.urban.meanLargest, 0)} | ${m((x) => 100 * x.urban.coreShare, 1)} / ${m((x) => 100 * x.urban.egyptShare, 1)} | ${m((x) => 100 * x.stasis, 1)} | ${m((x) => x.sacksPerCentury, 1)} |`,
@@ -224,13 +224,17 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     "",
     `${results.length} seeds x ${meta.years} years. Config overrides: \`${meta.config}\`. ${meta.secs.toFixed(0)} s.`,
     "",
-    "| Target | Seeds passing | Per seed |",
-    "| --- | --- | --- |",
+    "A target holds when its median score over seeds is at least 1 (score 1 = on the bar; higher is better). Egypt has no single bar and is judged by seeds passing.",
+    "",
+    "| Target | Median score | 25th percentile | Seeds passing | Per seed |",
+    "| --- | --- | --- | --- | --- |",
   ];
   names.forEach((name, t) => {
-    const passes = results.filter((r) => r.targets[t].pass).length;
+    const s = summarize(results, t);
+    const scored = hasScore(results, t);
     const per = results.map((r) => `${r.seed}${r.targets[t].pass ? "✓" : "✗"}`).join(" ");
-    lines.push(`| ${name} | ${passes}/${results.length} | ${per} |`);
+    const med = scored ? `${s.median >= 1 ? "✓" : "✗"} ${s.median.toFixed(2)}` : "—";
+    lines.push(`| ${name} | ${med} | ${scored ? s.p25.toFixed(2) : "—"} | ${s.passes}/${results.length} | ${per} |`);
   });
   if (!names.includes("Egypt unifies easily")) lines.push("| Egypt unifies easily | not run | no Nile on this map (use --map near_east) |");
   const mean = (f: (r: RunScore) => number) => results.reduce((a, r) => a + f(r), 0) / Math.max(1, results.length);
@@ -253,7 +257,7 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
   );
   for (const r of results) {
     lines.push(`**Seed ${r.seed}**`, "");
-    for (const t of r.targets) lines.push(`- ${t.pass ? "✓" : "✗"} ${t.name}: ${t.value}`);
+    for (const t of r.targets) lines.push(`- ${t.pass ? "✓" : "✗"} ${t.name}: ${t.value}${t.score !== undefined ? ` (score ${t.score.toFixed(2)})` : ""}`);
     const l = r.lifetimes;
     const u = r.urban;
     lines.push(`- cities: largest ${u.meanLargest.toFixed(0)} (ever ${u.largestEver.toFixed(0)}), rank-size ${u.rankSize.toFixed(2)}, urban ${(100 * u.coreShare).toFixed(1)}% alluvium, ${(100 * u.egyptShare).toFixed(1)}% Egypt`);
