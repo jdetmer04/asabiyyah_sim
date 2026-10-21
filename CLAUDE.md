@@ -50,7 +50,7 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 
 ## Commands
 - `npm test`, `npm run typecheck`, `npm run dev`, `npm run build`
-- `checks/statehash.test.ts` pins full-state hashes (Mesopotamia seed 7 at 600 years, Near East seed 3 at 300). A change meant to alter behavior updates the pins (`npx tsx scripts/statehash.ts <map> <seed> <years>`) and says why in the commit message.
+- `checks/statehash.test.ts` pins full-state hashes (Mesopotamia seed 7 at 600 years, Near East seed 3 at 300, plus two runs with mechanisms switched off). A change meant to alter behavior updates the pins (`npx tsx scripts/statehash.ts <map> <seed> <years>`) and says why in the commit message.
 - Pipeline: `cd tools && pip install -e '.[dev]' && pytest`
 - `npm run batch -- --seeds 13-36` (Near East, 2,000 years); `npx tsx scripts/statehash.ts mesopotamia 7 600` prints a full-state hash (and years/s) to confirm a refactor changes nothing
 
