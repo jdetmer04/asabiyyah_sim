@@ -31,6 +31,10 @@ Every mechanism must:
 - ship with an **overlay** before it influences anything;
 - move at least one **validation target**, and be measured on held-out seeds;
 - be **switchable off**, so the ablation table (below) can show what it does.
+  Screen with `--ablate --quick` (8 seeds), confirm on 24. Once a variant is
+  adopted or rejected, remove its switch and old code path (core-rules.md keeps
+  the Revised note); map data like marsh, oases and wind are "givens", ablated
+  only with `--givens`.
 
 Not allowed: mechanisms that exist to force an outcome (a bonus for "Egypt"
 polities, a rule that unifies a named region). If a historical pattern doesn't
@@ -99,7 +103,7 @@ docs/culture-design.md did.
 
 ### Phase 1: Cities, walls and the cost of conquest (the biggest lever)
 
-Addresses gaps 1, 3, 5 and part of 2. Design: [cities-design.md](cities-design.md). **All five steps built Oct 20–21** (results in STATUS.md). Remaining: urban share is too low and doesn't separate Sumer from Egypt (stronger nucleation next). Then a **consolidation session** before Phase 2/3: retire adopted switches, tier and shorten the ablation, pin state hashes in a regression test, a speed pass, robust targets, and the docs cleanup.
+Addresses gaps 1, 3, 5 and part of 2. Design: [cities-design.md](cities-design.md). **All five steps built Oct 20–21** (results in STATUS.md). Remaining: urban share is too low and doesn't separate Sumer from Egypt (stronger nucleation next). The **consolidation session** (Oct 21) is done: adopted switches retired, ablation tiered (`--quick`, `--givens`, 2,000 years), pinned state hashes, a ~40% speed-up, median-score targets with paired ablations (STATUS.md). Next: the docs cleanup, then Phase 2/3.
 
 - **Cities are where surplus goes.** A share of what a polity extracts flows to
   its capital and feeds an urban population above local carrying capacity
@@ -197,7 +201,7 @@ Spec backlog 1; Turchin et al. 2013.
 
 ## Validation
 
-Targets stay patterns across seeds, checked on held-out seeds 13–36.
+Targets stay patterns across seeds, checked on held-out seeds 13–36 over 2,000 years (year 0 = 3000 BCE, so this ends after the collapse at ~year 1,800). A target holds when its median score over seeds is ≥ 1 (score 1 = on the bar); ablations judge a mechanism by a paired sign test against the baseline (scripts/targets.ts).
 
 | Target | Status | Data |
 | --- | --- | --- |
