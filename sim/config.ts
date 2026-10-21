@@ -147,10 +147,12 @@ export interface SimConfig {
   capitalMoveForeign: number;
   /** U_ref: an unclaimed city of U people founds a polity with yearly probability p U / U_ref */
   cityRefoundRef: number;
-  /** Nucleation (step 5): farmers near a walled city live in it, in proportion to its walls (built where insecure) */
+  /** Nucleation (step 5): farmers near a city live in it when its catchment is insecure */
   nucleation: boolean;
-  /** nu_max: share of nearby farmers living in a town with full walls */
+  /** nu_max: share of nearby farmers living in town under constant insecurity */
   nucleationMax: number;
+  /** I_ref: catchment insecurity (share of passes with a loss nearby, ~50 y average) that counts as constant war for nucleation */
+  nucleationInsecurity: number;
   /** Farmers live in town only within this travel distance of it, km of flat land */
   commuteKm: number;
   /** kappa_cap: share of every other city's tribute sent on to the capital (decayed by distance) */
@@ -256,14 +258,15 @@ export const defaultConfig: Readonly<SimConfig> = {
   cultureFrontierMin: 0.3,
   cities: true,
   urbanGrowth: 0.05,
-  cityFoundMin: 1000,
+  cityFoundMin: 750,
   cityAbandonMin: 500,
   cityAttraction: 1,
   capitalShare: 0.15,
   cityPersistence: true,
   nucleation: true,
   nucleationMax: 0.7,
-  commuteKm: 20,
+  nucleationInsecurity: 0.1,
+  commuteKm: 30,
   capitalMoveForeign: 10,
   cityRefoundRef: 1000,
   walls: true,

@@ -25,9 +25,11 @@ import type { EventLog } from "../events";
  * - Urban people approach what tribute feeds, U* = T / c, at rate urbanGrowth:
  *   dU = r_U (T - c U) / c, integrated exactly over the field interval. A
  *   city whose holder died, or that lost its hinterland, empties at that rate.
- * - Nucleation (step 5, `nucleation`): a share nucleationMax x walls of the
- *   farmers within commuteKm of a walled city live in it. Walls stand for
- *   insecurity: they are built where there is war and decay over centuries. They
+ * - Nucleation (step 5, `nucleation`): a share
+ *   nucleationMax x min(1, I / nucleationInsecurity) of the farmers within
+ *   commuteKm of a city live in it, I being the mean insecurity of its
+ *   catchment now. Farmers move in when war is near and drift out when peace
+ *   returns, even if old walls still stand. They
  *   still farm (and count in P), but they make the city big: the hypothesis
  *   that insecurity drives urbanization (contested Sumer vs secure Egypt).
  * - A city below cityAbandonMin people whose tribute can't feed that many
@@ -139,9 +141,8 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
         dest.cells++;
         const d = dist - offset[i];
         if (S[u] > 0) dest.tribute += S[u] * Math.exp(-d / lambda);
-        // Nucleation: farmers within a commute live behind the city's walls. Walls are the memory of
-        // insecurity (built only where there is war, decaying over centuries), so they set the share.
-        if (config.nucleation && d <= commute && dest.cityId) dest.residents += config.nucleationMax * walls[dest.cell] * P[u];
+        // Nucleation: farmers within a commute may live in the city (share set below, once the catchment's insecurity is known).
+        if (config.nucleation && d <= commute) dest.residents += P[u];
       },
       { label, sourceLabels: dests.map((_, i) => i), sourceDist: offset, ownedOnly: true },
     );
@@ -166,6 +167,12 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
         const d = distTo.get(dests[i].cityId);
         if (d !== undefined) dests[0].tribute += cut * Math.exp(-d / lambda);
       }
+    }
+
+    // Nucleation: the share of commuting farmers living in town follows the catchment's insecurity now.
+    for (const d of dests) {
+      const insecure = d.cells ? d.threat / d.cells : 0;
+      d.residents *= config.nucleationMax * Math.min(1, insecure / config.nucleationInsecurity);
     }
 
     // A capital becomes a city once its tribute could feed cityFoundMin people.

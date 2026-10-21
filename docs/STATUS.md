@@ -3,7 +3,27 @@
 Last updated 2026-10-21, after Phase 1 round 2 (all five city steps, two founding/irrigation variants; see below) and steps 1–3 (cities, walls, war losses; see [cities-design.md](cities-design.md), "As built") and Phase 0 of [ROADMAP.md](ROADMAP.md). Older sections below are from Oct 18. Design spec:
 [core-rules.md](core-rules.md). Working rules and decisions: [CLAUDE.md](../CLAUDE.md).
 
-## Phase 1 round 2 (Oct 21): current defaults
+## Urban fix (Oct 21, after the ablation below)
+
+Jack found urban share had halved and cities felt too few. Changes:
+- **Nucleation now follows the city catchment's current insecurity**, not its walls: share = 0.7 × min(1, I / 0.1) of the farmers within 30 km (`nucleationInsecurity`, `commuteKm`). Old walls kept Egypt's farmers in town long after peace; now they drift out.
+- **Cities found at 750 people** (was 1,000).
+
+Held-out seeds 13–36:
+
+| | Near East before → after | Mesopotamia before → after |
+| --- | --- | --- |
+| Targets (alluvium, city-states, consol., highlands, rivers, Egypt) | 24, 21, 21, 24, 20, 21 → 24, 21, 23, 24, **15**, 22 | 24, 23, 23, 24, 24 → 24, 24, 22, 24, 24 |
+| Largest city (mean / biggest ever) | 13,900 / — → **22,300 / 29,600** | 11,000 → 20,300 / 26,500 |
+| Rank-size slope | −0.62 → −0.69 | −0.65 → −0.73 |
+| Urban share, alluvium / Egypt | 11.5% / 10.2% → **21.6% / 16.9%** | 9.7% → 18.8% |
+| Births per century | 94 → 100 | 66 → 72 |
+
+The cost is rivers as frontiers on the Near East map. The median long-lived-border ratio falls from 1.86 to 1.69× chance (bar 1.5): rivers are still frontiers, but less sharply. Bigger cities pull borders around themselves (persistence showed the same effect). It's a trade-off for Jack, and a candidate for the robust-targets pass.
+
+The ablation table below predates this fix.
+
+## Phase 1 round 2 (Oct 21): ablation
 
 Everything in [cities-design.md](cities-design.md) is built:
 - abandonment (cities found at 1,000 people, are abandoned below 500);
