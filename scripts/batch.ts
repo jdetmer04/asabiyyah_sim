@@ -50,7 +50,7 @@ export const ABLATIONS: { name: string; what: string; tier: "hypothesis" | "give
   { name: "no culture dynamics", what: "the year-0 culture map never changes (still keys frontiers)", tier: "hypothesis", config: { culture: false } },
   { name: "no cultural frontier", what: "any different owner is a full frontier (culture still evolves)", tier: "hypothesis", config: { cultureFrontier: false } },
   { name: "no cities", what: "no cities, tribute or urban people (nor walls)", tier: "hypothesis", config: { cities: false } },
-  { name: "no walls", what: "cities but no walls or sacks", tier: "hypothesis", config: { walls: false } },
+  { name: "no walls", what: "cities but no walls or sacks; no nucleation either (insecurity is only tracked with walls: without walls, farmers don't move into town)", tier: "hypothesis", config: { walls: false } },
   { name: "no war losses", what: "conquest costs the conqueror nothing", tier: "hypothesis", config: { warCost: false } },
   { name: "no persistence", what: "capitals don't move to cities, revolts don't center on them, no re-founding", tier: "hypothesis", config: { cityPersistence: false } },
   { name: "no nucleation", what: "no farmers living in town", tier: "hypothesis", config: { nucleation: false } },

@@ -1,3 +1,8 @@
+/**
+ * Lists the biggest cities at years 200, 500 and the end, each with its
+ * nearest landmark, holder and catchment: a quick check of where cities grow.
+ *   npx tsx scripts/topcities.ts near_east 13 2000
+ */
 import { readFileSync } from "node:fs";
 import { init } from "../sim/index";
 import { parseChmap } from "../ui/mapFile";

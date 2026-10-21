@@ -73,6 +73,12 @@ Observed gaps (Jack's notes from watching runs, Oct 18–19):
    apart in a mountain basin split by the lake, so the border between them stays
    a permanent full frontier. That's an artifact of seed placement; the stasis
    part is item 1.
+9. **States radiate evenly.** A new state grows in all directions at once,
+   a hex-shaped blob, unless a river or ridge stops it (Jack, Oct 21). Rivers
+   as frontiers is fine (they were frontiers and highways); open, non-river
+   terrain may need to be more of an obstacle, at least early on. Later
+   features (pastoralists, trade, technology) may curb it; check before adding
+   a rule.
 
 ## Phases
 

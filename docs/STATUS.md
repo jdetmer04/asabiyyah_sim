@@ -13,7 +13,7 @@ No new mechanisms and no tuning. Default-config results are bit-identical to the
 - **2,000 vs 3,000 years** (seeds 13–36, same runs scored at both): every target is the same except consolidation then fragmentation (Near East 23 → 20, Mesopotamia 22 → 20: less time for an episode) and Near East rivers as frontiers (15 → 13 seeds; median ratio unchanged). No validation window needed changing: they start at years 100–500 and none ends.
 - **Robust targets** (Jack chose Oct 21). Each target has a score, 1 on the bar and higher better. Batch reports lead with the median and 25th percentile over seeds (a target holds at median ≥ 1); ablation cells give the median, its change, and how many seeds got worse (↓) and better (↑) than on the same seed in the baseline, bold when a sign test gives p ≤ 0.1 (7 of 8 seeds, 17 of 24). Egypt keeps a pass count. Bars are unchanged.
 - **Speed** (scripts/speed.ts, 2,000 years, seed 13, one run at a time on Jack's 16-core machine): see the baseline below. The quick ablation (7 rows + baseline, 8 seeds) takes ~4 min; the full 24-seed ablation should be ~10 min per map. `npm test` takes ~1 min.
-- **Snapshots are bigger than we thought:** 77 bytes per cell, ~2.7 MB per Near East snapshot, ~330 MB for 6,000 years at one per 50 years (the old test counted 5 arrays and said ~30 MB). The test now has an honest 350 MB budget.
+- **Snapshots are bigger than we thought:** 77 bytes per cell, ~2.7 MB per Near East snapshot (the old test counted 5 arrays and said ~30 MB for 6,000 years). The timeline now keeps one every 50 years for the last 500 years and one every 200 before that: ~110 MB for 6,000 years instead of ~330 MB; scrubbing far back replays up to 200 years (~2 s). Budget in the test: 150 MB.
 - `cities.ts` is split into tribute, walls (and insecurity), nucleation and persistence. A headless UI smoke test (`checks/ui.test.ts`) calls every overlay and the explain panel on a real run.
 
 **Performance baseline** (years/s, sim only; validation recording and scoring add < 1%):
@@ -27,11 +27,13 @@ Most of the gain: a polity's power-projection search stops once it has settled e
 
 **Baseline under the new reports** (Near East, seeds 13–36, 2,000 years; median score, then seeds passing): alluvial concentration 1.25 (24), city-states first 1.59 (21), consolidation 1.0 (20), highland resistance at the cap (24), rivers as frontiers 1.13 (13; P25 0.95), Egypt 22/24. Mesopotamia: 1.25, 1.70, 1.0, at the cap, rivers 3.69; all 24 except consolidation 20.
 
-Open issues found:
-- **"No walls" also switches off nucleation**: insecurity is only updated with walls on, and nucleation reads it. Fix or relabel the row (Jack's call).
-- Alluvial concentration (96–100% vs an 80% bar) and highland resistance (1–4% vs ≤ 30%) pass on every seed: sanity checks now, not discriminating targets.
+Notes (Jack's calls, Oct 21):
+- **"No walls" also switches off nucleation** (insecurity is only tracked with walls on). Intended: without walls, farmers don't move into town. The row says so.
+- Alluvial concentration (96–100% vs an 80% bar) and highland resistance (1–4% vs ≤ 30%) pass on every seed: kept as sanity checks. Highland rule from the lowlands may be lower than history (Akkad and Ur III in the Zagros, Assyria, New Kingdom Egypt in the Levant hills), but the target is about resistance and holds.
+- Rivers as frontiers is fine as is: rivers were frontiers *and* highways. Jack's concern is elsewhere: new states radiate evenly in all directions (a hex pattern); non-river terrain could be more of an obstacle, at least early on (ROADMAP gap 9).
 - Consolidation's score is its episode count, so its median is coarse (0, 1, 2…).
-- `scripts/_cities.ts` is an old debugging script for city sizes; keep or delete.
+- Mesopotamia is a small test map; the Near East contains it and Egypt, so batches and ablations run on the Near East.
+- `scripts/_cities.ts` is now `scripts/topcities.ts` (biggest cities with nearest landmarks).
 
 ## Urban fix (Oct 21, after the ablation below)
 
