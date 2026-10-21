@@ -78,3 +78,44 @@ export function ablationCell(row: RunScore[], base: RunScore[], t: number, isBas
   const text = `${scored ? fmt(v) : `${v}/${row.length}`} (${d >= 0 ? "+" : "−"}${fmt(Math.abs(d))}) ↓${worse} ↑${better}`;
   return p <= SIGN_P ? `**${text}**` : text;
 }
+
+/**
+ * A comparison of two batches on the same seeds (batch --compare): per
+ * target, the median before and after, and the paired split, bold where it
+ * is one-sided; then the means of the other measures.
+ */
+export function comparisonTable(base: RunScore[], results: RunScore[], baseName: string): string[] {
+  const names = base[0]?.targets.map((t) => t.name) ?? [];
+  const seeds = results.filter((r) => base.some((b) => b.seed === r.seed)).length;
+  const lines = [
+    `## Compared with ${baseName}`,
+    "",
+    `Paired on ${seeds} shared seeds: ↓ seeds worse than the same seed in ${baseName}, ↑ better. Bold: a split that one-sided would happen by chance less than ${100 * SIGN_P}% of the time (two-sided sign test). Egypt: seeds passing.`,
+    "",
+    "| Target | Before | After | Change | Seeds worse / better |",
+    "| --- | --- | --- | --- | --- |",
+  ];
+  names.forEach((name, t) => {
+    const scored = hasScore(base, t) && hasScore(results, t);
+    const b = summarize(base, t);
+    const a = summarize(results, t);
+    const fmt = (s: { median: number; passes: number }, n: number) => (scored ? s.median.toFixed(2) : `${s.passes}/${n}`);
+    const d = scored ? a.median - b.median : a.passes - b.passes;
+    const { worse, better, p } = paired(results, base, t);
+    const split = `↓${worse} ↑${better}`;
+    lines.push(`| ${name} | ${fmt(b, base.length)} | ${fmt(a, results.length)} | ${d >= 0 ? "+" : "−"}${scored ? Math.abs(d).toFixed(2) : Math.abs(d)} | ${p <= SIGN_P ? `**${split}**` : split} |`);
+  });
+  const mean = (r: RunScore[], f: (x: RunScore) => number) => r.reduce((s, x) => s + f(x), 0) / Math.max(1, r.length);
+  const measures: [string, (x: RunScore) => number, number][] = [
+    ["Births per century", (x) => x.birthsPerCentury, 0],
+    ["Median lifetime (y)", (x) => x.lifetimes.median, 0],
+    ["Synchrony", (x) => x.synchrony, 3],
+    ["Stasis %", (x) => 100 * x.stasis, 1],
+    ["Largest city", (x) => x.urban.meanLargest, 0],
+    ["Urban % alluvium", (x) => 100 * x.urban.coreShare, 1],
+    ["Urban % Egypt", (x) => 100 * x.urban.egyptShare, 1],
+  ];
+  lines.push("", "| Measure (mean over seeds) | Before | After |", "| --- | --- | --- |");
+  for (const [label, f, dp] of measures) lines.push(`| ${label} | ${mean(base, f).toFixed(dp)} | ${mean(results, f).toFixed(dp)} |`);
+  return lines;
+}

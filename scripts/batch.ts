@@ -21,6 +21,11 @@
  *   --givens  with --ablate, also run the "given" rows (marsh, oases, wind, ...)
  *   --quick   with --ablate, screen on 8 seeds (13-20) on the Near East map;
  *             confirm a result with the full 24 seeds
+ *   --compare an earlier batch (reports/<label>.json, or its label): compare
+ *             seed by seed with a paired sign test. Seeds, years and map
+ *             default to that batch's, so only the change needs giving:
+ *             npm run batch -- --label decay-base --seeds 13-36
+ *             npm run batch -- --compare decay-base --config '{"asabiyyaDecay":0.0075}'
  *
  *   npm run batch -- --ablate --quick          (~2 min, the usual screen)
  *   npm run batch -- --ablate --givens --map mesopotamia
@@ -36,7 +41,7 @@ import { createGrid } from "../sim/grid";
 import { init, type SimConfig } from "../sim/index";
 import { RunRecorder, SAMPLE_EVERY, scoreRun, type RunScore } from "../sim/validation";
 import { parseChmap } from "../ui/mapFile";
-import { SIGN_P, ablationCell, hasScore, summarize } from "./targets";
+import { SIGN_P, ablationCell, comparisonTable, hasScore, summarize } from "./targets";
 
 const root = new URL("..", import.meta.url);
 
@@ -156,10 +161,13 @@ async function runParent(args: Record<string, string>): Promise<void> {
   const ablate = args.ablate === "true";
   const quick = ablate && args.quick === "true";
   if (quick && args.map && args.map !== "near_east") throw new Error("--quick runs the Near East map only");
-  const seeds = parseSeeds(args.seeds ?? (quick ? "13-20" : ablate ? "13-36" : "1-8"));
-  const years = Number(args.years ?? 2000);
+  const before = args.compare ? loadBatch(args.compare) : null;
+  if (before && ablate) throw new Error("--compare works on batches, not ablations");
+  const seeds = parseSeeds(args.seeds ?? (before ? seedSpec(before.seeds) : quick ? "13-20" : ablate ? "13-36" : "1-8"));
+  const years = Number(args.years ?? before?.years ?? 2000);
   const config = args.config ?? "{}";
-  const map = args.map ?? "near_east";
+  const map = args.map ?? before?.map ?? "near_east";
+  if (before && (before.years !== years || before.map !== map)) throw new Error(`--compare: ${args.compare} ran ${before.years} years on ${before.map}`);
   const jobs = Math.max(1, Number(args.jobs ?? availableParallelism() - 1));
   JSON.parse(config); // fail early on bad JSON
   mkdirSync(new URL("reports/", root), { recursive: true });
@@ -174,11 +182,23 @@ async function runParent(args: Record<string, string>): Promise<void> {
   const results = await runTasks(seeds.map((seed) => ({ seed, config })), years, map, jobs, () => "");
   const secs = (Date.now() - t0) / 1000;
 
-  const md = report(results, { seeds, years, config, map, secs });
+  let md = report(results, { seeds, years, config, map, secs });
+  if (before) {
+    const cmp = comparisonTable(before.results, results, `${args.compare} (config \`${JSON.stringify(before.config)}\`)`).join("\n");
+    md = md.replace("\n## Per seed", `\n${cmp}\n\n## Per seed`);
+  }
   writeFileSync(new URL(`reports/${label}.json`, root), JSON.stringify({ seeds, years, config: JSON.parse(config), map, results }, null, 2));
   writeFileSync(new URL(`reports/${label}.md`, root), md);
   console.log("\n" + md);
   console.log(`Wrote reports/${label}.md and .json (${secs.toFixed(0)} s)`);
+}
+
+/** A saved batch report (reports/<label>.json), by path or label. */
+function loadBatch(spec: string): { seeds: number[]; years: number; config: unknown; map: string; results: RunScore[] } {
+  const path = spec.endsWith(".json") ? spec : fileURLToPath(new URL(`reports/${spec}.json`, root));
+  const b = JSON.parse(readFileSync(path, "utf8"));
+  if (!Array.isArray(b.results)) throw new Error(`${spec} is not a batch report (ablation reports can't be compared)`);
+  return b;
 }
 
 /** "13-36" for a contiguous range, else the list. */
