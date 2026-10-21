@@ -25,7 +25,7 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 
 ## Milestone checks
 
-`checks/*.test.ts` run the sim on `public/maps/*.chmap` and assert each milestone's exit criteria; they run with `npm test`. Besides the milestone files: `neareast.test.ts` (map structure, Egypt scored), `statehash.test.ts` (pinned hashes), `determinism.test.ts` (no `Math.random` or clocks in sim source), `ui.test.ts` (headless overlay smoke test).
+`checks/*.test.ts` run the sim on `public/maps/*.chmap` and assert each milestone's exit criteria; they run with `npm test`. Besides the milestone files: `neareast.test.ts` (map structure, Egypt scored), `statehash.test.ts` (pinned hashes), `determinism.test.ts` (no `Math.random` or clocks in sim source), `ui.test.ts` (headless overlay smoke test), `docs.test.ts` (docs links, the docs table of contents, the core-rules index, size caps on CLAUDE.md and STATUS.md).
 
 ## Validation and batch
 

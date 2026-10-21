@@ -4,6 +4,29 @@ Oct 17, 2026 · @Jack · revised Oct 18, 2026 after milestones 1–6; marsh laye
 
 > **Revisions.** Rules that turned out to be wrong or to produce clearly undesirable behavior in the Mesopotamia runs were revised. Each change is marked in place with the original rule and why it was replaced. Parameters (docs, defaults, slider ranges) are defined once, in `sim/paramTable.ts`; the reasoning behind tuned values, and what was tried and rejected, is in [decisions.md](decisions.md). Sections written before Oct 21 (validation numbers, "Why this should cycle", snapshots, the tick order) keep their original figures, each with a dated note pointing to [STATUS.md](STATUS.md) for current ones; session logs are in [history/](history/).
 
+## Index: which section to read
+
+This file is long. Read only the section for the rule you are changing, plus its "Revised" notes (they are inside the section) and the matching section of [decisions.md](decisions.md). To find line numbers: `grep -n '^#' docs/core-rules.md`, then read with an offset and limit. A test (`checks/docs.test.ts`) fails if a heading here is missing from this table, so keep it in step with the file.
+
+| If you are touching | Read | Also |
+| --- | --- | --- |
+| Food potential, carrying capacity, irrigation, marsh and oasis food | [Rule 1](#rule-1--production-and-surplus) | decisions: Production |
+| Growth, migration, the set-aside share σ | [Rule 2](#rule-2--population-growth-and-migration) | decisions: Population |
+| Founding polities, power, projection, λ | [Rule 3](#rule-3--polity-formation-and-power-projection) | decisions: Power and founding |
+| Travel cost, rivers, wind, marsh as a barrier, cataracts | [Movement costs](#movement-costs-rivers-as-barriers-and-highways) | decisions: Movement, rivers and wind |
+| Anything measured in km or per hex; map resolution | [Scale](#scale-costs-and-amounts-per-km-not-per-hex) | decisions: Start and scale |
+| Who owns a cell: conquest, hysteresis, resistance, walls | [Rule 4](#rule-4--allegiance) | decisions: Allegiance; cities-design.md |
+| Cohesion, fission, capital loss | [Rule 5](#rule-5--asabiyya-and-fission) | decisions: Asabiyya and fission |
+| Culture vector, cultural frontiers | [Culture and cultural frontiers](#culture-and-cultural-frontiers) | decisions: Culture; culture-design.md |
+| Why states rise and fall | [Why this should cycle](#why-this-should-cycle) | |
+| Which parameters exist | [Parameters](#parameters) | `sim/paramTable.ts` |
+| Order of rules in a year, determinism, snapshots | [Tick order, determinism and snapshots](#tick-order-determinism-and-snapshots) | architecture.md: Timeline |
+| Cell and polity variables | [State variables](#state-variables) | `sim/state.ts` |
+| Maps, grid, the pipeline, the paint tool | [World representation](#world-representation) ([Grid](#grid), [Map pipeline](#map-pipeline-run-once-offline), [Paint tool](#paint-tool-small-in-app)) | worldgen.md |
+| Overlays, plots, the event log | [Instrumentation and UI](#instrumentation-and-ui) | architecture.md |
+| What counts as a pass; the Egypt target's history | [Validation targets](#validation-targets) | STATUS.md for current numbers |
+| Rarely needed | [Purpose and principles](#purpose-and-principles), [Non-goals for v0](#non-goals-for-v0), [The five core rules](#the-five-core-rules) (overview), [Architecture and stack](#architecture-and-stack), [Milestones](#milestones), [Backlog and open questions](#backlog-and-open-questions) ([Backlog](#backlog-roughly-in-order), [Open questions](#open-questions)) | |
+
 ## Purpose and principles
 
 Chronicle v2 is a zero-player history sim in which states, borders and collapses emerge from a few local rules on a map of cells. The first target is a legible, watchable Bronze Age Near East on real terrain; procedural worlds come later.

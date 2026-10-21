@@ -1,7 +1,6 @@
 # Chronicle v2: working notes
 
-Start at [docs/README.md](docs/README.md) (table of contents). Spec: `docs/core-rules.md` (read before changing sim behavior). Why values are what they are, and what was tried and rejected: `docs/decisions.md`. Current state: `docs/STATUS.md`. What comes next, and the rules for adding mechanisms: `docs/ROADMAP.md`. Keep STATUS and ROADMAP updated at the end of a session.
-
+Start at [docs/README.md](docs/README.md) (table of contents). Spec: `docs/core-rules.md` (read before changing sim behavior; it is long, so use its index at the top and read only the section you need). Why values are what they are, and what was tried and rejected: `docs/decisions.md`. Current state: `docs/STATUS.md`. What comes next, and the rules for adding mechanisms: `docs/ROADMAP.md`. 
 **Before changing rule X, read section X in `docs/decisions.md` and the "Revised" notes in `docs/core-rules.md`.** Ask Jack before changing a spec equation; record every decision (date, who, why, what was rejected) in decisions.md. Push only when Jack says so.
 
 ## Hard rules
@@ -39,6 +38,14 @@ Odd-r offset hexes. Directions 0 E, 1 NE, 2 NW, 3 W, 4 SW, 5 SE. Each cell owns 
 - Givens (ablated with `--givens`): `marsh`, `oasis`, `windAssistRef: 0`, plus the settled rows "no culture" and "nearest-city tribute" (`cityAttraction: 0`).
 - Every new mechanism gets a switch and a row in `ABLATIONS` (scripts/batch.ts), a named historical hypothesis, an overlay and a validation target (docs/ROADMAP.md, "Rules for adding a mechanism").
 - **Retire decided switches.** Once a variant is adopted or rejected, delete its switch and old code path, and note "switch removed <date>" in core-rules.md.
+
+## End-of-session checklist
+1. `npm test` and `npm run typecheck` pass (`checks/docs.test.ts` guards the docs' links, index and size caps).
+2. `docs/STATUS.md`: current numbers and known issues only. Stay under 150 lines.
+3. `docs/ROADMAP.md`: mark what is done (one line, with a pointer), update what is next.
+4. `docs/decisions.md`: log each decision (date, who, why, what was rejected). A changed rule also gets a "Revised" note in core-rules.md.
+5. The session's detailed tables and narrative go in a new dated file in `docs/history/`, listed in `docs/README.md`. Never stack them on STATUS.
+6. Tell Jack the decisions you made on your own, how to run the newest version, and ask before pushing.
 
 ## Pointers by topic
 - Rules 1–5, movement, rivers, wind: `docs/decisions.md`, then `docs/core-rules.md`.

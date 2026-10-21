@@ -38,6 +38,7 @@ Written during the sessions named in the filenames. They are not current: run le
 
 ## Keeping these up to date
 
+- `checks/docs.test.ts` (part of `npm test`) fails on broken links, a docs file missing from this page, a core-rules section missing from its index, or CLAUDE.md/STATUS.md over their size caps.
 - End of a session: update STATUS.md (current numbers) and ROADMAP.md (what is done, what is next). Put the session's detailed tables in a new dated file in `history/` and add a line for it above.
 - A rule changes: add a "Revised" note to core-rules.md and an entry to decisions.md.
 - Do not stack new session logs on top of STATUS.md.
