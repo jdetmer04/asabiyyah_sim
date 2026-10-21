@@ -11,7 +11,7 @@ An **ancient-world history sim**: zero-player, on real terrain, where states, ci
 
 ## Where we are (Oct 21)
 
-Phases 0 and 1 are built, and the consolidation session is done. The sim has two maps, per-km parameters, the five core rules, wind-based river travel, marsh, oases, lakes, cataracts, culture with cultural frontiers, and cities with walls, war losses, persistence and nucleation. On the Near East (seeds 13–36, 2,000 years) every target holds at median ≥ 1; Egypt passes 22/24 but still tends not to stay united. Numbers: [STATUS.md](STATUS.md).
+Phases 0 and 1 are built, and the consolidation session is done. On the Near East (seeds 13–36, 2,000 years) every target holds at median ≥ 1; Egypt passes 22/24 but still tends not to stay united. What exists and the numbers: [STATUS.md](STATUS.md).
 
 ## Next up, in order
 
@@ -65,9 +65,9 @@ Not allowed: mechanisms that exist to force an outcome (a bonus for "Egypt" poli
 
 ## Done
 
-- **Phase 0: legibility and housekeeping** (Oct 19–20). Map switcher (`public/maps/index.json`); explain panel (click a cell for why it last changed hands, plus a "Years since change of hands" overlay); ablation table (`npm run batch -- --ablate`, rows in `ABLATIONS`, scripts/batch.ts); oasis layer (`corrections/oases.json`); Urmia seed fix; cohesion decay δ 0.015 → 0.01 (halving to 0.0075 cost rivers as frontiers 24 → 19 on the Near East); lifetime and synchrony metrics in every batch. Detail: [history/2026-10-20-phase0-ablation.md](history/2026-10-20-phase0-ablation.md).
-- **Phase 1: cities, walls and the cost of conquest** (Oct 20–21). All five steps built: tribute-fed cities, walls built where insecure, conquest costs and sacks, war losses in the heartland, persistence (capital moves, revolts center on cities, re-founding), nucleation (farmers living in town under insecurity), abandonment and gravity tribute. Design: [cities-design.md](cities-design.md); decisions: [decisions.md](decisions.md); results: [history/2026-10-20-phase1-steps-1-3.md](history/2026-10-20-phase1-steps-1-3.md), [history/2026-10-21-phase1-round2-ablation.md](history/2026-10-21-phase1-round2-ablation.md), [history/2026-10-21-urban-fix.md](history/2026-10-21-urban-fix.md). The hypothesis that insecurity drives urbanization is built as nucleation: the alluvium is 21.6% urban against Egypt's 16.9%.
-- **Consolidation** (Oct 21). Adopted switches retired, ablation tiered (`--quick`, `--givens`, 2,000 years), pinned state hashes, a ~40% speed-up, median-score targets with paired ablations. [history/2026-10-21-consolidation.md](history/2026-10-21-consolidation.md).
+- **Phase 0: legibility and housekeeping** (Oct 19–20). Map switcher, explain panel, ablation table, oasis layer, Urmia seed fix, cohesion decay δ 0.015 → 0.01, lifetime and synchrony metrics. Detail: [history/2026-10-20-phase0-ablation.md](history/2026-10-20-phase0-ablation.md).
+- **Phase 1: cities, walls and the cost of conquest** (Oct 20–21). All five steps built: tribute-fed cities, walls, conquest costs and sacks, war losses, persistence, nucleation, abandonment and gravity tribute. Design: [cities-design.md](cities-design.md); decisions: [decisions.md](decisions.md); results: [history/2026-10-20-phase1-steps-1-3.md](history/2026-10-20-phase1-steps-1-3.md), [history/2026-10-21-phase1-round2-ablation.md](history/2026-10-21-phase1-round2-ablation.md), [history/2026-10-21-urban-fix.md](history/2026-10-21-urban-fix.md). The hypothesis that insecurity drives urbanization is built as nucleation: the alluvium is 21.6% urban against Egypt's 16.9%.
+- **Consolidation** (Oct 21). Switches retired, ablation tiered, pinned hashes, ~40% speed-up, median-score targets. [history/2026-10-21-consolidation.md](history/2026-10-21-consolidation.md).
 - **Docs cleanup** (Oct 21): this reorganization.
 - **Parameter table** (Oct 21): every parameter (name, label, doc, default, slider range, group) is defined once in `sim/paramTable.ts`; `SimConfig`, `defaultConfig` and the slider panel (with docs as tooltips) are derived from it. A test checks that each entry has a group, label, doc and a default inside its range. Left out: a separate `unit` field, because units are already in labels and docs and a second copy would drift.
 

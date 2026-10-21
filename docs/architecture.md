@@ -23,9 +23,11 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 
 `sim/timeline.ts` wraps a Sim: snapshots every `snapshotInterval` years over the last 500 years and every 4 intervals before that (memory: ~2.7 MB per Near East snapshot), stats every 5, and the authoritative event history (the sim's own EventLog loses events when a later snapshot is restored directly). Seeking restores the nearest earlier snapshot and replays. Config changes discard everything after the current year. Snapshots copy `DynamicState` generically (`copyState`/`restoreState` in sim/state.ts), so new state is captured automatically as long as it lives in `DynamicState` (numbers, typed arrays, arrays, plain records); state kept anywhere else makes replays diverge, which checks/milestone5.test.ts catches.
 
+Sizes (Oct 21): a snapshot is 77 bytes per cell, ~2.7 MB on the Near East map. The timeline keeps one every 50 years for the last 500 years and one every 200 before that: ~110 MB for 6,000 years. Scrubbing far back replays up to 200 years (~2 s). The memory budget in the test is 150 MB.
+
 ## Milestone checks
 
-`checks/*.test.ts` run the sim on `public/maps/*.chmap` and assert each milestone's exit criteria; they run with `npm test`. Besides the milestone files: `neareast.test.ts` (map structure, Egypt scored), `statehash.test.ts` (pinned hashes), `determinism.test.ts` (no `Math.random` or clocks in sim source), `ui.test.ts` (headless overlay smoke test), `docs.test.ts` (docs links, the docs table of contents, the core-rules index, size caps on CLAUDE.md and STATUS.md).
+`checks/*.test.ts` run the sim on `public/maps/*.chmap` and assert each milestone's exit criteria; they run with `npm test`. Besides the milestone files: `neareast.test.ts` (map structure, Egypt scored), `statehash.test.ts` (four pinned full-state hashes, two with mechanisms off; Mesopotamia seed 7 at 600 years, Near East seed 3 at 300), `determinism.test.ts` (no `Math.random` or clocks in sim source), `ui.test.ts` (headless overlay smoke test), `docs.test.ts` (docs links, the docs table of contents, the core-rules index, size caps on CLAUDE.md and STATUS.md).
 
 ## Validation and batch
 
@@ -36,6 +38,8 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 
 `npm run batch` runs seeds in parallel child processes (one shared queue of worker processes for all runs) and writes `reports/`.
 - `--compare <label>` reruns an earlier batch's seeds with a new `--config` and adds a paired before/after table (to judge a parameter change).
+- Reading a report: batch reports lead with the median and 25th percentile over seeds. Ablation cells give the median, its change, and how many seeds got worse (↓) and better (↑) than on the same seed in the baseline; a cell is bold when a sign test gives p ≤ 0.1 (7 of 8 seeds, 17 of 24). Full reports go to `reports/` (git-ignored).
+- Typical loop for a change that touches behavior: `npm test` and typecheck; `--ablate --quick` to screen, then without `--quick` to confirm; `--compare <label> --config '<change>'` to judge a parameter change; if hashes changed on purpose, `statehash.ts` and update the pins.
 - Reports judge each target by its median score over seeds (`TargetResult.score`, 1 = on the bar) and ablations by a paired sign test against the baseline (scripts/targets.ts).
 - `npx tsx scripts/speed.ts <map> <seed> <years>` gives years/s (baseline in [STATUS.md](STATUS.md)).
 - `npx tsx scripts/statehash.ts <map> <seed> <years>` prints a full-state hash (and years/s); use it to confirm a refactor changes nothing.

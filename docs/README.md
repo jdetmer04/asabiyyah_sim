@@ -7,7 +7,7 @@ Chronicle v2 is a zero-player history sim of the Bronze Age Near East. Agents sh
 | File | What it is | Read when |
 | --- | --- | --- |
 | [../CLAUDE.md](../CLAUDE.md) | Hard rules, grid, commands, mechanism switches | Loaded automatically |
-| [STATUS.md](STATUS.md) | Current state: validation numbers, performance baseline, known issues, how to run things | At the start of a session; update it at the end |
+| [STATUS.md](STATUS.md) | Current state: validation numbers, performance baseline, known issues | At the start of a session; update it at the end |
 | [ROADMAP.md](ROADMAP.md) | The to-do list: next steps in order, open questions for Jack, observed gaps, phases, rules for adding a mechanism | Choosing what to work on, or adding a mechanism; update it at the end |
 
 ## Read in a situation
@@ -38,8 +38,4 @@ Written during the sessions named in the filenames. They are not current: run le
 
 ## Keeping these up to date
 
-- `checks/docs.test.ts` (part of `npm test`) fails on broken links, a docs file missing from this page, a core-rules section missing from its index, or CLAUDE.md/STATUS.md over their size caps.
-- End of a session: update STATUS.md (current numbers) and ROADMAP.md (what is done, what is next). Put the session's detailed tables in a new dated file in `history/` and add a line for it above.
-- A rule changes: add a "Revised" note to core-rules.md and an entry to decisions.md.
-- Do not stack new session logs on top of STATUS.md.
-- When you move text between files, fix the links (`python3` or `grep -rn "](" docs`) and the doc names cited in code comments (`grep -rn "docs/" sim scripts checks ui tools`).
+The end-of-session checklist is in [../CLAUDE.md](../CLAUDE.md). `checks/docs.test.ts` (part of `npm test`) fails on broken links, a docs file missing from this page, a core-rules section missing from its index, or CLAUDE.md/STATUS.md over their size caps. When you move text between files, fix the links and the doc names cited in code comments (`grep -rn "docs/" sim scripts checks ui tools`).

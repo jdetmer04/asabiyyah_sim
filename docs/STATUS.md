@@ -49,23 +49,8 @@ Run times: `npm test` ~1 min; the quick ablation (7 rows + baseline, 8 seeds) ~3
 
 ## Test and tooling facts
 
-- `checks/statehash.test.ts` pins four full-state hashes (two with mechanisms off). A change that alters behavior fails `npm test` until the pins are updated, with the reason in the commit.
-- `checks/determinism.test.ts` fails if sim code uses `Math.random` or a clock.
-- `checks/ui.test.ts` is a headless smoke test: every overlay and the explain panel on a real run.
-- Snapshots: 77 bytes per cell, ~2.7 MB per Near East snapshot. The timeline keeps one every 50 years for the last 500 years and one every 200 before that: ~110 MB for 6,000 years. Scrubbing far back replays up to 200 years (~2 s). Budget in the test: 150 MB.
-- Snapshots copy `DynamicState` generically, so a new state field needs no snapshot code.
+- The checks that guard behavior (pinned state hashes, determinism, UI smoke test) are listed in [architecture.md](architecture.md); commands are in [../CLAUDE.md](../CLAUDE.md). Snapshot sizes and the timeline budget: architecture.md, "Timeline".
 - Agents can't check rendering: the built-in browser pane has no WebGL (noted Oct 20). Overlays, city markers and the explain panel are checked by unit tests and text output only, so they need a human look.
-
-## How to run things
-
-Commands are in [../CLAUDE.md](../CLAUDE.md) ("Commands"). The usual loop for a change that touches behavior:
-
-1. `npm test` and `npm run typecheck`.
-2. `npm run batch -- --ablate --quick` to screen (8 seeds), then without `--quick` to confirm (24 seeds).
-3. `npm run batch -- --compare <label> --config '<change>'` to judge a parameter change (paired before/after).
-4. If hashes changed on purpose: `npx tsx scripts/statehash.ts <map> <seed> <years>` and update the pins.
-
-How to read a batch or ablation report: batch reports lead with the median and 25th percentile over seeds. Ablation cells give the median, its change, and how many seeds got worse (↓) and better (↑) than on the same seed in the baseline; a cell is bold when a sign test gives p ≤ 0.1 (7 of 8 seeds, 17 of 24). Full reports go to `reports/` (git-ignored).
 
 ## Notes on targets (Jack's calls, Oct 21)
 
