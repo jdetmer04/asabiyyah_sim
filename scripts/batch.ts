@@ -6,15 +6,23 @@
  *
  * Options:
  *   --seeds   list or range, e.g. "1-12" or "1,5,9" (default 1-8)
- *   --years   years per run (default 3000)
+ *   --years   years per run (default 2000: year 0 is 3000 BCE, so this covers
+ *             the Bronze Age up to the collapse at ~year 1,800)
  *   --config  JSON of config overrides (as copied from the app's "Copy JSON")
- *   --map     map name in public/maps (default mesopotamia)
+ *   --map     map name in public/maps (default near_east)
  *   --jobs    parallel processes (default: CPU count - 1)
  *   --label   name for the report files
  *   --ablate  run the seeds once per entry in ABLATIONS (each mechanism
  *             switched off in turn, on top of --config) and write
  *             reports/ablation-<map>.md: which targets each mechanism moves.
- *             Seeds default to the held-out 13-36.
+ *             Seeds default to the held-out 13-36. Only "hypothesis" rows run
+ *             unless --givens is given.
+ *   --givens  with --ablate, also run the "given" rows (marsh, oases, wind, ...)
+ *   --quick   with --ablate, screen on 8 seeds (13-20) on the Near East map;
+ *             confirm a result with the full 24 seeds
+ *
+ *   npm run batch -- --ablate --quick          (~2 min, the usual screen)
+ *   npm run batch -- --ablate --givens --map mesopotamia
  *
  * Writes reports/<label>.json and reports/<label>.md and prints the summary.
  */
@@ -32,21 +40,24 @@ const root = new URL("..", import.meta.url);
 /**
  * The ablation table's rows: each mechanism switched off in turn. Every new
  * mechanism adds a row here (docs/ROADMAP.md, "Rules for adding a mechanism").
+ * Tiers: "hypothesis" rows (mechanisms still under test) always run; "given"
+ * rows (map data such as marsh, oases and wind, and settled choices) only
+ * with --givens.
  */
-export const ABLATIONS: { name: string; what: string; config: Partial<SimConfig> }[] = [
-  { name: "baseline", what: "everything on", config: {} },
-  { name: "no marsh", what: "marsh cells farm and travel like dry land", config: { marsh: false } },
-  { name: "no oases", what: "spring-fed land gets only rain and rivers", config: { oasis: false } },
-  { name: "no wind rule", what: "every river is towed upstream (windAssistRef 0)", config: { windAssistRef: 0 } },
-  { name: "no culture dynamics", what: "the year-0 culture map never changes (still keys frontiers)", config: { culture: false } },
-  { name: "no cultural frontier", what: "any different owner is a full frontier (culture still evolves)", config: { cultureFrontier: false } },
-  { name: "nearest-city tribute", what: "no gravity: cells pay their nearest city (cityAttraction 0)", config: { cityAttraction: 0 } },
-  { name: "no persistence", what: "capitals don't move to cities, revolts don't center on them, no re-founding", config: { cityPersistence: false } },
-  { name: "no nucleation", what: "no farmers living behind town walls", config: { nucleation: false } },
-  { name: "no war losses", what: "conquest costs the conqueror nothing", config: { warCost: false } },
-  { name: "no walls", what: "cities but no walls or sacks", config: { walls: false } },
-  { name: "no cities", what: "no cities, tribute or urban people (nor walls)", config: { cities: false } },
-  { name: "no culture", what: "both of the above: the pre-culture sim", config: { culture: false, cultureFrontier: false } },
+export const ABLATIONS: { name: string; what: string; tier: "hypothesis" | "given"; config: Partial<SimConfig> }[] = [
+  { name: "baseline", what: "everything on", tier: "hypothesis", config: {} },
+  { name: "no culture dynamics", what: "the year-0 culture map never changes (still keys frontiers)", tier: "hypothesis", config: { culture: false } },
+  { name: "no cultural frontier", what: "any different owner is a full frontier (culture still evolves)", tier: "hypothesis", config: { cultureFrontier: false } },
+  { name: "no cities", what: "no cities, tribute or urban people (nor walls)", tier: "hypothesis", config: { cities: false } },
+  { name: "no walls", what: "cities but no walls or sacks", tier: "hypothesis", config: { walls: false } },
+  { name: "no war losses", what: "conquest costs the conqueror nothing", tier: "hypothesis", config: { warCost: false } },
+  { name: "no persistence", what: "capitals don't move to cities, revolts don't center on them, no re-founding", tier: "hypothesis", config: { cityPersistence: false } },
+  { name: "no nucleation", what: "no farmers living in town", tier: "hypothesis", config: { nucleation: false } },
+  { name: "no marsh", what: "marsh cells farm and travel like dry land", tier: "given", config: { marsh: false } },
+  { name: "no oases", what: "spring-fed land gets only rain and rivers", tier: "given", config: { oasis: false } },
+  { name: "no wind rule", what: "every river is towed upstream (windAssistRef 0)", tier: "given", config: { windAssistRef: 0 } },
+  { name: "no culture", what: "both culture switches off: the pre-culture sim", tier: "given", config: { culture: false, cultureFrontier: false } },
+  { name: "nearest-city tribute", what: "no gravity: cells pay their nearest city (cityAttraction 0)", tier: "given", config: { cityAttraction: 0 } },
 ];
 
 function parseArgs(argv: string[]): Record<string, string> {
@@ -126,14 +137,19 @@ async function runSeeds(seeds: number[], years: number, config: string, map: str
 
 async function runParent(args: Record<string, string>): Promise<void> {
   const ablate = args.ablate === "true";
-  const seeds = parseSeeds(args.seeds ?? (ablate ? "13-36" : "1-8"));
-  const years = Number(args.years ?? 3000);
+  const quick = ablate && args.quick === "true";
+  if (quick && args.map && args.map !== "near_east") throw new Error("--quick runs the Near East map only");
+  const seeds = parseSeeds(args.seeds ?? (quick ? "13-20" : ablate ? "13-36" : "1-8"));
+  const years = Number(args.years ?? 2000);
   const config = args.config ?? "{}";
-  const map = args.map ?? "mesopotamia";
+  const map = args.map ?? "near_east";
   const jobs = Math.max(1, Math.min(seeds.length, Number(args.jobs ?? availableParallelism() - 1)));
   JSON.parse(config); // fail early on bad JSON
   mkdirSync(new URL("reports/", root), { recursive: true });
-  if (ablate) return runAblation(seeds, years, config, map, jobs, args.label ?? `ablation-${map}`);
+  if (ablate) {
+    const rows = ABLATIONS.filter((a) => a.tier === "hypothesis" || args.givens === "true");
+    return runAblation(rows, seeds, years, config, map, jobs, args.label ?? `ablation-${map}${quick ? "-quick" : ""}`);
+  }
   const label = args.label ?? `batch-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}`;
 
   console.log(`${seeds.length} seeds x ${years} years on ${map}, ${jobs} processes, config ${config}`);
@@ -155,11 +171,11 @@ function seedSpec(seeds: number[]): string {
 }
 
 /** Runs every row of ABLATIONS on the same seeds and tabulates passes per target against the baseline. */
-async function runAblation(seeds: number[], years: number, config: string, map: string, jobs: number, label: string): Promise<void> {
+async function runAblation(ablations: typeof ABLATIONS, seeds: number[], years: number, config: string, map: string, jobs: number, label: string): Promise<void> {
   const base = JSON.parse(config) as Partial<SimConfig>;
   const t0 = Date.now();
-  const rows: { name: string; what: string; config: Partial<SimConfig>; results: RunScore[] }[] = [];
-  for (const a of ABLATIONS) {
+  const rows: ((typeof ABLATIONS)[number] & { results: RunScore[] })[] = [];
+  for (const a of ablations) {
     const cfg = { ...base, ...a.config };
     console.log(`\n${a.name}: ${seeds.length} seeds x ${years} years on ${map}, config ${JSON.stringify(cfg)}`);
     rows.push({ ...a, config: cfg, results: await runSeeds(seeds, years, JSON.stringify(cfg), map, jobs) });
@@ -193,7 +209,7 @@ async function runAblation(seeds: number[], years: number, config: string, map: 
     "What each row changes:",
     "",
   );
-  for (const row of rows) lines.push(`- **${row.name}**: ${row.what}. Config \`${JSON.stringify(row.config)}\`.`);
+  for (const row of rows) lines.push(`- **${row.name}**${row.tier === "given" ? " (given)" : ""}: ${row.what}. Config \`${JSON.stringify(row.config)}\`.`);
   const md = lines.join("\n") + "\n";
   writeFileSync(new URL(`reports/${label}.json`, root), JSON.stringify({ seeds, years, map, rows }, null, 2));
   writeFileSync(new URL(`reports/${label}.md`, root), md);
