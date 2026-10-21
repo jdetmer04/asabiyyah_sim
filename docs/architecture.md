@@ -1,0 +1,39 @@
+# Architecture notes
+
+How the code is organized and the conventions it relies on, beyond the hard rules in [../CLAUDE.md](../CLAUDE.md). Moved here from CLAUDE.md on 2026-10-21. The spec's own architecture section is in [core-rules.md](core-rules.md) ("Architecture and stack"). Map-pipeline conventions are in [worldgen.md](worldgen.md), section 10.
+
+## Rendering
+
+Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
+- `hexLayer.ts`: all cells in one instanced draw; overlay values are an R32F data texture (one texel per cell, `texelFetch` by col/row) colored by a palette in the shader. Switching or updating an overlay = uploading one Float32Array.
+- `edgeLayer.ts`: thick lines along hex edges (rivers now, borders later), with a minimum on-screen width.
+- Text and panels are plain HTML over or beside the canvas.
+- World space is hex-width units, y down; geometry helpers (`cornerOffset`, `edgeCorners`, `cellAt`) live in `sim/grid.ts`.
+- New map modes go in `ui/overlays.ts`.
+
+## Paint tool
+
+`ui/paint.ts` is the controller; `ui/paintEdits.ts` holds the edit model, `applyEdits` and the paint.json format (mirrored by `tools/pipeline/paint.py`). Rules for it are in [worldgen.md](worldgen.md), section 10 and 7a; the built tool is described in core-rules.md ("Paint tool").
+
+## Timeline
+
+`sim/timeline.ts` wraps a Sim: snapshots every `snapshotInterval` years over the last 500 years and every 4 intervals before that (memory: ~2.7 MB per Near East snapshot), stats every 5, and the authoritative event history (the sim's own EventLog loses events when a later snapshot is restored directly). Seeking restores the nearest earlier snapshot and replays. Config changes discard everything after the current year. Snapshots copy `DynamicState` generically (`copyState`/`restoreState` in sim/state.ts), so new state is captured automatically as long as it lives in `DynamicState` (numbers, typed arrays, arrays, plain records); state kept anywhere else makes replays diverge, which checks/milestone5.test.ts catches.
+
+## Milestone checks
+
+`checks/*.test.ts` run the sim on `public/maps/*.chmap` and assert each milestone's exit criteria; they run with `npm test`. Besides the milestone files: `neareast.test.ts` (map structure, Egypt scored), `statehash.test.ts` (pinned hashes), `determinism.test.ts` (no `Math.random` or clocks in sim source), `ui.test.ts` (headless overlay smoke test).
+
+## Validation and batch
+
+`sim/validation.ts` scores a run against the spec's targets, and also reports polity lifetimes (polities that ever held ≥1% of all people) and synchrony (Loreau–de Mazancourt φ of mean asabiyya over ~300 km tiles after year 500; 0 independent, 1 in step). Regions:
+- alluvium: < 60 m, 28.5–34°N, 43.5–49.5°E;
+- highlands: farmed land > 700 m;
+- Egypt: land 24.05–31.8°N, 29–33.6°E. Egypt is scored only on maps that have it, and it also counts for alluvial concentration.
+
+`npm run batch` runs seeds in parallel child processes (one shared queue of worker processes for all runs) and writes `reports/`.
+- `--compare <label>` reruns an earlier batch's seeds with a new `--config` and adds a paired before/after table (to judge a parameter change).
+- Reports judge each target by its median score over seeds (`TargetResult.score`, 1 = on the bar) and ablations by a paired sign test against the baseline (scripts/targets.ts).
+- `npx tsx scripts/speed.ts <map> <seed> <years>` gives years/s (baseline in [STATUS.md](STATUS.md)).
+- `npx tsx scripts/statehash.ts <map> <seed> <years>` prints a full-state hash (and years/s); use it to confirm a refactor changes nothing.
+- `scripts/topcities.ts` lists the biggest cities with the nearest landmarks.
+- When tuning, check held-out seeds too (the spec warns against single-seed overfitting). The levers for rise-and-fall are in [decisions.md](decisions.md) ("Mechanism switches and ablation").

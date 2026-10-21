@@ -1,0 +1,107 @@
+# Decisions
+
+Why parameters and mechanisms are the way they are: tuned values, choices the spec left open, and things that were **tried and rejected** (so nobody re-tries them). Moved here from CLAUDE.md on 2026-10-21, grouped by rule. Dates are the date of the decision; "Jack" means Jack decided or approved.
+
+How to use it: **before changing rule X, read section X here and the matching "Revised" notes in [core-rules.md](core-rules.md).** When you make a new decision, add it to its section (date, who, why, and what was rejected), and add a "Revised" note to core-rules.md if a rule's equation or meaning changed. Spec equations are changed only after asking Jack.
+
+Contents: [Start and scale](#start-and-scale) · [Production (Rule 1)](#production-rule-1) · [Population (Rule 2)](#population-rule-2) · [Power and founding (Rule 3)](#power-and-founding-rule-3) · [Movement, rivers and wind](#movement-rivers-and-wind) · [Allegiance (Rule 4)](#allegiance-rule-4) · [Asabiyya and fission (Rule 5)](#asabiyya-and-fission-rule-5) · [Culture](#culture) · [Cities, walls and war](#cities-walls-and-war) · [Mechanism switches and ablation](#mechanism-switches-and-ablation) · [Bookkeeping that no rule reads](#bookkeeping-that-no-rule-reads)
+
+## Start and scale
+
+- **Start condition (v0):** farming already everywhere suitable; every cell starts at `initialPopFraction` × L. A ~5000 BCE start is a later idea (ROADMAP Phase 7).
+- **Polity ids** start at 1 and polity k is always `polities[k - 1]`.
+- **Scale** (Revised Oct 18; core-rules.md "Scale"): no parameter is per hex.
+  - Distances are in km: `adminReachKm`, `riverCrossKm`, `riverBoardKm`; slope, marsh and river travel are rates per km.
+  - The sim counts costs in units of 10 km (`COST_UNIT_KM`), so the 10 km map is bit-identical to the old per-hex code (`scripts/statehash.ts` checks this).
+  - Per 10 km hex, scaled by cell area: θ (and founding probability), R₀; `irrigationDecay` is per 10 km.
+  - **ρPA stays per cell.** Dividing it by area made 15 km polities almost never split (the frontier band is one hex wide).
+  - Slope is always sampled at 1.25 km (`SLOPE_RES_M`).
+
+## Production (Rule 1)
+
+- **Carrying capacity:** L = laborPerFood × Ymax, so K = x\* L with x\* from `capacityPerLabor()` (sim/rules/production.ts).
+- **Irrigation scaled by flatness** (`irrigationSlopeScale`): canals need flat land, which is what puts peak density on the southern alluvium.
+- **Irrigation tops up missing rain** instead of stacking on it (`irrigationTopUp`, Oct 20 variant; adopted and switch removed Oct 21). Keeps alluvial concentration at 24/24 on the Near East map (6 without it). Core-rules Rule 1, "Revised".
+- **Marsh food** (Jack, Oct 18: "err on the side of historicity"; sources in core-rules.md): Ymax = (1 − m) × farm + m × `marshYield` (0.7, ~40% of a median irrigated alluvium cell; 1950s Ma'dan vs irrigated-farmer densities). It needs no rain or river, so the Hawizeh is inhabited.
+- **Oases** (Oct 20): a cell's `oasis` share is fully irrigated in Rule 1 (access = riverAccess + o(1 − riverAccess)); no new parameter, it uses β. Areas and sources are in `oases.json`; several are rough estimates.
+
+## Population (Rule 2)
+
+- **Set-aside share σ** (`setAsideShare`; user-approved change to the spec): dP = r (Y(1 − σ) − cP)/c, so equilibrium surplus is S = σY instead of 0. Without it Rules 3–5 have nothing to extract.
+- **Migration** caps a cell's yearly outflow at `maxOutflowFraction` of its people (u can blow up where Y is ~0).
+
+## Power and founding (Rule 3)
+
+- **Power projects over 12 neighbors:** the 6 adjacent cells plus 6 second-ring "diagonals" at √3/2 of the cheaper 2-step path, so distance contours are near-circular (<6% anisotropy vs ~15%). Ownership-independent diagonal costs are precomputed in the move graph.
+- **`projectionFloor` must stay below the smallest local resistance;** then the Dijkstra cutoff never changes an outcome.
+- **τ (extraction) = 1:** power is the full cohesion-weighted surplus. With small τ a lone founder can never out-project its neighbors' resistance once population has settled.
+- **Founding on pooled unclaimed surplus** within 3λ vs `hinterlandThreshold` (sim/rules/hinterland.ts); `foundingHinterland`, Oct 20 variant, adopted and switch removed Oct 21. θ is now only fission's bar. Egypt 22/24 vs 13 without it.
+- `costSearch` (sim/rules/search.ts) is the one Dijkstra over the move graph; power projection and tribute both use it.
+
+## Movement, rivers and wind
+
+- **Movement graph** (sim/rules/movement.ts): boarding + leaving the river network costs at least a full river crossing, so the network is never a free way across a contested river. Holding both banks cuts the crossing cost to `ownedRiverFactor`.
+- **Rivers** (Revised Oct 18; Jack: no rule may single out a river; let history emerge from general mechanisms, don't railroad):
+  - Downstream costs `riverTravelCost` 0.2 of land per km. Upstream is towed at `riverUpstreamFactor` 4.
+  - The upstream factor falls to 1 with a tailwind of `windAssistRef` (3 m/s) along the course over `COURSE_KM` (40 km).
+  - This sails the Nile and tows the Tigris/Euphrates. A hand-set Nile discount passed 23/24 and was **rejected** (Jack: railroading). Making all rivers cheaper instead (0.15, boarding 10 km) passes Egypt 10/12 but unifies the alluvium early (city-states first 1/12, rivers as frontiers 0/12): also rejected.
+  - The wind itself is data: the per-cell annual mean from NCEP/NCAR reanalysis (`wind.py`; `windX`/`windY`, m/s, grid frame, y down).
+- **Marsh crossing** (Jack, "err on the side of historicity"): crossCost gains `marshCrossCost` × mean marsh fraction of the two cells (terrain part, so ownership never waives it). Default 4: "a strong refuge, not an impenetrable one" (the Sealand).
+  - Below ~4, marsh cells changed rulers more often than dry land (no refuge); at 6 the alluvium almost never unified.
+  - Seeds 13–36 at 4 (Oct 18 numbers): consolidation 19/24, rivers as frontiers 21/24, city-states first 22/24 (the misses unify at year 275, threshold 300).
+- **Cataracts:** a marked vertex gets no downstream link in the move graph.
+- **Egypt** (Oct 18, Jack): no Egypt-specific rule. The explanation has to come from general mechanisms (wind on the river, desert circumscription, one culture along one corridor, an outer frontier). The wind rule took Egypt 2 → 4/24, culture 4 → 16/24; since Phase 1, 22/24. Full account: core-rules.md "Validation targets", [history/2026-10-18-milestones-1-6-near-east.md](history/2026-10-18-milestones-1-6-near-east.md).
+
+## Allegiance (Rule 4)
+
+- **Resistance R = R₀ + ρPA** with a small baseline R₀ (our addition); ρPA (cohesive people) is the main term.
+- **Unfarmed land (Ymax = 0) can't be claimed,** and doesn't count as "others" for the asabiyya frontier: borders stop where farming stops instead of at a fixed reach (which drew hexagons).
+- **Tried and rejected:** requiring conquerors to beat local resistance R_j to take an owned cell (more churn, not less).
+- Walls raise both Rule 4 bars by ω W (see Cities).
+
+## Asabiyya and fission (Rule 5)
+
+- **Decay δ = 0.01** (Oct 20, Jack; was 0.015): cohesion with nothing on its borders falls to about a third in 1/δ = 100 years, closer to Ibn Khaldun's three-to-four generations, and churn falls ~30–45%. Halving to 0.0075 cost Near East rivers as frontiers 24 → 19 and was **rejected**. Re-sweep after Phase 1's walls and war costs (no sweep is recorded since). Sweep tables: [history/2026-10-20-phase0-ablation.md](history/2026-10-20-phase0-ablation.md).
+- **Floor `asabiyyaMin`** so logistic frontier growth can restart.
+- The revolting group that contains its owner's center doesn't split off (otherwise a too-weak polity re-founds itself under a new id every pass). Losing the center costs `centerLossPenalty` of asabiyya on all the polity's cells.
+- **`rule5: false`** turns off asabiyya dynamics and fission, reproducing milestone 3's rules; checks/milestone3.test.ts uses it.
+
+## Culture
+
+Design: [culture-design.md](culture-design.md); code: `sim/rules/culture.ts`. (Revised Oct 18.)
+
+- 3 floats per cell in `DynamicState.culture` (and snapshots).
+- Seeded at year 0 from `cultureSeeds` in the .chmap header (`tools/pipeline/corrections/cultures.json`; seeds off a map enter across its edge) or at random (`cultureRandomStart`).
+- Every field pass: contact (weights = 1 / travel cost, river links by round trip), drift at capitals only, assimilation toward the capital. Per-cell drift was tried first and turned neighbouring cells into noise.
+- **Rule 5 frontier strength** f = f_min + (1 − f_min) min(1, d / d_ref), f_min 0.3. With f_min = 0, polities shattered (~480 births per century).
+- `culture: false, cultureFrontier: false` is bit-identical to the pre-culture sim; drift is culture's only use of the Rng.
+- Egypt went 4 → 16/24 (17/24 from random seeds) when culture was added.
+- **Culture seeds must sit on land** (test in checks/neareast.test.ts). The Urmia seed was in the lake until Oct 20, which split the basin between the Kura-Araxes and Zagros families (the "Urmia fiefdoms").
+
+## Cities, walls and war
+
+Design and results: [cities-design.md](cities-design.md) (see "As built"). Code: `sim/rules/cities.ts`, with parts in `tribute.ts` (gravity, capital's cut), `walls.ts` (insecurity, walls), `nucleation.ts` and `persistence.ts` (capital moves), `war.ts` (war losses).
+
+- **Cities** (step 1, Oct 20): every living polity's capital is a city (`DynamicState.cities`, `cityAt`, `urban`, `catchment`; all snapshotted). Each field pass, owned cells send S⁺ exp(−d/λ) to their owner's nearest held city (`costSearch`, `ownedOnly`), other cities pass `capitalShare` on to the capital, and urban people relax toward tribute / c at `urbanGrowth`. In step 1 nothing else read them: `cities` on or off is bit-identical for P, A and owners.
+- **Walls and sacks** (steps 2–3, Oct 20): walls (`walls`; built ∝ tribute × catchment `insecurity`) raise the Rule 4 bars by ω W; sacks emit a `sacked` event (cities ≥ 500 people).
+- **War losses** (`warCost`): each conquest adds c_war Π_owner(1 + ωW)/ρ to the conqueror's `warDebt`, which `warLosses` collects from its culturally weighted heartland as lost cohesive people (≤ `warLossMax` per pass; cap 0.02 since round 2, because 0.05 held the alluvium at ~0.8 of capacity for centuries).
+- **City people don't count in R** (it doubled churn; `cityResistance` switch removed Oct 21). **Walls are built only where insecure** (`wallThreat`, adopted; switch removed Oct 21): walls wherever there was tribute locked the alluvium into city-states.
+- **Round 2** (Oct 20 evening, after Jack saw city spam: 895 cities for 207 polities): capitals found cities at `cityFoundMin`; cities below `cityAbandonMin` are abandoned (`City.abandonedYear`); gravity tribute (`cityAttraction`, head starts in `costSearch` via `sourceDist`); step 4 `cityPersistence` (capital moves on the cultural sliding scale, revolts center on cities, re-founding); step 5 `nucleation` (residents = `nucleationMax` × min(1, I / `nucleationInsecurity`) × farmers within `commuteKm` (30 km), I = the catchment's current insecurity; city size = urban + residents, `citySize`).
+- **Oct 21 urban fix:** nucleation follows insecurity, not walls, and `cityFoundMin` is 750.
+- **Insecurity is only updated with walls on,** so `walls: false` also stops nucleation. Intended (Jack, Oct 21): without walls, farmers don't move into town.
+- **Nearest-city tribute** (`cityAttraction: 0`) was replaced by gravity tribute in round 2. In the round-2 ablation (before the urban fix) it gave an 18.8% urban share but a largest city of only ~8,700 (baseline 13,900). It stays as a settled ablation row.
+
+## Mechanism switches and ablation
+
+- **Hypotheses** (always ablated): `culture`, `cultureFrontier`, `cities`, `walls`, `warCost`, `cityPersistence`, `nucleation` (and `rule5`, used by checks/milestone3).
+- **Givens** (ablated only with `--givens`): `marsh`, `oasis`, `windAssistRef: 0` (wind rule), plus the settled rows "no culture" and "nearest-city tribute" (`cityAttraction: 0`).
+- Every new mechanism gets a switch and a row in `ABLATIONS` (scripts/batch.ts). Once a variant is adopted, delete its switch and old code path and note "switch removed <date>" in core-rules.md.
+- **Retired so far** (Oct 21): `irrigationTopUp`, `foundingHinterland`, `wallThreat` (adopted); `cityResistance` (rejected).
+- **Screening:** `--ablate --quick` uses 8 seeds (13–20), Near East, 2,000 years; drop `--quick` to confirm on 24 seeds (13–36). Held-out seeds matter: the spec warns against single-seed overfitting.
+- **Targets are median scores** with paired sign tests for ablations (Jack, Oct 21; [history/2026-10-21-consolidation.md](history/2026-10-21-consolidation.md)).
+- **Runs are 2,000 years:** year 0 = 3000 BCE, so this ends after the Late Bronze Age collapse at ~year 1,800. Batches and ablations default to the Near East.
+- **Levers for rise-and-fall:** `asabiyyaMin` (floor) and `asabiyyaDecay`. A bigger `adminReach` makes empires that never break and weakens river frontiers.
+
+## Bookkeeping that no rule reads
+
+- **Explain panel:** `DynamicState.change` records why each cell last changed hands (kind, previous owner, the winning Π and what it beat). It's snapshotted but no rule reads it (state hashes unchanged). `ui/explain.ts` renders it with the polity's power split (surplus × cohesion × τ).
