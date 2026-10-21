@@ -17,7 +17,7 @@ Phases 0 and 1 are built, and the consolidation session is done. On the Near Eas
 
 Jack's direction (Oct 21): proceed down the phases. Each phase ends when its targets pass on held-out seeds and the ablation table is updated. A design doc goes to Jack before building anything big, as culture-design.md and cities-design.md did.
 
-1. **Phase 2: shocks and population dynamics** (below). Next.
+1. **Phase 2: shocks and population dynamics** (below). Next. Design approved Oct 21 ([shocks-design.md](shocks-design.md)); start at its build order, step 0 (measures only).
 2. **Phase 3: outsiders** (pastoralists). Needs a design doc for Jack first.
 3. Phases 4–7 in order (below).
 
@@ -77,8 +77,10 @@ Not allowed: mechanisms that exist to force an outcome (a bonus for "Egypt" poli
 
 Addresses gaps 2 and 4. Turchin and Nefedov's secular cycles; Goldstone.
 
+Design: [shocks-design.md](shocks-design.md) (approved Oct 21). It measured the plateau: after year 600 every 300 km tile sits at 0.92–0.99 of carrying capacity with ~1% variation, because nothing but the conqueror's war losses removes people.
+
 - **War losses:** cells that change hands lose people, more when sacked (walled). The conqueror's side (the cost of a polity's wars falls on its core culture, Jack's suggestion) was built in Phase 1 as `warCost`; sacks already cost a city people.
-- **Harvest variability:** yearly yield shocks, correlated in space, and larger for flood-fed land. The Nile's flood was its fortune.
+- **Harvest variability:** yearly yield shocks, correlated in space. Flood-fed land gets river-wide shocks rather than larger ones (Jack, Oct 21: follow the record). The Nile's flood was its fortune.
 - **Demographic pressure:** as population nears capacity, surplus per person shrinks and internal instability (fission) rises. The plateau becomes the trigger of a cycle, not an endpoint.
 - Expected: states desynchronize (each polity's cycle depends on its own population history and shocks); population fluctuates by tens of percent over centuries.
 
@@ -88,18 +90,21 @@ Addresses gap 3, and the Bronze Age's defining pattern. Spec backlog 5; Turchin 
 
 - **Pastoralists** on steppe, desert edges and mountains: few people, mobile, highly cohesive, culturally distinct. They give settled states a real outer frontier (a unified Egypt then has someone to stay cohesive against), raid rich neighbours, and occasionally conquer them (Gutians, Amorites, Kassites, Hyksos).
 - A design doc goes to Jack first (the pastoralists card from Oct 18).
+- Candidate: drought pushes marginal farmers into herding and pastoralists into the sown (Rowton's dimorphic society; the Amorites). Phase 2's harvest field is its input (shocks-design.md, section 14).
 
 ### Phase 4: Trade and centrality
 
 - Mesopotamia had no metal, timber or good stone. Long-distance exchange (the Uruk "colonies"; Dilmun and Meluhha by sea) shaped where cities grew and why states cared about distant places.
 - First step: market potential, a gravity measure of how many people a cell can reach cheaply. It's a second source of city growth besides being a capital (river confluences, crossings, gateways).
 - Later: coastal and sea travel (spec backlog 3).
+- Candidates from Phase 2 (shocks-design.md, section 14): epidemics spreading along connections (Mursili II's plague prayers), grain relief between states (Merneptah's grain to Hatti), and deportation of conquered people to the conqueror's core (Hittite NAM.RA).
 
 ### Phase 5: Climate events and the Bronze Age collapse (data, not rules)
 
 - The 4.2-kiloyear aridification (often linked to Akkad's fall) and failed Nile floods (often linked to the First Intermediate Period), as time-varying rainfall and flow inputs from palaeoclimate reconstructions. The sim's response is the test.
 - The **Late Bronze Age collapse** (c. 1200–1150 BCE) is the horizon (Jack, Oct 19). The goal is to simulate up to it, then the collapse itself, then its aftermath, before moving on to the Iron Age. Candidate inputs: the 3.2-kiloyear drought, plus the outsider and trade mechanisms of Phases 3–4 (the collapse hit a connected palace economy).
 - This phase also fixes the run's calendar: year 0 = 3000 BCE, so the collapse falls around year 1,800.
+- The data goes into Phase 2's climate input: rain multipliers per lattice node and flow multipliers per inflow (shocks-design.md, sections 6.1 and 14).
 
 ### Phase 6: Technology spreading
 

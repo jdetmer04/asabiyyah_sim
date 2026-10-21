@@ -4,7 +4,7 @@ Why parameters and mechanisms are the way they are: tuned values, choices the sp
 
 How to use it: **before changing rule X, read section X here and the matching "Revised" notes in [core-rules.md](core-rules.md).** When you make a new decision, add it to its section (date, who, why, and what was rejected), and add a "Revised" note to core-rules.md if a rule's equation or meaning changed. Spec equations are changed only after asking Jack.
 
-Contents: [Start and scale](#start-and-scale) · [Production (Rule 1)](#production-rule-1) · [Population (Rule 2)](#population-rule-2) · [Power and founding (Rule 3)](#power-and-founding-rule-3) · [Movement, rivers and wind](#movement-rivers-and-wind) · [Allegiance (Rule 4)](#allegiance-rule-4) · [Asabiyya and fission (Rule 5)](#asabiyya-and-fission-rule-5) · [Culture](#culture) · [Cities, walls and war](#cities-walls-and-war) · [Mechanism switches and ablation](#mechanism-switches-and-ablation) · [Bookkeeping that no rule reads](#bookkeeping-that-no-rule-reads)
+Contents: [Start and scale](#start-and-scale) · [Production (Rule 1)](#production-rule-1) · [Population (Rule 2)](#population-rule-2) · [Power and founding (Rule 3)](#power-and-founding-rule-3) · [Movement, rivers and wind](#movement-rivers-and-wind) · [Allegiance (Rule 4)](#allegiance-rule-4) · [Asabiyya and fission (Rule 5)](#asabiyya-and-fission-rule-5) · [Culture](#culture) · [Cities, walls and war](#cities-walls-and-war) · [Shocks and population (Phase 2)](#shocks-and-population-phase-2) · [Mechanism switches and ablation](#mechanism-switches-and-ablation) · [Bookkeeping that no rule reads](#bookkeeping-that-no-rule-reads)
 
 ## Start and scale
 
@@ -90,6 +90,21 @@ Design and results: [cities-design.md](cities-design.md) (see "As built"). Code:
 - **Oct 21 urban fix:** nucleation follows insecurity, not walls, and `cityFoundMin` is 750.
 - **Insecurity is only updated with walls on,** so `walls: false` also stops nucleation. Intended (Jack, Oct 21): without walls, farmers don't move into town.
 - **Nearest-city tribute** (`cityAttraction: 0`) was replaced by gravity tribute in round 2. In the round-2 ablation (before the urban fix) it gave an 18.8% urban share but a largest city of only ~8,700 (baseline 13,900). It stays as a settled ablation row.
+
+## Shocks and population (Phase 2)
+
+Design: [shocks-design.md](shocks-design.md). Jack approved every recommendation in its section 15 on Oct 21, before anything was built.
+
+- **Why the plateau is flat** (measured Oct 21): after year 600 every 300 km tile holds 0.92–0.99 of K with ~1% variation (0.998–1.002 without `warCost`). Nothing but the conqueror's war losses removes people, so noise alone can't fix gap 4.
+- **Measures before mechanisms:** population swing (median tile drawdown, bar 0.25) and collapse synchrony (far-apart collapses within 25 years, relative to chance, bar ≤ 1.5) are the targets; lifetimes (150–450 y), stasis (≥ 60%), speed (≥ 100 years/s) and the existing targets are guards. Bars are confirmed after step 0's baseline, then frozen.
+- **Separate climate Rng**, seeded from the run seed: same weather whatever the politics. Amends the "single Rng" hard rule; CLAUDE.md is reworded when it's built (step 1).
+- **Generator shocks are local and mostly independent,** never map-wide. Big climatic shocks are Phase 5's, modelled separately (Jack).
+- **Flood-fed land gets wider, not larger, shocks** (γ = 1): the record (Nile flow varies ~20% a year, but river-wide and in runs of decades) outweighs the ROADMAP's one-line "larger" (Jack: follow the record when it's clear).
+- **Field pass reads the interval's mean surplus** when harvests are on, so one year's weather can't decide five years of power.
+- **Famine F1** (store eaten first; μ of the unfed die). F2 (relief only under a working state) is a later variant.
+- **Devastation D1** (insecurity cuts output) first; canals as capital (D2) is the next candidate. A one-off loss on conquest (D3) only as a fallback.
+- **Pressure from the surplus peak** P* = L ln(Ymax / cL), no new parameter; it speeds cohesion decay (option A). Rejected: a lower revolt bar (no lag, so no cycle) and a direct cut to power (double-counts S). Built last, with the δ × κ sweep.
+- **Speed** (Jack): compute less often wherever quality doesn't suffer.
 
 ## Mechanism switches and ablation
 

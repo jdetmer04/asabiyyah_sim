@@ -17,6 +17,7 @@ Chronicle v2 is a zero-player history sim of the Bronze Age Near East. Agents sh
 | [core-rules.md](core-rules.md) | The design spec (Jack wrote the original), with "Revised" notes where a rule changed | Before changing sim behavior |
 | [decisions.md](decisions.md) | Why parameters have their values, grouped by rule; what was tried and rejected | Before changing rule X (read section X); when making a new decision (add to it) |
 | [cities-design.md](cities-design.md) | Design of cities, walls, war losses, persistence and nucleation, plus "As built" | Touching `sim/rules/cities.ts` and its parts, or Phase 4 (trade) |
+| [shocks-design.md](shocks-design.md) | Phase 2 design (draft for Jack, not built): harvests as a climate input, famine, devastation, demographic pressure, and the measures that judge them | Working on Phase 2, or Phase 5 (climate data feeds the same input) |
 | [culture-design.md](culture-design.md) | Design of the culture vector and cultural frontiers, plus "As built" | Touching `sim/rules/culture.ts`, or Phase 3 (pastoralists) |
 | [architecture.md](architecture.md) | Rendering, timeline, milestone checks, validation and batch tooling | Working on the UI, snapshots, `sim/validation.ts` or the batch scripts |
 | [worldgen.md](worldgen.md) | The map pipeline walkthrough, `.chmap` format, corrections, Near East checklist; section 10 is the short conventions | Rebuilding or extending a map, or changing a correction file |
