@@ -1,0 +1,44 @@
+# Docs: table of contents
+
+Chronicle v2 is a zero-player history sim of the Bronze Age Near East. Agents should read [../CLAUDE.md](../CLAUDE.md) first (hard rules and commands), then the files marked "every session" below. Everything else is read only in the situation named.
+
+## Read in every session
+
+| File | What it is | Read when |
+| --- | --- | --- |
+| [../CLAUDE.md](../CLAUDE.md) | Hard rules, grid, commands, mechanism switches | Loaded automatically |
+| [STATUS.md](STATUS.md) | Current state: validation numbers, performance baseline, known issues, how to run things | At the start of a session; update it at the end |
+| [ROADMAP.md](ROADMAP.md) | The to-do list: next steps in order, open questions for Jack, observed gaps, phases, rules for adding a mechanism | Choosing what to work on, or adding a mechanism; update it at the end |
+
+## Read in a situation
+
+| File | What it is | Read when |
+| --- | --- | --- |
+| [core-rules.md](core-rules.md) | The design spec (Jack wrote the original), with "Revised" notes where a rule changed | Before changing sim behavior |
+| [decisions.md](decisions.md) | Why parameters have their values, grouped by rule; what was tried and rejected | Before changing rule X (read section X); when making a new decision (add to it) |
+| [cities-design.md](cities-design.md) | Design of cities, walls, war losses, persistence and nucleation, plus "As built" | Touching `sim/rules/cities.ts` and its parts, or Phase 4 (trade) |
+| [culture-design.md](culture-design.md) | Design of the culture vector and cultural frontiers, plus "As built" | Touching `sim/rules/culture.ts`, or Phase 3 (pastoralists) |
+| [architecture.md](architecture.md) | Rendering, timeline, milestone checks, validation and batch tooling | Working on the UI, snapshots, `sim/validation.ts` or the batch scripts |
+| [worldgen.md](worldgen.md) | The map pipeline walkthrough, `.chmap` format, corrections, Near East checklist; section 10 is the short conventions | Rebuilding or extending a map, or changing a correction file |
+| [../tools/README.md](../tools/README.md) | Short pipeline README: setup, source data, run | Setting up the Python pipeline |
+
+## History (read only to see how something was decided or measured)
+
+Written during the sessions named in the filenames. They are not current: run lengths and the form of the results (seeds passing vs median scores) differ, and each file says so at the top.
+
+| File | What it holds |
+| --- | --- |
+| [history/2026-10-18-milestones-1-6-near-east.md](history/2026-10-18-milestones-1-6-near-east.md) | Milestones 1–6, culture, the wind rule, the Near East map and the Egypt target; Jack's Oct 18 answers; the old README status |
+| [history/2026-10-18-known-issues.md](history/2026-10-18-known-issues.md) | The whole "Known issues" list as of Oct 18–19, including items since superseded |
+| [history/2026-10-20-phase0-ablation.md](history/2026-10-20-phase0-ablation.md) | Phase 0 ablation table (marsh, oases, wind, culture) and the cohesion-decay sweep |
+| [history/2026-10-20-phase1-steps-1-3.md](history/2026-10-20-phase1-steps-1-3.md) | Cities, walls and war losses: first ablation |
+| [history/2026-10-21-phase1-round2-ablation.md](history/2026-10-21-phase1-round2-ablation.md) | Persistence, nucleation, gravity tribute, the two Rule 1/Rule 3 variants: 17-row ablation |
+| [history/2026-10-21-urban-fix.md](history/2026-10-21-urban-fix.md) | Nucleation follows insecurity; before/after urban numbers |
+| [history/2026-10-21-consolidation.md](history/2026-10-21-consolidation.md) | Retired switches, ablation tiers, pinned hashes, robust targets, the speed pass |
+
+## Keeping these up to date
+
+- End of a session: update STATUS.md (current numbers) and ROADMAP.md (what is done, what is next). Put the session's detailed tables in a new dated file in `history/` and add a line for it above.
+- A rule changes: add a "Revised" note to core-rules.md and an entry to decisions.md.
+- Do not stack new session logs on top of STATUS.md.
+- When you move text between files, fix the links (`python3` or `grep -rn "](" docs`) and the doc names cited in code comments (`grep -rn "docs/" sim scripts checks ui tools`).
