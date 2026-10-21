@@ -1,4 +1,5 @@
 import type { SimConfig } from "../config";
+import type { HexGrid } from "../grid";
 import type { SimContext } from "../state";
 import { output } from "./production";
 
@@ -30,11 +31,13 @@ export function growth(ctx: SimContext, config: SimConfig): void {
  * doesn't matter.
  */
 export function migration(ctx: SimContext, config: SimConfig): void {
-  const { grid, map } = ctx;
-  const { Ymax, L, crossCost } = ctx.statics;
+  const { map } = ctx;
+  const { Ymax, L } = ctx.statics;
+  const { start, to, cost } = ctx.statics.migrationLinks;
   const { P } = ctx.state;
   const { u, dP } = ctx.scratch;
   const c = config.foodPerPerson;
+  const m = config.migrationRate;
   const eps = 1e-3;
   const n = P.length;
 
@@ -45,26 +48,51 @@ export function migration(ctx: SimContext, config: SimConfig): void {
   const out = new Float64Array(6);
   for (let i = 0; i < n; i++) {
     if (P[i] <= 0 || !map.land[i]) continue;
+    const q0 = start[i];
+    const q1 = start[i + 1];
     let total = 0;
-    for (let d = 0; d < 6; d++) {
-      out[d] = 0;
-      const j = grid.neighbors[i * 6 + d];
-      if (j < 0) continue;
-      const cost = crossCost[grid.edgeOf[i * 6 + d]];
-      const diff = u[i] - u[j];
-      if (diff <= 0 || !Number.isFinite(cost)) continue;
-      out[d] = (config.migrationRate * diff * P[i]) / cost;
-      total += out[d];
+    for (let q = q0; q < q1; q++) {
+      const diff = u[i] - u[to[q]];
+      const f = diff > 0 ? (m * diff * P[i]) / cost[q] : 0;
+      out[q - q0] = f;
+      total += f;
     }
     if (total <= 0) continue;
     const scale = Math.min(1, (config.maxOutflowFraction * P[i]) / total);
-    for (let d = 0; d < 6; d++) {
-      if (out[d] <= 0) continue;
-      const f = out[d] * scale;
+    for (let q = q0; q < q1; q++) {
+      if (out[q - q0] <= 0) continue;
+      const f = out[q - q0] * scale;
       dP[i] -= f;
-      dP[grid.neighbors[i * 6 + d]] += f;
+      dP[to[q]] += f;
     }
   }
 
   for (let i = 0; i < n; i++) P[i] = Math.max(0, P[i] + dP[i]);
+}
+
+/** Migration links: per cell, its neighbors with a finite crossing cost, in direction order (CSR: start, to, cost). */
+export interface MigrationLinks {
+  start: Int32Array;
+  to: Int32Array;
+  cost: Float32Array;
+}
+
+export function migrationLinks(grid: HexGrid, crossCost: Float32Array): MigrationLinks {
+  const n = grid.cellCount;
+  const start = new Int32Array(n + 1);
+  const to: number[] = [];
+  const cost: number[] = [];
+  for (let i = 0; i < n; i++) {
+    start[i] = to.length;
+    for (let d = 0; d < 6; d++) {
+      const j = grid.neighbors[i * 6 + d];
+      if (j < 0) continue;
+      const k = crossCost[grid.edgeOf[i * 6 + d]];
+      if (!Number.isFinite(k)) continue;
+      to.push(j);
+      cost.push(k);
+    }
+  }
+  start[n] = to.length;
+  return { start, to: Int32Array.from(to), cost: Float32Array.from(cost) };
 }

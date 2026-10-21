@@ -3,6 +3,7 @@ import type { WorldMap } from "./map";
 import { MinHeap } from "./heap";
 import type { Rng } from "./rng";
 import type { MoveGraph } from "./rules/movement";
+import type { MigrationLinks } from "./rules/population";
 import { CULTURE_DIMS, type ContactPairs } from "./rules/culture";
 
 /**
@@ -52,6 +53,8 @@ export interface DerivedStatics {
   riverAccess: Float32Array;
   /** Per edge: movement cost across it (Infinity = impassable) */
   crossCost: Float32Array;
+  /** Migration links (neighbors with a finite crossCost), derived from crossCost */
+  migrationLinks: MigrationLinks;
   /** Graph that power projects over: cells, ownership-aware river crossings, river network */
   moveGraph: MoveGraph;
   /** Culture contact network (cells, weights) */
