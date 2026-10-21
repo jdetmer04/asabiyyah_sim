@@ -111,6 +111,11 @@ Y_{max,i} = (1 - m_i)\left[f(\text{rain}_i)\, g(\text{slope}_i) + \beta \cdot \t
 
 > **Revised (Oct 18, 2026, Jack: "err on the side of historicity").** Originally marsh had no effect on food. Marsh cells beside the rivers were then as rich as the best irrigated land, while marsh far from the rivers (much of the Hawizeh) produced nothing and couldn't even be claimed. The Ma'dan of the 1950s numbered about half a million on 15,000–20,000 km² of marsh, roughly 25–33 people per km². In the 1957 census, irrigated Hilla province had about 70 per km² and marsh-dominated Amara about 20. So marsh fed people at roughly 40% of irrigated farmland's density. Y\_marsh (`marshYield`) = 0.7, in units of ideal rain-fed farmland, is about 40% of the median farmed alluvium cell (1.73).
 
+> **Revised (Oct 20, 2026, Jack approved as a switchable variant; `irrigationTopUp`, now on).** Irrigation tops up missing rain instead of stacking on it: farm = f g + β access (1 − f).
+> - Before, a flat river plain with moderate rain got rain-fed yield *plus* the full irrigation bonus. The Kura lowland (333 mm, two big rivers) out-produced Uruk (7,862 vs 6,910), and on the Near East map the densest 100 cells sat exactly at the 80% alluvium-or-Egypt bar.
+> - Canals bring the water rain doesn't. With the change, alluvial concentration passes 24/24 on the Near East map.
+> - The alluvium also unifies earlier (median first unification ~year 500 instead of ~900), which costs a few seeds of "city-states first" (which needs year ≥ 300).
+
 A cell's oasis share o (map layer `oasis`, from `tools/pipeline/corrections/oases.json`) is land watered by springs or groundwater: it counts as fully irrigated whatever the rain or rivers, so riverAccess above becomes riverAccess + o (1 − riverAccess).
 
 > **Added (Oct 20, 2026; ROADMAP Phase 0).** Before this, places that lived on springs were empty or nearly so: Jericho, the Damascus Ghouta (the Barada is below the map's river threshold), Palmyra, the Western Desert oases of Egypt, Dilmun (Bahrain) and al-Hasa. Each oasis is a point with an area of spring-fed farmland, filled into the nearest hexes, so it means the same at any hex size. Areas are modern or early-modern extents: Jericho ~10 km² irrigated from Ein es-Sultan; the Ghouta 190–370 km² (200 used, Kurd Ali's 20 × 10 km); Palmyra ~4 km² (420 ha of gardens at the Efqa spring); northern Bahrain ~42 km² under cultivation today. The Egyptian oases and al-Hasa are rough estimates, marked as such in the file. No new parameter: oasis land uses the canal irrigation bonus β. `oasis: false` switches it off.
@@ -148,6 +153,11 @@ An unclaimed cell whose surplus exceeds a threshold θ may found a polity, with 
 Here d is a Dijkstra cost-distance over edge crossing costs, cut off where Π falls below a floor so each search stays local. λ is administrative reach: the main long-run progression knob once tech exists. The floor must stay below the smallest local resistance; then the cutoff never changes an outcome.
 
 Each cell connects to its 6 neighbors and to the 6 second-ring cells between them ("diagonals", √3 hex widths away), at √3/2 times the cheaper of the two 2-step paths, so river and ridge costs on the way still count.
+
+> **Revised (Oct 20, 2026, Jack approved as a switchable variant; `foundingHinterland`, now on).** Founding tests the cell's *hinterland* surplus instead of its own. S\_pool(i) = Σ\_j S\_j⁺ e^(−dist\_ij/λ) sums positive surplus over unclaimed land within 3λ (straight-line km), and the yearly probability is p (S\_pool − Θ\_h)/Θ\_h with Θ\_h = 2,500 food/yr.
+> - Why: with the per-cell rule, rain-fed land could never found a polity, even ideal flat land at full rain (surplus ~135 against θ = 150 on the 10 km map, ~300 against 338 at 15 km). The southern Levant was empty, though Early Bronze II–III Arad, Megiddo and Yarmuth were walled towns, and Ebla was a great rain-fed city.
+> - Pooled surplus is an area sum, so it's the same at any hex size: the alluvium's median is ~7,000 on both maps. The southern Levant tops out ~3,300 and the Jezira ~5,500, so the alluvium still founds ~8 times faster.
+> - Effect: 54–90% of foundings are now on rain-fed land, the southern Levant is held ~39% of the time instead of 8%, and Egypt unifies easily in 22/24 seeds instead of 13.
 
 > **Revised.** Originally the Dijkstra ran over the 6 hex neighbors only. Distances on that graph are hex-shaped (up to ~15% off Euclidean), so every polity expanding over flat land grew as a hexagon. With 12 neighbors the error is under 6% and reach is near-circular.
 

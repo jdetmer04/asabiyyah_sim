@@ -364,3 +364,58 @@ whether the target should look at something less brittle.
 
 Steps 4 (persistence: capital moves, revolts centered on cities, re-founding)
 and 5 (nucleation) are not built.
+
+## As built, round 2 (Oct 20, evening): retooling after Jack's first run
+
+Jack ran ~2,000 years (seed 1, Near East) and saw city spam. There were 895
+cities for 207 living polities: 554 provincial cities (291 under 500 people)
+and 134 unheld ruins. The few big cities were surrounded by hundreds of towns.
+He asked for small cities to go and for great cities instead. Changes, all
+approved:
+
+- **Founding and abandonment.** A capital is a tribute *seat* and becomes a
+  city only once its tribute could feed `cityFoundMin` (1,000) people. A city
+  smaller than `cityAbandonMin` (500) whose tribute can't bring it back up is
+  abandoned: its people farm the cell again, its walls go, and its record
+  stays (`abandonedYear`) for the history.
+- **Gravity tribute** (`cityAttraction` α = 1). A cell pays the city
+  maximizing size^α e^(−d/λ), not the nearest one. It's implemented as head
+  starts λα ln(size_max/size) in the shared search, so it costs nothing extra.
+  Big cities draw land a small town is nearer to; small towns starve and are
+  abandoned. Seed 1 at year 1965 has 141 standing cities instead of 895 (15
+  on the alluvium instead of 93), and the largest has ~10,000 people instead
+  of ~5,000.
+- **Step 4, persistence** (`cityPersistence`).
+  - A polity that loses its capital moves to its largest city.
+  - A polity moves voluntarily to a city more than m(d) times its capital's
+    size, where m runs from 1.25 (same culture) to `capitalMoveForeign` = 10
+    (fully foreign), on cultural distance. There's no penalty, and
+    assimilation then pulls the realm toward the new capital's culture.
+  - Revolts center on their largest city.
+  - An unclaimed city founds a polity with yearly probability
+    p U/`cityRefoundRef`.
+- **Step 5, nucleation** (`nucleation`). A share `nucleationMax` (0.7) ×
+  walls of the farmers within `commuteKm` (20) of a walled city live in it.
+  They still farm and count in P. A city's size, used for gravity, capital
+  moves, abandonment and stats, is its tribute-fed people plus these
+  residents.
+  - We first tried insecurity × walls, but insecurity is very local: near
+    zero around most cities and high only on the border cells being fought
+    over. That gave a few thousand residents on the whole map.
+  - Walls already integrate insecurity over time (built where there is war,
+    decaying over centuries), so they set the share alone.
+- **War cap** `warLossMax` 0.05 → 0.02. At 0.05, war losses held the
+  alluvium at ~0.8 of carrying capacity for centuries and pushed the
+  densest-cells checks under their bars.
+
+With the two Rule 1/Rule 3 variants on as well (core-rules.md), seed 1
+(Near East) at year 1965 has:
+- 143 standing cities, 22 on the alluvium;
+- the largest at 11,000–15,000 people;
+- a rank-size slope of −0.62;
+- an urban share of 12–15% on the alluvium against 7–9% in Egypt (at year
+  1000: 14.7% vs 7.4%).
+
+Still missing: an Uruk-class outlier (~40,000). That probably needs most of
+the farmers within a day's walk to live in town under constant war, or trade
+and centrality (Phase 4).
