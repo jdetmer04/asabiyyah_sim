@@ -213,7 +213,7 @@ full-grid edge flow where `>= --min-flow` (default 15 m^3/s), else 0, for edges
 between two inner cells. `vertexFlow`, `vertexDown`: copied unthresholded for every
 inner vertex id; a receiver outside the inner vertex range becomes -1 ("leaves the
 map"). The sim's travel network applies its own threshold to `vertexFlow`
-(`riverNavMinFlow`, default 100 m^3/s, `sim/config.ts`). `crop_cells` crops per-cell
+(`riverNavMinFlow`, default 100 m^3/s, `sim/paramTable.ts`). `crop_cells` crops per-cell
 arrays. `SITES` from [landmarks.py](../tools/pipeline/landmarks.py) go into the header
 in inner hex units, unfiltered (the UI drops off-map ones). Then `write_chmap`, the
 river check (section 6) and the Ur/Eridu/Lagash nearest-sea distances.

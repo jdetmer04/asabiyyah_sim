@@ -23,7 +23,6 @@ Jack's direction (Oct 21): proceed down the phases. Each phase ends when its tar
 
 Alongside the phases (unscheduled; pick up when a phase touches them):
 
-- **Parameter registry.** One table per parameter (name, doc, unit, slider range, group) that feeds both the docs in `sim/config.ts` and the sliders in `ui/params.ts`, which currently drift apart.
 - **Gap 9: states radiate evenly in open terrain.** Jack's main concern for the later phases (see the gaps below). Check whether Phase 3 (pastoralists), Phase 4 (trade) or Phase 6 (technology) curb it before adding a rule.
 - **Uruk-class city.** The biggest city ever seen is ~30,000; Uruk had ~40,000. Probably needs most farmers within a day's walk to live in town under constant war, or trade and centrality (Phase 4). From cities-design.md, "Still missing".
 - **Re-sweep `asabiyyaDecay`** (0.0075, 0.01, 0.015) now that walls and war costs exist. No sweep is recorded since Oct 20.
@@ -70,6 +69,7 @@ Not allowed: mechanisms that exist to force an outcome (a bonus for "Egypt" poli
 - **Phase 1: cities, walls and the cost of conquest** (Oct 20–21). All five steps built: tribute-fed cities, walls built where insecure, conquest costs and sacks, war losses in the heartland, persistence (capital moves, revolts center on cities, re-founding), nucleation (farmers living in town under insecurity), abandonment and gravity tribute. Design: [cities-design.md](cities-design.md); decisions: [decisions.md](decisions.md); results: [history/2026-10-20-phase1-steps-1-3.md](history/2026-10-20-phase1-steps-1-3.md), [history/2026-10-21-phase1-round2-ablation.md](history/2026-10-21-phase1-round2-ablation.md), [history/2026-10-21-urban-fix.md](history/2026-10-21-urban-fix.md). The hypothesis that insecurity drives urbanization is built as nucleation: the alluvium is 21.6% urban against Egypt's 16.9%.
 - **Consolidation** (Oct 21). Adopted switches retired, ablation tiered (`--quick`, `--givens`, 2,000 years), pinned state hashes, a ~40% speed-up, median-score targets with paired ablations. [history/2026-10-21-consolidation.md](history/2026-10-21-consolidation.md).
 - **Docs cleanup** (Oct 21): this reorganization.
+- **Parameter table** (Oct 21): every parameter (name, label, doc, default, slider range, group) is defined once in `sim/paramTable.ts`; `SimConfig`, `defaultConfig` and the slider panel (with docs as tooltips) are derived from it. A test checks that each entry has a group, label, doc and a default inside its range. Left out: a separate `unit` field, because units are already in labels and docs and a second copy would drift.
 
 ## Phases still to do
 

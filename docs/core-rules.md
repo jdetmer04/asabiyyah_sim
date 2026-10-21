@@ -2,7 +2,7 @@
 
 Oct 17, 2026 · @Jack · revised Oct 18, 2026 after milestones 1–6; marsh layer and paint tool added Oct 18; Near East map, per-km parameters and the Egypt target added Oct 18; cities, walls and war losses added Oct 20–21 (Rule 4 note below)
 
-> **Revisions.** Rules that turned out to be wrong or to produce clearly undesirable behavior in the Mesopotamia runs were revised. Each change is marked in place with the original rule and why it was replaced. Parameter values live in `sim/config.ts`; the reasoning behind tuned values, and what was tried and rejected, is in [decisions.md](decisions.md). Sections written before Oct 21 (validation numbers, "Why this should cycle", snapshots, the tick order) keep their original figures, each with a dated note pointing to [STATUS.md](STATUS.md) for current ones; session logs are in [history/](history/).
+> **Revisions.** Rules that turned out to be wrong or to produce clearly undesirable behavior in the Mesopotamia runs were revised. Each change is marked in place with the original rule and why it was replaced. Parameters (docs, defaults, slider ranges) are defined once, in `sim/paramTable.ts`; the reasoning behind tuned values, and what was tried and rejected, is in [decisions.md](decisions.md). Sections written before Oct 21 (validation numbers, "Why this should cycle", snapshots, the tick order) keep their original figures, each with a dated note pointing to [STATUS.md](STATUS.md) for current ones; session logs are in [history/](history/).
 
 ## Purpose and principles
 
@@ -314,7 +314,7 @@ Observed (Oct 18; Mesopotamia, held-out seeds): one polity holds more than half 
 | r\_A, δ | Asabiyya growth and decay rates |
 | A\_min | Asabiyya floor (added) |
 
-Supporting parameters (yield scale, irrigation reach and slope limits, slope/marsh/river crossing costs, river navigation, migration cap, capital-loss penalty and others) are listed with comments in `sim/config.ts`. Culture parameters are in [culture-design.md](culture-design.md) and city, wall and war parameters in [cities-design.md](cities-design.md).
+Supporting parameters (yield scale, irrigation reach and slope limits, slope/marsh/river crossing costs, river navigation, migration cap, capital-loss penalty and others) are listed with docs in `sim/paramTable.ts`. Culture parameters are in [culture-design.md](culture-design.md) and city, wall and war parameters in [cities-design.md](cities-design.md).
 
 All parameters live in one config object exposed as live sliders.
 

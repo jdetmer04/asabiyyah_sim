@@ -11,6 +11,10 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 - World space is hex-width units, y down; geometry helpers (`cornerOffset`, `edgeCorners`, `cellAt`) live in `sim/grid.ts`.
 - New map modes go in `ui/overlays.ts`.
 
+## Parameters
+
+`sim/paramTable.ts` is the only list of sim parameters: each entry has a group, slider label, doc, default and slider range (and `onReset` for values read only at the start of a run). `sim/config.ts` derives `SimConfig` and `defaultConfig` from it; `ui/params.ts` builds the slider panel from it, with each doc as the slider's tooltip. `sim/paramTable.test.ts` checks every entry has a group, label and doc, a unique label, and a default inside its range. The table is pure data, so it stays in `sim/` (no DOM). Entry order is the panel order.
+
 ## Paint tool
 
 `ui/paint.ts` is the controller; `ui/paintEdits.ts` holds the edit model, `applyEdits` and the paint.json format (mirrored by `tools/pipeline/paint.py`). Rules for it are in [worldgen.md](worldgen.md), section 10 and 7a; the built tool is described in core-rules.md ("Paint tool").
