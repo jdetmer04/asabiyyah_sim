@@ -1,4 +1,5 @@
 import { init, Timeline, type SimConfig, type WorldMap } from "../sim/index";
+import { fieldBuffers, fieldsOf } from "./fields";
 import type { FromWorker, ToWorker } from "./protocol";
 
 // Typed minimally so the UI tsconfig doesn't need the WebWorker lib (which clashes with DOM).
@@ -20,30 +21,17 @@ function postState(replace: boolean): void {
   const events = timeline.events();
   const items = replace ? events : events.slice(sentEvents);
   sentEvents = events.length;
-  const P = sim.state.P.slice();
-  const S = sim.state.S.slice();
-  const owner = sim.state.owner.slice();
-  const proj = sim.state.proj.slice();
-  const A = sim.state.A.slice();
-  const culture = sim.state.culture.map((c) => c.slice());
-  const changeYear = sim.state.change.year.slice();
-  const urban = sim.state.urban.slice();
-  const cityAt = sim.state.cityAt.slice();
-  const catchment = sim.state.catchment.slice();
-  const walls = sim.state.walls.slice();
-  const residents = sim.state.residents.slice();
-  const insecurity = sim.state.insecurity.slice();
-  const capitals = Int32Array.from(sim.state.polities.filter((p) => p.deathYear === null).map((p) => p.center));
+  const fields = fieldsOf(sim);
   ctx.postMessage(
     {
       type: "state",
       stats: sim.stats(),
-      fields: { P, S, owner, proj, A, culture, changeYear, urban, cityAt, catchment, walls, residents, insecurity, capitals, year: sim.year },
+      fields,
       maxYear: timeline.maxYear,
       events: { replace, items },
       history: replace ? timeline.statsHistory() : undefined,
     },
-    [P.buffer, S.buffer, owner.buffer, proj.buffer, A.buffer, ...culture.map((c) => c.buffer), changeYear.buffer, urban.buffer, cityAt.buffer, catchment.buffer, walls.buffer, residents.buffer, insecurity.buffer, capitals.buffer],
+    fieldBuffers(fields),
   );
 }
 

@@ -1,0 +1,30 @@
+import type { Sim } from "../sim/index";
+import type { Fields } from "./protocol";
+
+/** Copies the sim's dynamic per-cell fields for the UI (the worker transfers them). */
+export function fieldsOf(sim: Sim): Fields {
+  const s = sim.state;
+  return {
+    P: s.P.slice(),
+    S: s.S.slice(),
+    owner: s.owner.slice(),
+    proj: s.proj.slice(),
+    A: s.A.slice(),
+    culture: s.culture.map((c) => c.slice()),
+    changeYear: s.change.year.slice(),
+    urban: s.urban.slice(),
+    cityAt: s.cityAt.slice(),
+    catchment: s.catchment.slice(),
+    walls: s.walls.slice(),
+    residents: s.residents.slice(),
+    insecurity: s.insecurity.slice(),
+    capitals: Int32Array.from(s.polities.filter((p) => p.deathYear === null).map((p) => p.center)),
+    year: sim.year,
+  };
+}
+
+/** The buffers of `f`, for postMessage's transfer list. */
+export function fieldBuffers(f: Fields): ArrayBuffer[] {
+  const { year: _, culture, ...arrays } = f;
+  return [...Object.values(arrays), ...culture].map((a) => a.buffer as ArrayBuffer);
+}
