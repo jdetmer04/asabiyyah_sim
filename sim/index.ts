@@ -6,7 +6,7 @@ import { computeStatics } from "./statics";
 import { resistance } from "./rules/asabiyya";
 import { conquestBar } from "./rules/allegiance";
 import { cultureDistance, frontierStrength, seedCulture } from "./rules/culture";
-import { ChangeKind, createDynamicState, createScratch, type ChangeRecord, type City, type DerivedStatics, type DynamicState, type Polity, type SimContext } from "./state";
+import { ChangeKind, copyState, createDynamicState, createScratch, restoreState, type City, type DerivedStatics, type DynamicState, type Polity, type SimContext } from "./state";
 import { computeStats, type SimStats } from "./stats";
 import { tick } from "./tick";
 
@@ -18,26 +18,8 @@ export type { SimStats } from "./stats";
 export { Timeline } from "./timeline";
 export { ChangeKind } from "./state";
 
-/** Full dynamic state at one year; restoring it and replaying is deterministic. */
-export interface Snapshot {
-  year: number;
-  P: Float32Array;
-  S: Float32Array;
-  A: Float32Array;
-  owner: Int32Array;
-  proj: Float32Array;
-  culture: Float32Array[];
-  change: ChangeRecord;
-  polities: Polity[];
-  nextPolityId: number;
-  cities: City[];
-  cityAt: Int32Array;
-  urban: Float32Array;
-  catchment: Int32Array;
-  walls: Float32Array;
-  residents: Float32Array;
-  insecurity: Float32Array;
-  warDebt: number[];
+/** Full dynamic state at one year, plus the Rng; restoring it and replaying is deterministic. */
+export interface Snapshot extends DynamicState {
   rng: [number, number, number, number];
 }
 
@@ -193,63 +175,13 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
     },
 
     snapshot(): Snapshot {
-      const s = ctx.state;
-      return {
-        year: s.year,
-        P: s.P.slice(),
-        S: s.S.slice(),
-        A: s.A.slice(),
-        owner: s.owner.slice(),
-        proj: s.proj.slice(),
-        culture: s.culture.map((c) => c.slice()),
-        change: {
-          year: s.change.year.slice(),
-          kind: s.change.kind.slice(),
-          from: s.change.from.slice(),
-          pi: s.change.pi.slice(),
-          vs: s.change.vs.slice(),
-          wall: s.change.wall.slice(),
-        },
-        polities: s.polities.map((p) => ({ ...p })),
-        nextPolityId: s.nextPolityId,
-        cities: s.cities.map((c) => ({ ...c })),
-        cityAt: s.cityAt.slice(),
-        urban: s.urban.slice(),
-        catchment: s.catchment.slice(),
-        walls: s.walls.slice(),
-        residents: s.residents.slice(),
-        insecurity: s.insecurity.slice(),
-        warDebt: s.warDebt.slice(),
-        rng: ctx.rng.getState(),
-      };
+      return { ...copyState(ctx.state), rng: ctx.rng.getState() };
     },
 
     restore(snap: Snapshot) {
-      const s = ctx.state;
-      s.year = snap.year;
-      s.P.set(snap.P);
-      s.S.set(snap.S);
-      s.A.set(snap.A);
-      s.owner.set(snap.owner);
-      s.proj.set(snap.proj);
-      snap.culture.forEach((c, k) => s.culture[k].set(c));
-      s.change.year.set(snap.change.year);
-      s.change.kind.set(snap.change.kind);
-      s.change.from.set(snap.change.from);
-      s.change.pi.set(snap.change.pi);
-      s.change.vs.set(snap.change.vs);
-      s.change.wall.set(snap.change.wall);
-      s.polities = snap.polities.map((p) => ({ ...p }));
-      s.nextPolityId = snap.nextPolityId;
-      s.cities = snap.cities.map((c) => ({ ...c }));
-      s.cityAt.set(snap.cityAt);
-      s.urban.set(snap.urban);
-      s.catchment.set(snap.catchment);
-      s.walls.set(snap.walls);
-      s.residents.set(snap.residents);
-      s.insecurity.set(snap.insecurity);
-      s.warDebt = snap.warDebt.slice();
-      ctx.rng.setState(snap.rng);
+      const { rng, ...state } = snap;
+      restoreState(ctx.state, state);
+      ctx.rng.setState(rng);
       log.truncateAfter(snap.year);
     },
 

@@ -6,7 +6,7 @@ Design spec: `docs/core-rules.md`. Read it before changing sim behavior. Current
 - `sim/` is pure TypeScript with no DOM. `tsconfig.sim.json` has no DOM lib, so `npm run typecheck` enforces it.
 - Determinism: all randomness goes through the sim's single `Rng` (`sim/rng.ts`). Never use `Math.random`, `Date`, or iteration over unordered structures in sim code. Process polities in id order and cells in index order.
 - Struct of arrays: per-cell state is one typed array per variable, indexed by cell.
-- Anything a snapshot must capture lives in `DynamicState` (`sim/state.ts`) and is copied in `snapshot()` / `restore()` in `sim/index.ts`.
+- Anything a snapshot must capture lives in `DynamicState` (`sim/state.ts`); `snapshot()` / `restore()` copy all of it generically.
 - Events go through `EventLog` only.
 - Every new state variable ships with a map overlay before it influences other rules.
 - Milestones are gated: don't start the next one until the current exit check passes (see spec).
@@ -109,7 +109,7 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 `checks/*.test.ts` run the sim on `public/maps/*.chmap` and assert each milestone's exit criteria; they run with `npm test`.
 
 ## Timeline
-`sim/timeline.ts` wraps a Sim: snapshots every `snapshotInterval` years over the last 500 years and every 4 intervals before that (memory: ~2.7 MB per Near East snapshot), stats every 5, and the authoritative event history (the sim's own EventLog loses events when a later snapshot is restored directly). Seeking restores the nearest earlier snapshot and replays. Config changes discard everything after the current year. Anything new in the dynamic state must go into `Snapshot` or replays will diverge; checks/milestone5.test.ts catches that.
+`sim/timeline.ts` wraps a Sim: snapshots every `snapshotInterval` years over the last 500 years and every 4 intervals before that (memory: ~2.7 MB per Near East snapshot), stats every 5, and the authoritative event history (the sim's own EventLog loses events when a later snapshot is restored directly). Seeking restores the nearest earlier snapshot and replays. Config changes discard everything after the current year. Snapshots copy `DynamicState` generically (`copyState`/`restoreState` in sim/state.ts), so new state is captured automatically as long as it lives in `DynamicState` (numbers, typed arrays, arrays, plain records); state kept anywhere else makes replays diverge, which checks/milestone5.test.ts catches.
 
 ## Validation
 `sim/validation.ts` scores a run against the spec's targets, and also reports polity lifetimes (polities that ever held ≥1% of all people) and synchrony (Loreau–de Mazancourt φ of mean asabiyya over ~300 km tiles after year 500; 0 independent, 1 in step). Regions:

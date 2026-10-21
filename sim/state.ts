@@ -158,7 +158,13 @@ export function recordChange(c: ChangeRecord, j: number, year: number, kind: Cha
   c.wall[j] = wall;
 }
 
-/** Dynamic state: everything a snapshot must capture. Struct of arrays. */
+/**
+ * Dynamic state: everything a snapshot must capture. Struct of arrays.
+ * snapshot() and restore() copy it generically (copyState, restoreState),
+ * so a new field here is snapshotted automatically. Fields may be numbers,
+ * typed arrays, arrays (of typed arrays, numbers or plain records) and plain
+ * objects of those (like `change`).
+ */
 export interface DynamicState {
   year: number;
   /** Population */
@@ -224,4 +230,33 @@ export function createDynamicState(cellCount: number): DynamicState {
     insecurity: new Float32Array(cellCount),
     warDebt: [],
   };
+}
+
+/** A deep copy of `v`: typed arrays, arrays and plain objects are copied, primitives kept. */
+export function copyState<T>(v: T): T {
+  if (ArrayBuffer.isView(v)) return (v as unknown as Float32Array).slice() as T;
+  if (Array.isArray(v)) return v.map(copyState) as T;
+  if (v !== null && typeof v === "object") {
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(v)) out[k] = copyState((v as Record<string, unknown>)[k]);
+    return out as T;
+  }
+  return v;
+}
+
+/**
+ * Restores `src` (a copy from copyState) into `dst` in place: typed arrays are
+ * overwritten (so references to them stay valid), everything else replaced
+ * by a fresh copy. Keys of src that dst lacks are ignored.
+ */
+export function restoreState(dst: object, src: object): void {
+  const d = dst as Record<string, unknown>;
+  for (const [k, v] of Object.entries(src)) {
+    if (!(k in d)) continue;
+    const cur = d[k];
+    if (ArrayBuffer.isView(v) && ArrayBuffer.isView(cur)) (cur as Float32Array).set(v as Float32Array);
+    else if (Array.isArray(v) && Array.isArray(cur) && v.length === cur.length && v.every((x) => ArrayBuffer.isView(x))) v.forEach((x, i) => (cur[i] as Float32Array).set(x as Float32Array));
+    else if (v !== null && typeof v === "object" && !Array.isArray(v) && cur !== null && typeof cur === "object") restoreState(cur, v);
+    else d[k] = copyState(v);
+  }
 }
