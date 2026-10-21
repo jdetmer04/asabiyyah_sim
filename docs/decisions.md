@@ -105,6 +105,7 @@ Design: [shocks-design.md](shocks-design.md). Jack approved every recommendation
 - **Devastation D1** (insecurity cuts output) first; canals as capital (D2) is the next candidate. A one-off loss on conquest (D3) only as a fallback.
 - **Pressure from the surplus peak** P* = L ln(Ymax / cL), no new parameter; it speeds cohesion decay (option A). Rejected: a lower revolt bar (no lag, so no cycle) and a direct cut to power (double-counts S). Built last, with the δ × κ sweep.
 - **Speed** (Jack): compute less often wherever quality doesn't suffer.
+- **Step 0 measures as built** (Oct 21, my choices within the approved design): the four are targets after the existing six (so existing column order holds); a collapse counts once per polity (its first) and only once it has been significant; with no far pairs the synchrony ratio is 1 (no evidence of a shared clock); heavy tiles hold ≥ 2% of static K. Baseline: swing 2%, collapse synchrony 0.99× (passes already), lifetimes 352 y, stasis 73%. Bars await Jack's confirmation. [history/2026-10-21-phase2-step0-measures.md](history/2026-10-21-phase2-step0-measures.md).
 
 ## Mechanism switches and ablation
 

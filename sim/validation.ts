@@ -7,9 +7,10 @@
  * "Egypt unifies easily" is scored only on maps that contain the Nile valley
  * (near_east); elsewhere the target is left out.
  */
-import type { HexGrid } from "./grid";
+import { cellCenter, type HexGrid } from "./grid";
 import type { WorldMap } from "./map";
 import type { Sim } from "./index";
+import { capacityPerLabor } from "./rules/production";
 
 export const SAMPLE_EVERY = 25;
 /** A polity is "significant" for lifetimes if it ever held this share of all people at a sample. */
@@ -18,8 +19,24 @@ export const SIGNIFICANT_SHARE = 0.01;
 export const LONG_LIVED = 300;
 /** Synchrony is measured on tiles of about this size (km). */
 const TILE_KM = 300;
-/** Synchrony ignores the start, when every cell begins at the same asabiyya. */
+/** Synchrony ignores the start, when every cell begins at the same asabiyya. Phase 2's measures start here too, after the initial growth. */
 const SYNCHRONY_FROM = 500;
+
+// Phase 2 measures and bars (docs/shocks-design.md, section 4; Jack, Oct 21).
+/** Population swing and phi_P use tiles holding at least this share of the map's carrying capacity. */
+const HEAVY_TILE = 0.02;
+/** Population swing: the median tile's largest fall from a running peak must reach this. */
+export const SWING_BAR = 0.25;
+/** Collapse synchrony: collapses of polities this far apart (km, between capitals) are compared. */
+const COLLAPSE_KM = 600;
+/** Collapse synchrony: far-apart collapses within one sample of each other, relative to chance, at most this. */
+export const COLLAPSE_SYNC_BAR = 1.5;
+/** A significant polity collapses when it dies or falls below this share of its peak people. */
+const COLLAPSE_FALL = 0.5;
+/** State lifetimes: the median of significant polities must lie in this range (years). */
+export const LIFETIME_RANGE: readonly [number, number] = [150, 450];
+/** Stasis: at least this share of polity windows without border change. */
+export const STASIS_BAR = 0.6;
 
 /** Regions the targets talk about, as cell masks. */
 export interface Regions {
@@ -124,6 +141,16 @@ export class RunRecorder {
 
   /** Per sample (from SYNCHRONY_FROM): population-weighted mean asabiyya per tile (NaN where a tile has nobody). */
   readonly tileA: Float64Array[] = [];
+  /** Per sample (from SYNCHRONY_FROM): people per tile. */
+  readonly tileP: Float64Array[] = [];
+  /** Tiles holding >= HEAVY_TILE of the map's carrying capacity (set at the first sample). */
+  heavyTiles: number[] = [];
+  /** Per polity id: most people it held at any sample. */
+  private peakPeople: number[] = [];
+  /** Per polity id: 1 once its first collapse is recorded (or it collapsed before SYNCHRONY_FROM). */
+  private collapsed: number[] = [];
+  /** First collapses of significant polities from SYNCHRONY_FROM: sample year and capital position (km). */
+  readonly collapses: Collapse[] = [];
   private readonly tileOf: Int32Array;
   private readonly tileCount: number;
 
@@ -145,11 +172,47 @@ export class RunRecorder {
     }
   }
 
+  /** Tiles holding >= HEAVY_TILE of the map's static carrying capacity K = x* L. */
+  private findHeavyTiles(sim: Sim): void {
+    const x = capacityPerLabor(sim.config);
+    const { L } = sim.statics;
+    const K = new Float64Array(this.tileCount);
+    let total = 0;
+    for (let i = 0; i < L.length; i++) {
+      K[this.tileOf[i]] += x * L[i];
+      total += x * L[i];
+    }
+    for (let t = 0; t < this.tileCount; t++) if (total > 0 && K[t] >= HEAVY_TILE * total) this.heavyTiles.push(t);
+  }
+
+  /**
+   * A significant polity's first collapse: the first sample at which it is
+   * dead or holds fewer than COLLAPSE_FALL of its peak people. Recorded from
+   * SYNCHRONY_FROM; one per polity.
+   */
+  private recordCollapses(sim: Sim, pop: Float64Array): void {
+    const year = sim.year;
+    const km = this.map.hexKm;
+    for (const p of sim.state.polities) {
+      const k = p.id;
+      if (this.collapsed[k]) continue;
+      const peak = Math.max(this.peakPeople[k] ?? 0, pop[k]);
+      this.peakPeople[k] = peak;
+      if ((this.peakShare[k] ?? 0) < SIGNIFICANT_SHARE) continue;
+      if (p.deathYear === null && pop[k] >= COLLAPSE_FALL * peak) continue;
+      this.collapsed[k] = 1;
+      if (year < SYNCHRONY_FROM) continue;
+      const [cx, cy] = cellCenter(this.grid, p.center);
+      this.collapses.push({ year, x: cx * km, y: cy * km });
+    }
+  }
+
   /** Call every SAMPLE_EVERY years. */
   sample(sim: Sim): void {
     const { P, owner, polities } = sim.state;
     const { core, highland, egypt } = this.regions;
     const { map, grid } = this;
+    if (!this.heavyTiles.length) this.findHeavyTiles(sim);
     const nPol = polities.length + 1;
     const corePop = new Float64Array(nPol);
     const egyptPop = new Float64Array(nPol);
@@ -189,6 +252,7 @@ export class RunRecorder {
       }
       if (total > 0) largest = Math.max(largest, pop[k] / total);
     }
+    this.recordCollapses(sim, pop);
     const { urban, residents, cities } = sim.state;
     let coreUrban = 0;
     let coreFed = 0;
@@ -232,6 +296,7 @@ export class RunRecorder {
         a[this.tileOf[i]] += P[i] * A[i];
       }
       this.tileA.push(a.map((x, t) => (w[t] > 0 ? x / w[t] : NaN)));
+      this.tileP.push(w);
     }
 
     // Stasis: which polities' territory changed since the last sample.
@@ -278,6 +343,14 @@ export class RunRecorder {
   }
 }
 
+/** A significant polity's first collapse (RunRecorder.collapses). */
+export interface Collapse {
+  year: number;
+  /** Capital position, km */
+  x: number;
+  y: number;
+}
+
 export interface TargetResult {
   name: string;
   pass: boolean;
@@ -315,6 +388,8 @@ export interface RunScore {
   urban: UrbanScore;
   /** Share of polity-windows (SAMPLE_EVERY years, polity alive throughout) with no border change at all */
   stasis: number;
+  /** Phase 2 measures (docs/shocks-design.md, section 4), from SYNCHRONY_FROM */
+  population: PopulationScore;
   /** Cities sacked per century */
   sacksPerCentury: number;
   /** Share of polities founded (not split) on rain-fed land: no river access, marsh or oasis */
@@ -331,6 +406,20 @@ export interface UrbanScore {
   /** Mean urban share of people, alluvium and Egypt (0 off the near_east map) */
   coreShare: number;
   egyptShare: number;
+}
+
+export interface PopulationScore {
+  /** Median over heavy tiles of each tile's largest fall from a running peak (0..1) */
+  swing: number;
+  /** Heavy tiles (>= HEAVY_TILE of the map's carrying capacity) */
+  tiles: number;
+  /** phi over heavy tiles' population series */
+  synchrony: number;
+  /** First collapses of significant polities */
+  collapses: number;
+  /** Pairs of collapses more than COLLAPSE_KM apart, and their timing relative to chance (1 = independent) */
+  farPairs: number;
+  collapseSync: number;
 }
 
 export interface Lifetimes {
@@ -398,6 +487,10 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
   const coreUnity = unity(s, (x) => x.coreLargest);
 
   const fmtYear = (y: number) => (y === Infinity ? "never" : `year ${y}`);
+  const population = populationScore(rec);
+  const life = lifetimes(sim, rec);
+  const stasis = rec.stasisStill / Math.max(1, rec.stasisWindows);
+  const [lifeMin, lifeMax] = LIFETIME_RANGE;
   const egyptTarget: TargetResult[] = egyptCells
     ? [
         {
@@ -445,13 +538,39 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
         value: `long-lived borders on big rivers ${riverX.toFixed(2)}x chance`,
       },
       ...egyptTarget,
+      // Phase 2 targets, then guards (docs/shocks-design.md, section 4).
+      {
+        name: "Population swing",
+        pass: population.swing >= SWING_BAR,
+        score: population.swing / SWING_BAR,
+        value: `median tile's largest fall ${(100 * population.swing).toFixed(0)}% (${population.tiles} tiles, from year ${SYNCHRONY_FROM})`,
+      },
+      {
+        name: "Collapse synchrony",
+        pass: population.collapseSync <= COLLAPSE_SYNC_BAR,
+        score: Math.min(SCORE_CAP, COLLAPSE_SYNC_BAR / Math.max(population.collapseSync, 1e-9)),
+        value: `far-apart collapses within ${SAMPLE_EVERY} y of each other ${population.collapseSync.toFixed(2)}x chance (${population.collapses} collapses, ${population.farPairs} pairs > ${COLLAPSE_KM} km)`,
+      },
+      {
+        name: "State lifetimes",
+        pass: life.median >= lifeMin && life.median <= lifeMax,
+        score: life.median > 0 ? Math.min(life.median / lifeMin, lifeMax / life.median) : 0,
+        value: `median ${life.median} y over ${life.count} significant polities (range ${lifeMin}-${lifeMax})`,
+      },
+      {
+        name: "Stasis",
+        pass: stasis >= STASIS_BAR,
+        score: stasis / STASIS_BAR,
+        value: `${(100 * stasis).toFixed(1)}% of ${SAMPLE_EVERY}-year polity windows without border change`,
+      },
     ],
     birthsPerCentury: (100 * births) / Math.max(1, sim.year),
     largestShareSd: sd,
-    lifetimes: lifetimes(sim, rec),
+    lifetimes: life,
     synchrony: synchrony(rec.tileA),
     urban: urbanScore(after(300)),
-    stasis: rec.stasisStill / Math.max(1, rec.stasisWindows),
+    stasis,
+    population,
     sacksPerCentury: (100 * sim.events.filter((e) => e.type === "sacked").length) / Math.max(1, sim.year),
     rainfedFoundings: rainfedShare(sim, map),
   };
@@ -495,6 +614,54 @@ function lifetimes(sim: Sim, rec: RunRecorder): Lifetimes {
     longLived: spans.filter((y) => y >= LONG_LIVED).length,
     longest: spans.length ? spans[spans.length - 1] : 0,
   };
+}
+
+function populationScore(rec: RunRecorder): PopulationScore {
+  const tiles = rec.heavyTiles;
+  const falls = tiles.map((t) => largestFall(rec.tileP.map((x) => x[t]))).sort((a, b) => a - b);
+  const sync = collapseSynchrony(rec.collapses, rec.tileP.length);
+  return {
+    swing: falls.length ? falls[falls.length >> 1] : 0,
+    tiles: tiles.length,
+    synchrony: synchrony(rec.tileP.map((x) => Float64Array.from(tiles, (t) => x[t]))),
+    collapses: rec.collapses.length,
+    ...sync,
+  };
+}
+
+/** Largest fall from a running peak, 1 - x(t) / max(x(s), s <= t); 0 for a series that never falls. */
+export function largestFall(series: number[]): number {
+  let peak = 0;
+  let fall = 0;
+  for (const x of series) {
+    peak = Math.max(peak, x);
+    if (peak > 0) fall = Math.max(fall, 1 - x / peak);
+  }
+  return fall;
+}
+
+/**
+ * Collapse synchrony: over pairs of collapses more than COLLAPSE_KM apart,
+ * the share within one sample (SAMPLE_EVERY years) of each other, divided by
+ * the share expected if collapse samples were drawn at random from the
+ * `samples` sample times, (3N - 2) / N^2. 1 = no shared clock, higher = in
+ * step. With no far pairs there's no evidence of a shared clock: 1.
+ */
+export function collapseSynchrony(collapses: Collapse[], samples: number): { farPairs: number; collapseSync: number } {
+  let pairs = 0;
+  let close = 0;
+  for (let i = 0; i < collapses.length; i++) {
+    for (let j = i + 1; j < collapses.length; j++) {
+      const a = collapses[i];
+      const b = collapses[j];
+      if (Math.hypot(a.x - b.x, a.y - b.y) <= COLLAPSE_KM) continue;
+      pairs++;
+      if (Math.abs(a.year - b.year) <= SAMPLE_EVERY) close++;
+    }
+  }
+  const N = Math.max(1, samples);
+  const chance = Math.min(1, (3 * N - 2) / (N * N));
+  return { farPairs: pairs, collapseSync: pairs ? close / pairs / chance : 1 };
 }
 
 /** Loreau-de Mazancourt synchrony over tile series (tiles with a gap are left out). */

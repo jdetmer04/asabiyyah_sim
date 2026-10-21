@@ -109,7 +109,9 @@ export function comparisonTable(base: RunScore[], results: RunScore[], baseName:
   const measures: [string, (x: RunScore) => number, number][] = [
     ["Births per century", (x) => x.birthsPerCentury, 0],
     ["Median lifetime (y)", (x) => x.lifetimes.median, 0],
-    ["Synchrony", (x) => x.synchrony, 3],
+    ["Synchrony φ_A", (x) => x.synchrony, 3],
+    ["Synchrony φ_P", (x) => x.population.synchrony, 3],
+    ["Population swing %", (x) => 100 * x.population.swing, 1],
     ["Stasis %", (x) => 100 * x.stasis, 1],
     ["Largest city", (x) => x.urban.meanLargest, 0],
     ["Urban % alluvium", (x) => 100 * x.urban.coreShare, 1],

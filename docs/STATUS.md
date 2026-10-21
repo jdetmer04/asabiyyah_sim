@@ -1,6 +1,6 @@
 # Status
 
-Current state only. Last updated 2026-10-21, after the consolidation session. What comes next: [ROADMAP.md](ROADMAP.md). The rules: [core-rules.md](core-rules.md). Why parameters have their values: [decisions.md](decisions.md). Session logs and older ablation tables: [history/](history/).
+Current state only. Last updated 2026-10-21, after Phase 2 step 0 (measures). What comes next: [ROADMAP.md](ROADMAP.md). The rules: [core-rules.md](core-rules.md). Why parameters have their values: [decisions.md](decisions.md). Session logs and older ablation tables: [history/](history/).
 
 ## Where we are
 
@@ -18,6 +18,12 @@ Near East, held-out seeds 13–36, 2,000 years (year 0 = 3000 BCE, so a run ends
 | Highland resistance | at the cap | 24 |
 | Rivers as frontiers | 1.13 (P25 0.95) | 13 |
 | Egypt unifies easily | n/a | 22/24 |
+| Population swing (Phase 2) | 0.08: the median tile's largest fall is 2% (bar 25%) | 0 |
+| Collapse synchrony (Phase 2) | 1.52: far-apart collapses 0.99× chance (bar ≤ 1.5×) | 24 |
+| State lifetimes (guard) | 1.29: median 352 y (range 150–450) | 24 |
+| Stasis (guard) | 1.22: 73% (bar ≥ 60%) | 24 |
+
+The last four were added Oct 21 (docs/shocks-design.md, section 4); baseline detail: [history/2026-10-21-phase2-step0-measures.md](history/2026-10-21-phase2-step0-measures.md). Population swing is what Phase 2 must fix. Collapse synchrony already passes at every distance over 150 km, so gap 2 may be gone since Phase 1 (see Known issues).
 
 Mesopotamia (small test map, no Egypt): 1.25, 1.70, 1.0, at the cap, rivers 3.69; every target passes on all 24 seeds except consolidation (20).
 
@@ -30,7 +36,7 @@ Cities (after the Oct 21 urban fix, held-out seeds, 3,000-year runs; default-con
 | Urban share, alluvium / Egypt | 21.6% / 16.9% | 18.8% (alluvium) |
 | Polity births per century | 100 | 72 |
 
-How Egypt looks (Jack, Oct 21): it passes 22/24 on the target, but it still tends not to be politically united, and it is less walled and less warlike than Mesopotamia. Lifetime (median ~300 y for polities that ever held ≥ 1% of people) and synchrony (φ ≈ 0.4) are measured but have no pass threshold yet.
+How Egypt looks (Jack, Oct 21): it passes 22/24 on the target, but it still tends not to be politically united, and it is less walled and less warlike than Mesopotamia. Cohesion synchrony φ_A ≈ 0.39 is reported, with no bar.
 
 Cost of the urban fix: rivers as frontiers on the Near East fell (20 → 15 seeds at the time, in the old pass-count form; the median long-lived-border ratio went from 1.86 to 1.69× chance, bar 1.5). Bigger cities pull borders around themselves. Rivers were frontiers *and* highways, so Jack accepted this; his concern is states radiating evenly (ROADMAP gap 9).
 
@@ -66,7 +72,7 @@ Still true as of Oct 21. Older items (superseded or fixed) are in [history/2026-
 
 - **States radiate evenly.** New states grow in all directions at once on open terrain, and territories on uniformly farmable land (the rain-fed north) are roundish. ROADMAP gap 9.
 - **Egypt is less united than its 22/24 suggests** (see Validation).
-- **Lifetime and synchrony are metrics, not targets yet:** pass thresholds need a decision (ROADMAP validation table).
+- **Gap 2 doesn't show in collapse timing.** Collapses of states > 150 km apart are timed as chance predicts; lifetimes spread from ~180 to ~800 y. Jack to check whether what he saw (Oct 18–20, before Phase 1) is still there, and if so what it looks like.
 - **Scale effects left alone:** the asabiyya frontier band is one hex wide (15 km on the Near East map), and migration and expansion speed are per edge. Rivers as frontiers transfers worst to 15 km.
 - **Marsh sits mostly outside unified states (Oct 18):** whenever one polity holds more than half the alluvium, 84% of marsh people stay outside it (dry land: 43%). Mostly geography (the marsh is at the southern edge), and likely higher than history, where Akkad, Ur III and Babylon held the south.
 - **The milestone 6 check is fragile under parameter changes:** it runs 4 seeds and needs 3/4 per target. Judge changes on the batch, not on that check.

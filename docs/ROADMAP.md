@@ -17,7 +17,7 @@ Phases 0 and 1 are built, and the consolidation session is done. On the Near Eas
 
 Jack's direction (Oct 21): proceed down the phases. Each phase ends when its targets pass on held-out seeds and the ablation table is updated. A design doc goes to Jack before building anything big, as culture-design.md and cities-design.md did.
 
-1. **Phase 2: shocks and population dynamics** (below). Next. Design approved Oct 21 ([shocks-design.md](shocks-design.md)); start at its build order, step 0 (measures only).
+1. **Phase 2: shocks and population dynamics** (below). Next. Design approved Oct 21 ([shocks-design.md](shocks-design.md)); step 0 (measures) done Oct 21 ([history/2026-10-21-phase2-step0-measures.md](history/2026-10-21-phase2-step0-measures.md)); next is step 1 (climate input, read by nothing).
 2. **Phase 3: outsiders** (pastoralists). Needs a design doc for Jack first.
 3. Phases 4–7 in order (below).
 
@@ -31,8 +31,8 @@ Alongside the phases (unscheduled; pick up when a phase touches them):
 
 ## Open questions for Jack
 
-- **Targets with no threshold yet:** state lifetimes (median ~300 y for polities that ever held ≥ 1% of people), synchrony φ (≈ 0.4), stasis, urbanization, population fluctuation. What counts as a pass?
-- **Does φ match what Jack sees by eye?** Slower decay *desynchronizes* by φ, which didn't match his impression of states falling in step. Either φ over 300 km tiles of asabiyya misses the in-step pattern (it may be in births or collapses rather than cohesion), or that pattern is seed-specific. Worth checking together.
+- **Confirm the Phase 2 bars** now that the baseline is in (swing 2% vs bar 25%; collapse synchrony 0.99× vs ≤ 1.5×). Urbanization still has no bar.
+- **Is gap 2 still there?** Collapse timing is independent beyond 150 km (step 0). If Jack still sees states falling in step, what does it look like: neighbours' cohesion in phase (φ_A 0.39), or similar rise-and-fall shapes rather than dates?
 - **Cities-design leftovers marked (Q):** do walls slow migration; should urban people add to power; should founding at a ruin also need S > θ. Built with the proposed defaults; not confirmed.
 
 ## Observed gaps
@@ -42,7 +42,7 @@ Jack's notes from watching runs (Oct 18–21), with their status.
 | # | Gap | Status | Where |
 | --- | --- | --- | --- |
 | 1 | **No stasis.** Every border was contested every 5 years and conquest cost nothing, so polities were always at war and broke up as soon as they settled. | Phase 1 (walls, war costs) was the answer. Stasis is now measured (78% of polity-years in the round-2 baseline, 3,000 years); no threshold yet. | Phase 1 |
-| 2 | **States fall in step.** Halving asabiyya decay gives longer peaceful stretches, but polities then rise and fall on nearly the same cycle. | Open. Cultural frontiers are the main synchronizer (φ 0.40 → 0.11 without them). | Phase 2 |
+| 2 | **States fall in step.** Halving asabiyya decay gives longer peaceful stretches, but polities then rise and fall on nearly the same cycle. | Not seen in collapse timing since Phase 1 (step 0: 0.99× chance beyond 600 km); φ_A still 0.39. Jack to check by eye. | Phase 2 |
 | 3 | **Egypt is culturally but not politically unified.** The delta stays one unit but doesn't dominate the valley. | Egypt passes 22/24, but still tends not to be united (Jack, Oct 21); less walled and warlike than Mesopotamia. | Phase 3 |
 | 4 | **Population just reaches capacity and stays there** from about year 600. | Open. | Phase 2 |
 | 5 | **No cities or walls.** Every rich cell is equally easy to take, and nothing persists when a polity dies. | Built (Phase 1). Uruk-class outlier still missing. | Phase 1 |
@@ -128,10 +128,10 @@ Targets stay patterns across seeds, checked on held-out seeds 13–36 over 2,000
 | --- | --- | --- |
 | Alluvial concentration, city-states first, consolidation then fragmentation, highland resistance, rivers as frontiers | passing | spec |
 | Egypt unifies easily | 22/24 (Oct 21) | spec |
-| **State lifetimes**: a spread of short and long-lived polities, with some lasting centuries | measured, no threshold yet (median ~300 y for polities ever ≥ 1% of people) | historical king lists, coarse |
-| **Stasis**: a measurable share of polity-years without border change | measured (Phase 1), no threshold yet | none (judgment) |
-| **Desynchronized cycles**: rises and falls not in step across regions | measured, no threshold yet (φ ≈ 0.4; cultural frontiers are the main synchronizer) | none |
-| **Population fluctuation**: regional population swings of tens of percent over centuries | new (Phase 2) | Adams' Mesopotamian surveys, broadly |
+| **State lifetimes**: a spread of short and long-lived polities, with some lasting centuries | guard: median 150–450 y (now 352) | historical king lists, coarse |
+| **Stasis**: a measurable share of polity-years without border change | guard: ≥ 60% (now 73%) | none (judgment) |
+| **Desynchronized cycles**: rises and falls not in step across regions | target: collapse synchrony ≤ 1.5× chance (now 0.99×); φ_A, φ_P reported | none |
+| **Population fluctuation**: regional population swings of tens of percent over centuries | target: median tile's largest fall ≥ 25% (now 2%) | Adams' Mesopotamian surveys, broadly |
 | **Urbanization**: a few big cities and many small ones (rank-size), top cities of tens of thousands, Sumer more urban than Egypt | measured (Phase 1): rank-size slope −0.69, largest ~22,000 (up to ~30,000), alluvium 21.6% vs Egypt 16.9%; no threshold yet | Reba et al. 2016 (city populations over 6,000 years), Adams |
 
 Reba et al. is the main quantitative source for now: it fits our span and region, and city populations are what Phase 1 produces. Seshat is a later option. Its regions are few and coarse for this map, and its CC BY-NC-SA licence would carry over to derived data in the repo.

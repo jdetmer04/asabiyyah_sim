@@ -36,6 +36,7 @@ Written during the sessions named in the filenames. They are not current: run le
 | [history/2026-10-21-phase1-round2-ablation.md](history/2026-10-21-phase1-round2-ablation.md) | Persistence, nucleation, gravity tribute, the two Rule 1/Rule 3 variants: 17-row ablation |
 | [history/2026-10-21-urban-fix.md](history/2026-10-21-urban-fix.md) | Nucleation follows insecurity; before/after urban numbers |
 | [history/2026-10-21-consolidation.md](history/2026-10-21-consolidation.md) | Retired switches, ablation tiers, pinned hashes, robust targets, the speed pass |
+| [history/2026-10-21-phase2-step0-measures.md](history/2026-10-21-phase2-step0-measures.md) | Phase 2 measures (swing, collapse synchrony, guards) and their baseline; collapse timing by distance |
 
 ## Keeping these up to date
 

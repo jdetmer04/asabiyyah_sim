@@ -228,19 +228,19 @@ async function runAblation(ablations: typeof ABLATIONS, seeds: number[], years: 
     "Each row switches one mechanism off. Target cells give the median score over seeds (1 = on the bar, higher is better; Egypt: seeds passing),",
     `its change from the baseline, and how many seeds got worse (↓) and better (↑) than on the same seed in the baseline. Bold: a split that one-sided would happen by chance less than ${100 * SIGN_P}% of the time (two-sided sign test), so the mechanism matters there.`,
     "",
-    `| Switched off | ${names.join(" | ")} | Births per century | Median lifetime (y) | Polities lasting 300+ y | Synchrony | Largest city | Urban % alluvium / Egypt | Stasis % | Sacks per century |`,
+    `| Switched off | ${names.join(" | ")} | Births per century | Median lifetime (y) | Polities lasting 300+ y | Synchrony φ_A / φ_P | Largest city | Urban % alluvium / Egypt | Stasis % | Sacks per century |`,
     `| --- | ${names.map(() => "---").join(" | ")} | --- | --- | --- | --- | --- | --- | --- | --- |`,
   ];
   rows.forEach((row, i) => {
     const counts = names.map((_, t) => ablationCell(row.results, baseline, t, i === 0));
     const m = (f: (x: RunScore) => number, d: number) => mean(row.results, f).toFixed(d);
     lines.push(
-      `| ${row.name} | ${counts.join(" | ")} | ${m((x) => x.birthsPerCentury, 0)} | ${m((x) => x.lifetimes.median, 0)} | ${m((x) => x.lifetimes.longLived, 1)} | ${m((x) => x.synchrony, 3)} | ${m((x) => x.urban.meanLargest, 0)} | ${m((x) => 100 * x.urban.coreShare, 1)} / ${m((x) => 100 * x.urban.egyptShare, 1)} | ${m((x) => 100 * x.stasis, 1)} | ${m((x) => x.sacksPerCentury, 1)} |`,
+      `| ${row.name} | ${counts.join(" | ")} | ${m((x) => x.birthsPerCentury, 0)} | ${m((x) => x.lifetimes.median, 0)} | ${m((x) => x.lifetimes.longLived, 1)} | ${m((x) => x.synchrony, 3)} / ${m((x) => x.population.synchrony, 3)} | ${m((x) => x.urban.meanLargest, 0)} | ${m((x) => 100 * x.urban.coreShare, 1)} / ${m((x) => 100 * x.urban.egyptShare, 1)} | ${m((x) => 100 * x.stasis, 1)} | ${m((x) => x.sacksPerCentury, 1)} |`,
     );
   });
   lines.push(
     "",
-    "Lifetimes are for significant polities (ever >= 1% of all people); synchrony is phi over ~300 km tiles' mean asabiyya (0 independent, 1 in step). Both are means over seeds.",
+    "Lifetimes are for significant polities (ever >= 1% of all people); synchrony is phi over ~300 km tiles of mean asabiyya (φ_A) and of people (φ_P, tiles with >= 2% of carrying capacity), 0 independent, 1 in step. All are means over seeds.",
     "",
     "What each row changes:",
     "",
@@ -282,6 +282,9 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     `Lifetimes of significant polities (ever >= 1% of all people), means over seeds: ${mean((r) => r.lifetimes.count).toFixed(0)} per run, ` +
       `median ${mean((r) => r.lifetimes.median).toFixed(0)} y, ${mean((r) => r.lifetimes.longLived).toFixed(1)} lasting 300+ y, longest ${mean((r) => r.lifetimes.longest).toFixed(0)} y.`,
     `Synchrony of cohesion cycles across ~300 km tiles (phi: 0 independent, 1 in step): ${mean((r) => r.synchrony).toFixed(3)}.`,
+    `Population from year 500 (${mean((r) => r.population.tiles).toFixed(0)} tiles with >= 2% of carrying capacity): median tile's largest fall ${(100 * mean((r) => r.population.swing)).toFixed(1)}%, ` +
+      `phi over tiles ${mean((r) => r.population.synchrony).toFixed(3)}; ${mean((r) => r.population.collapses).toFixed(0)} collapses of significant polities per run, ` +
+      `far-apart pairs within 25 y of each other ${mean((r) => r.population.collapseSync).toFixed(2)}x chance.`,
     `Stasis (share of 25-year windows in which a living polity's borders didn't change): ${(100 * mean((r) => r.stasis)).toFixed(1)}%; ` +
       `${mean((r) => r.sacksPerCentury).toFixed(1)} cities sacked per century; ${(100 * mean((r) => r.rainfedFoundings)).toFixed(0)}% of foundings on rain-fed land.`,
     `Cities (means over seeds, from year 300): largest ${mean((r) => r.urban.meanLargest).toFixed(0)} people (biggest ever ${mean((r) => r.urban.largestEver).toFixed(0)}), ` +
@@ -297,7 +300,7 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     const l = r.lifetimes;
     const u = r.urban;
     lines.push(`- cities: largest ${u.meanLargest.toFixed(0)} (ever ${u.largestEver.toFixed(0)}), rank-size ${u.rankSize.toFixed(2)}, urban ${(100 * u.coreShare).toFixed(1)}% alluvium, ${(100 * u.egyptShare).toFixed(1)}% Egypt`);
-    lines.push(`- lifetimes: ${l.count} significant polities, median ${l.median} y, ${l.longLived} lasting 300+ y, longest ${l.longest} y; synchrony ${r.synchrony.toFixed(3)}`);
+    lines.push(`- lifetimes: ${l.count} significant polities, median ${l.median} y, ${l.longLived} lasting 300+ y, longest ${l.longest} y; synchrony ${r.synchrony.toFixed(3)} (people ${r.population.synchrony.toFixed(3)})`);
     lines.push("");
   }
   return lines.join("\n");

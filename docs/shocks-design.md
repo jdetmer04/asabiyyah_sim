@@ -284,7 +284,7 @@ Each switch gets an `ABLATIONS` row and a named hypothesis:
 
 Each step ends with the batch (24 seeds) and, from step 2, the quick ablation. With all Phase 2 switches off the pinned hashes hold throughout.
 
-0. **Measures only.** Swing, collapse synchrony and φ_P go into `sim/validation.ts` and the batch report. No behavior change, so the hashes are unchanged. Run the 24-seed baseline; Jack sets the bars.
+0. **Measures only.** Swing, collapse synchrony and φ_P go into `sim/validation.ts` and the batch report. No behavior change, so the hashes are unchanged. Run the 24-seed baseline; Jack sets the bars. *Done Oct 21: swing 2%, collapse synchrony 0.99× (already passing), guards pass; see [history/2026-10-21-phase2-step0-measures.md](history/2026-10-21-phase2-step0-measures.md).*
 1. **Climate input, read by nothing.** The generator, the flood index, the harvest overlay and explain lines, with `harvests` off by default. Check by eye (Jack): margins volatile, Egypt independent of the alluvium, the alluvium's flood following northern rain. Check speed.
 2. **Harvests feed Rule 1; S̄ in the field pass; famine (F1).** Batch and quick ablation.
 3. **Devastation (D1).** Batch and quick ablation.
