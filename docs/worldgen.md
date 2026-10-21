@@ -446,6 +446,8 @@ The live preview approximates the pipeline in two ways:
   (off-grid entries are skipped by the report and the UI). `sim/validation.ts`
   bounds the alluvium to the Mesopotamia box (28.5–34°N, 43.5–49.5°E) and defines
   Egypt as 24.05–31.8°N, 29–33.6°E.
+- **Spec vs pipeline.** The spec says hex-center sampling and a HydroSHEDS check; the pipeline uses per-hex averages, routes on each hex's lowest pixel, and checks against landmark points instead.
+- **Small.** `check_rivers` would crash with no river edges. (Moved from STATUS.md, Oct 21.)
 - **Runtime.** `route` and `crop_rivers` loop in plain Python; the near_east full
   grid has ~106k vertices (1.6x Mesopotamia's ~67k).
 
