@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { init, Timeline } from "../sim/index";
+import { DENSE_SNAPSHOT_YEARS, SPARSE_SNAPSHOT_FACTOR } from "../sim/timeline";
 import { parseChmap } from "../ui/mapFile";
 
 const buf = readFileSync(new URL("../public/maps/mesopotamia.chmap", import.meta.url));
@@ -38,10 +39,12 @@ describe("milestone 5 on the Mesopotamia map", () => {
 
   // Every snapshot holds 14 per-cell Float32/Int32 arrays (culture is 3) and the
   // change record (21 bytes): 77 bytes per cell, plus the polity and city lists.
-  // On the Near East map (32,494 cells) that is ~2.7 MB per snapshot, ~325 MB
-  // for 6,000 years at one snapshot per 50 years. The budget is set there; the
-  // test fails if a new state variable pushes past it without a decision.
-  it("keeps 6,000 years of Near East snapshots within 350 MB", () => {
+  // On the Near East map (32,494 cells) that is ~2.7 MB per snapshot. The
+  // timeline keeps one per 50 years for the last 500 years and one per 200
+  // before that: 40 snapshots, ~110 MB, for 6,000 years (one per 50 years
+  // throughout would be ~330 MB). The test fails if a new state variable
+  // pushes past the budget without a decision.
+  it("keeps 6,000 years of Near East snapshots within 150 MB", () => {
     const sim = init(map, {}, 1);
     sim.step(600);
     const snap = sim.snapshot();
@@ -59,9 +62,10 @@ describe("milestone 5 on the Mesopotamia map", () => {
     // Polity and city lists grow with history; scale this map's to the Near East by cell count.
     const nearEast = 32494;
     const perSnapshot = perCell * nearEast + (other * nearEast) / cells;
-    const total = (perSnapshot * 6000) / 50;
-    console.log(`${perCell.toFixed(0)} bytes per cell; ${(perSnapshot / 1e6).toFixed(2)} MB per Near East snapshot; ${(total / 1e6).toFixed(0)} MB for 6,000 years`);
+    const count = DENSE_SNAPSHOT_YEARS / 50 + 6000 / (50 * SPARSE_SNAPSHOT_FACTOR);
+    const total = perSnapshot * count;
+    console.log(`${perCell.toFixed(0)} bytes per cell; ${(perSnapshot / 1e6).toFixed(2)} MB per Near East snapshot; ${(total / 1e6).toFixed(0)} MB for 6,000 years (${count} snapshots)`);
     expect(perCell).toBeLessThanOrEqual(80);
-    expect(total).toBeLessThan(350e6);
+    expect(total).toBeLessThan(150e6);
   });
 });

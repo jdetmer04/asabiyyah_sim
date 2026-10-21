@@ -5,10 +5,15 @@ import type { SimStats } from "./stats";
 
 /** Years between stats samples kept for the plots (matches the field interval). */
 const STATS_EVERY = 5;
+/** Snapshots stay every snapshotInterval years only this close to the furthest year computed... */
+export const DENSE_SNAPSHOT_YEARS = 500;
+/** ...and further back, only every this many intervals (200 years at the default 50): seeking there replays up to that far. */
+export const SPARSE_SNAPSHOT_FACTOR = 4;
 
 /**
  * Run history on top of a Sim: a full snapshot every `snapshotInterval`
- * years and a stats sample every few years, for everything computed so far
+ * years over the last DENSE_SNAPSHOT_YEARS (every SPARSE_SNAPSHOT_FACTOR
+ * intervals before that, to bound memory) and a stats sample every few years, for everything computed so far
  * (up to `maxYear`). Seeking restores the nearest earlier snapshot and
  * replays forward; the sim is deterministic, so the replayed history is the
  * one that was computed before. Changing config discards everything after
@@ -92,7 +97,17 @@ export class Timeline {
 
   private record(): void {
     const y = this.sim.year;
-    if (y % this.sim.config.snapshotInterval === 0 && !this.snapshots.has(y)) this.snapshots.set(y, this.sim.snapshot());
+    const every = this.sim.config.snapshotInterval;
+    if (y % every === 0 && !this.snapshots.has(y) && this.keeps(y)) {
+      this.snapshots.set(y, this.sim.snapshot());
+      // Thin out snapshots that have fallen behind the dense window.
+      if (y === this.maxYear) for (const old of [...this.snapshots.keys()]) if (!this.keeps(old)) this.snapshots.delete(old);
+    }
     if (y % STATS_EVERY === 0) this.stats.set(y, this.sim.stats());
+  }
+
+  /** Whether a snapshot at year y is kept: recent ones every interval, older ones sparser. */
+  private keeps(y: number): boolean {
+    return y > this.maxYear - DENSE_SNAPSHOT_YEARS || y % (this.sim.config.snapshotInterval * SPARSE_SNAPSHOT_FACTOR) === 0;
   }
 }
