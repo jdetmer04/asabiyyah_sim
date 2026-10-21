@@ -1,6 +1,7 @@
 /**
  * Batch runs over seeds, scored against the validation targets
- * (sim/validation.ts). Seeds are spread over parallel child processes.
+ * (sim/validation.ts). Runs go to parallel worker processes through one shared
+ * queue (every row and seed of an ablation at once).
  *
  *   npm run batch -- --seeds 1-12 --years 3000 --config '{"adminReachKm":40}'
  *
@@ -28,6 +29,7 @@
  */
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import { createGrid } from "../sim/grid";
@@ -85,55 +87,69 @@ function loadMap(name: string) {
   return parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
 }
 
-/** Child: run the given seeds and print one JSON score per line. */
-function runChild(args: Record<string, string>): void {
+/** One run for a worker: a seed under a config. */
+interface Task {
+  seed: number;
+  config: string;
+}
+
+/** Worker: reads tasks (one JSON per stdin line), prints one JSON score per line, in order. */
+async function runWorker(args: Record<string, string>): Promise<void> {
   const map = loadMap(args.map);
   const grid = createGrid(map.width, map.height);
-  const config = JSON.parse(args.config) as Partial<SimConfig>;
   const years = Number(args.years);
-  for (const seed of parseSeeds(args.seeds)) {
-    const sim = init(map, config, seed);
+  const lines = createInterface({ input: process.stdin });
+  for await (const line of lines) {
+    if (!line) continue;
+    const task = JSON.parse(line) as Task;
+    const sim = init(map, JSON.parse(task.config) as Partial<SimConfig>, task.seed);
     const rec = new RunRecorder(map, grid);
     while (sim.year < years) {
       sim.step(SAMPLE_EVERY);
       rec.sample(sim);
     }
-    process.stdout.write(JSON.stringify(scoreRun(seed, sim, rec, map)) + "\n");
+    process.stdout.write(JSON.stringify(scoreRun(task.seed, sim, rec, map)) + "\n");
   }
 }
 
-/** Runs the seeds over parallel child processes; prints one line per seed as it finishes. */
-async function runSeeds(seeds: number[], years: number, config: string, map: string, jobs: number): Promise<RunScore[]> {
-  const chunks: number[][] = Array.from({ length: jobs }, () => []);
-  seeds.forEach((s, i) => chunks[i % jobs].push(s));
+/**
+ * Runs every task over `jobs` worker processes sharing one queue: a worker
+ * gets the next task as soon as it finishes one. Workers start once, so the
+ * code they run is fixed when the batch starts. `label(i)` names task i in
+ * the progress lines. Returns the scores in task order.
+ */
+async function runTasks(tasks: Task[], years: number, map: string, jobs: number, label: (i: number) => string): Promise<RunScore[]> {
   const self = fileURLToPath(import.meta.url);
-  const results: RunScore[] = [];
-  await Promise.all(
-    chunks.map(
-      (chunk) =>
-        new Promise<void>((resolve, reject) => {
-          const child = spawn(
-            process.execPath,
-            ["--import", "tsx", self, "--child", "--seeds", chunk.join(","), "--years", `${years}`, "--config", config, "--map", map],
-            { stdio: ["ignore", "pipe", "inherit"] },
-          );
-          let buf = "";
-          child.stdout.on("data", (d: Buffer) => {
-            buf += d.toString();
-            let nl;
-            while ((nl = buf.indexOf("\n")) >= 0) {
-              const r = JSON.parse(buf.slice(0, nl)) as RunScore;
-              buf = buf.slice(nl + 1);
-              results.push(r);
-              const marks = r.targets.map((t) => (t.pass ? "✓" : "✗")).join("");
-              console.log(`  seed ${r.seed}: ${marks}`);
-            }
-          });
-          child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`child exited with ${code}`))));
-        }),
-    ),
-  );
-  return results.sort((a, b) => a.seed - b.seed);
+  const results: RunScore[] = new Array(tasks.length);
+  let next = 0;
+  const worker = () =>
+    new Promise<void>((resolve, reject) => {
+      const child = spawn(process.execPath, ["--import", "tsx", self, "--worker", "--years", `${years}`, "--map", map], {
+        stdio: ["pipe", "pipe", "inherit"],
+      });
+      let current = -1;
+      const give = () => {
+        if (next >= tasks.length) return child.stdin.end();
+        current = next++;
+        child.stdin.write(JSON.stringify(tasks[current]) + "\n");
+      };
+      let buf = "";
+      child.stdout.on("data", (d: Buffer) => {
+        buf += d.toString();
+        let nl;
+        while ((nl = buf.indexOf("\n")) >= 0) {
+          const r = JSON.parse(buf.slice(0, nl)) as RunScore;
+          buf = buf.slice(nl + 1);
+          results[current] = r;
+          console.log(`  ${label(current)}seed ${r.seed}: ${r.targets.map((t) => (t.pass ? "✓" : "✗")).join("")}`);
+          give();
+        }
+      });
+      child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`worker exited with ${code}`))));
+      give();
+    });
+  await Promise.all(Array.from({ length: Math.min(jobs, tasks.length) }, worker));
+  return results;
 }
 
 async function runParent(args: Record<string, string>): Promise<void> {
@@ -144,7 +160,7 @@ async function runParent(args: Record<string, string>): Promise<void> {
   const years = Number(args.years ?? 2000);
   const config = args.config ?? "{}";
   const map = args.map ?? "near_east";
-  const jobs = Math.max(1, Math.min(seeds.length, Number(args.jobs ?? availableParallelism() - 1)));
+  const jobs = Math.max(1, Number(args.jobs ?? availableParallelism() - 1));
   JSON.parse(config); // fail early on bad JSON
   mkdirSync(new URL("reports/", root), { recursive: true });
   if (ablate) {
@@ -155,7 +171,7 @@ async function runParent(args: Record<string, string>): Promise<void> {
 
   console.log(`${seeds.length} seeds x ${years} years on ${map}, ${jobs} processes, config ${config}`);
   const t0 = Date.now();
-  const results = await runSeeds(seeds, years, config, map, jobs);
+  const results = await runTasks(seeds.map((seed) => ({ seed, config })), years, map, jobs, () => "");
   const secs = (Date.now() - t0) / 1000;
 
   const md = report(results, { seeds, years, config, map, secs });
@@ -175,12 +191,12 @@ function seedSpec(seeds: number[]): string {
 async function runAblation(ablations: typeof ABLATIONS, seeds: number[], years: number, config: string, map: string, jobs: number, label: string): Promise<void> {
   const base = JSON.parse(config) as Partial<SimConfig>;
   const t0 = Date.now();
-  const rows: ((typeof ABLATIONS)[number] & { results: RunScore[] })[] = [];
-  for (const a of ablations) {
-    const cfg = { ...base, ...a.config };
-    console.log(`\n${a.name}: ${seeds.length} seeds x ${years} years on ${map}, config ${JSON.stringify(cfg)}`);
-    rows.push({ ...a, config: cfg, results: await runSeeds(seeds, years, JSON.stringify(cfg), map, jobs) });
-  }
+  // Every (row, seed) run goes into one queue, rows in order, so all workers stay busy.
+  const configs = ablations.map((a) => ({ ...base, ...a.config }));
+  console.log(`${ablations.length} rows x ${seeds.length} seeds x ${years} years on ${map}, ${jobs} processes`);
+  const tasks = configs.flatMap((cfg) => seeds.map((seed) => ({ seed, config: JSON.stringify(cfg) })));
+  const scores = await runTasks(tasks, years, map, jobs, (i) => `${ablations[Math.floor(i / seeds.length)].name}, `);
+  const rows = ablations.map((a, r) => ({ ...a, config: configs[r], results: scores.slice(r * seeds.length, (r + 1) * seeds.length) }));
   const secs = (Date.now() - t0) / 1000;
   const names = rows[0].results[0]?.targets.map((t) => t.name) ?? [];
   const mean = (r: RunScore[], f: (x: RunScore) => number) => r.reduce((a, x) => a + f(x), 0) / Math.max(1, r.length);
@@ -268,5 +284,5 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
 }
 
 const args = parseArgs(process.argv.slice(2));
-if (args.child) runChild(args);
+if (args.worker) await runWorker(args);
 else await runParent(args);
