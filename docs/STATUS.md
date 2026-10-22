@@ -22,13 +22,13 @@ Near East, held-out seeds 13–36, 2,000 years (year 0 = 3000 BCE, so a run ends
 | Collapse synchrony (guard) | 1.52: far-apart collapses 0.98× chance (bar ≤ 1.5×) | 24 |
 | State lifetimes (guard) | 1.23: median 368 y (range 150–450) | 24 |
 | Alluvial density (guard) | 1.37 (bar 60% of carrying capacity) | 24 |
-| Stasis (guard) | 1.13: 67.9% (bar ≥ 60%) | 24 |
+| Stasis (guard) | 1.28 (P25 1.20): 16.6% of 25-year windows of polities of 3+ cells (bar ≥ 13%, Oct 22; was 67.9% vs 60% counting every polity) | 24 |
 
 Phase 3 measures (reported, no bars): herders are 10.8% of all people (61% on the rain-fed dry margins); margins cycle −0.26 (herding rises in dry decades); raids take 1.8% of farmers' surplus; 38 takeovers a run, 3.9 founding a significant polity, **none ever holds half the alluvium or Egypt**; one polity holds ≥ 75% of Egypt's people on no seed, of the alluvium for 100+ years on 4/24. Polity births: 116 per century (151 before Phase 3); cohesion synchrony φ_A 0.27 (0.15 before), population φ_P 0.27.
 
 Reports: `reports/phase3-allon.md` (the defaults, paired against Phase 3 off, `phase3-step0`); `reports/ablation-phase3-quick.md` (each mechanism off in turn, 8 seeds); step-by-step paired batches `reports/phase3-step1` … `step5`. Older: `reports/ablation-phase2.md`.
 
-Mesopotamia (small test map, no Egypt; `reports/phase3-meso.md`): alluvial concentration 1.24, city-states 1.50, consolidation 1.0 (13/24, from 20/24 before Phase 3), highlands 9.19, rivers 3.38, swing 1.58, alluvial density 1.41, lifetimes 1.48; **stasis 0.42 fails on every seed, as before Phase 3** (0.38). Stasis counts any border change in 25 years, so it depends on hex size, and Jack expects Sumer to turn over faster than the rest of the Near East (Oct 21); its bar is set on the Near East. Births 39 per century (62 before). Here one polity holds ≥ 75% of the alluvium for 100+ years on 12/24 seeds.
+Mesopotamia (small test map, no Egypt; `reports/phase3-meso.md`): alluvial concentration 1.24, city-states 1.50, consolidation 1.0 (13/24, from 20/24 before Phase 3), highlands 9.19, rivers 3.38, swing 1.58, alluvial density 1.41, lifetimes 1.48; **stasis fails on every seed (8.9% against the Near East bar of 13%; 0.42 against the old bar, as before Phase 3: 0.38). Stasis counts any border change in 25 years, so it depends on hex size, and Jack expects Sumer to turn over faster than the rest of the Near East (Oct 21); its bar is set on the Near East. Births 39 per century (62 before). Here one polity holds ≥ 75% of the alluvium for 100+ years on 12/24 seeds.
 
 Cities (Near East, held-out seeds, 2,000 years, means from year 300):
 
@@ -75,8 +75,7 @@ Run times: `npm test` ~1.5 min; a 24-seed batch ~2.5 min; the quick ablation (14
 
 ## Known issues
 
-Still true as of Oct 22. Older items (superseded or fixed) are in [history/2026-10-18-known-issues.md](history/2026-10-18-known-issues.md).
-
+- **Founding floor side effects (Oct 22):** the Near East numbers above are from before it except stasis; with it Egypt is 19/24 (22 before; 4 worse, 1 better), consolidation 2.0, rivers 1.80, city-states 1.63. On Mesopotamia, consolidation fell (median 1.0 → 0.0; 13 → 4 of 24 seeds; the floor alone gives 7) and `milestone6` no longer asserts it (judged on the Near East); `milestone3` runs with the floor off. [history/2026-10-22-microstates.md](history/2026-10-22-microstates.md).
 - **States radiate evenly.** New states grow in all directions at once on open terrain, and territories on uniformly farmable land (the rain-fed north) are roundish. ROADMAP gap 9.
 - **Egypt is less united than its 22/24 suggests** (see Validation).
 - **No outsider dynasties at the cores** (Phase 3): takeovers happen on the margins (the Jezira, the southern Levant, Khorasan); Egypt has no herders beside it and the alluvium's states are out of the thin tribes' reach. Pushing more settled outsiders in (`settleMigration`) only flooded the margins.

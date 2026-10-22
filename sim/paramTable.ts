@@ -287,6 +287,30 @@ export const PARAMS = {
     doc: "Theta_h: pooled surplus (food/yr) of unclaimed land within reach above which a cell can found a polity (hinterland.ts)",
     def: 2500, min: 100, max: 20000, step: 100,
   }),
+  foundingFloor: bool({
+    group: "polities",
+    label: "founding floor",
+    doc: "A new polity's own cells must carry surplus of at least foundingFloorShare of theta (the bar fission already sets); a polity of at most microstateCells cells with no city that falls below it lapses (microstates, docs/history/2026-10-22-microstates.md)",
+    def: true,
+  }),
+  foundingFloorShare: num({
+    group: "polities",
+    label: "founding floor (× θ)",
+    doc: "Share of theta (scaled by cell area) the founding cell's own surplus must reach: the founder's power is its own cell's, not the pool's",
+    def: 0.5, min: 0, max: 2, step: 0.05,
+  }),
+  microstateLapseShare: num({
+    group: "polities",
+    label: "microstate lapse (× floor)",
+    doc: "A microstate lapses only below this share of the founding floor (hysteresis, so a polity founded just above the floor doesn't lapse and re-found as its surplus average drifts)",
+    def: 0.7, min: 0, max: 1, step: 0.05,
+  }),
+  microstateCells: num({
+    group: "polities",
+    label: "microstate size (cells)",
+    doc: "A polity of at most this many cells, with no city, whose surplus is below the founding floor lapses to unclaimed (0: never)",
+    def: 2, min: 0, max: 10, step: 1,
+  }),
   foundingProbability: num({
     group: "polities",
     label: "p founding probability",

@@ -48,6 +48,9 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
       case ChangeKind.Lapsed:
         why = `It revolted from ${polityRef(ch.from)} (owner's Π ${fmt(ch.pi)} &lt; R = ${fmt(ch.vs)}), but the revolt was too poor to found a state, so it was left unclaimed.`;
         break;
+      case ChangeKind.Dissolved:
+        why = `${polityRef(ch.from)} lapsed here: a polity of a few cells and no city, its surplus ${fmt(ch.pi)} below the founding floor's lapse bar ${fmt(ch.vs)}, so the land went back to unclaimed.`;
+        break;
       case ChangeKind.Founded:
         why =
           ch.pi > ch.vs

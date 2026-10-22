@@ -67,6 +67,7 @@ export const ABLATIONS: { name: string; what: string; tier: "hypothesis" | "give
   { name: "no switching", what: "farmers and herders never change livelihood", tier: "hypothesis", config: { switching: false } },
   { name: "no outer frontier", what: "herders don't count as others for cohesion", tier: "hypothesis", config: { outerFrontier: false } },
   { name: "no raids", what: "herders take no surplus", tier: "hypothesis", config: { raids: false } },
+  { name: "no founding floor", what: "any cell in a rich hinterland can found a one-cell polity, and microstates never lapse", tier: "hypothesis", config: { foundingFloor: false } },
   { name: "no takeovers", what: "herders never take over a state", tier: "hypothesis", config: { takeovers: false } },
   { name: "no marsh", what: "marsh cells farm and travel like dry land", tier: "given", config: { marsh: false } },
   { name: "no oases", what: "spring-fed land gets only rain and rivers", tier: "given", config: { oasis: false } },

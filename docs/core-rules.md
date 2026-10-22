@@ -209,6 +209,8 @@ Each cell connects to its 6 neighbors and to the 6 second-ring cells between the
 
 > **Revised (Oct 21, 2026, Phase 2).** With harvests on, the field pass (power, tribute, founding, fission) reads each cell's surplus averaged over ~`surplusMemory` (30) years instead of this year's: stores, treasuries and loyalty built over a generation. Surplus is a thin margin, so one season's would make power swing wildly; a 5-year mean tripled polity births. Details: [history/2026-10-21-phase2-step2-harvests.md](history/2026-10-21-phase2-step2-harvests.md).
 
+> **Revised (Oct 22, 2026; `foundingFloor`).** The founder owns one cell, so its power is that cell's surplus, not the pool's. A cell may found only if its own surplus ≥ `foundingFloorShare` × θ (per area), and a polity of ≤ `microstateCells` cells with no city lapses to unclaimed when its surplus is below `microstateLapseShare` × that floor. Without this, hundreds of one-cell polities of ~100–300 people existed that could never grow or be absorbed. Details: [history/2026-10-22-microstates.md](history/2026-10-22-microstates.md).
+
 ### Movement costs: rivers as barriers and highways
 
 The cost-distance graph treats a major river two ways: an obstacle to cross and a network to travel along. Both effects scale with river flow, so streams barely matter and only big rivers become frontiers and arteries.

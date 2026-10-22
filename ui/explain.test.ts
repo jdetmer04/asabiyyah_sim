@@ -22,7 +22,8 @@ describe("explain panel", () => {
       expect(ch.year).toBeLessThanOrEqual(sim.year);
       if (ch.kind === ChangeKind.Claimed || ch.kind === ChangeKind.Founded) expect(ch.pi).toBeGreaterThan(ch.vs);
       if (ch.kind === ChangeKind.Conquered) expect(ch.pi).toBeGreaterThan(1.2 * ch.vs * (1 - 1e-6));
-      if (ch.kind === ChangeKind.Split || ch.kind === ChangeKind.Lapsed) expect(ch.pi).toBeLessThan(ch.vs);
+      // A takeover (herders.ts) also records Split, with vs = 0.
+      if ((ch.kind === ChangeKind.Split && ch.vs > 0) || ch.kind === ChangeKind.Lapsed) expect(ch.pi).toBeLessThan(ch.vs);
       if (ch.kind === ChangeKind.Lapsed) expect(ch.to).toBe(0);
     }
   });

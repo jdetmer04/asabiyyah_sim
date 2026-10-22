@@ -37,8 +37,10 @@ const COLLAPSE_FALL = 0.5;
 export const LIFETIME_RANGE: readonly [number, number] = [150, 450];
 /** Alluvial density (guard): the alluvium's mean people over its carrying capacity, from SYNCHRONY_FROM, at least this. */
 export const DENSITY_BAR = 0.6;
-/** Stasis: at least this share of polity windows without border change. */
-export const STASIS_BAR = 0.6;
+/** Stasis: at least this share of polity windows without border change (polities of STASIS_MIN_CELLS+; baseline 16.6% on the Near East, bar ~0.8x it). */
+export const STASIS_BAR = 0.13;
+/** Stasis counts polities of at least this many cells (a one- or two-cell polity never changes hands, so it only pads the share). */
+export const STASIS_MIN_CELLS = 3;
 
 // Phase 3 measures (docs/pastoralists-design.md, section 9). Reported only, no bars yet.
 /** "Akkad moment": one polity holds at least this share of a region's people. */
@@ -417,14 +419,16 @@ export class RunRecorder {
     // Stasis: which polities' territory changed since the last sample.
     if (this.prevOwner) {
       const changed = new Uint8Array(nPol);
+      const cells = new Int32Array(nPol);
       const prev = this.prevOwner;
       for (let i = 0; i < owner.length; i++) {
+        if (owner[i] < nPol) cells[owner[i]]++;
         if (owner[i] === prev[i]) continue;
         if (owner[i] < nPol) changed[owner[i]] = 1;
         if (prev[i] < nPol) changed[prev[i]] = 1;
       }
       for (const p of polities) {
-        if (p.deathYear !== null || p.birthYear > sim.year - SAMPLE_EVERY) continue;
+        if (p.deathYear !== null || p.birthYear > sim.year - SAMPLE_EVERY || cells[p.id] < STASIS_MIN_CELLS) continue;
         this.stasisWindows++;
         if (!changed[p.id]) this.stasisStill++;
       }

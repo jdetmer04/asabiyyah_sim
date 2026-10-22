@@ -1,4 +1,4 @@
-import type { SimConfig } from "../config";
+import { hexScale, type SimConfig } from "../config";
 import type { EventLog } from "../events";
 import { ChangeKind, recordChange, type SimContext } from "../state";
 import { resistance } from "./asabiyya";
@@ -93,11 +93,13 @@ export function settlePolities(ctx: SimContext, config: SimConfig, log: EventLog
   const year = ctx.state.year;
   const n = owner.length;
   const count = new Int32Array(polities.length + 1);
+  const total = new Float64Array(polities.length + 1);
   const best = new Int32Array(polities.length + 1).fill(-1);
   for (let i = 0; i < n; i++) {
     const k = owner[i];
     if (k === 0) continue;
     count[k]++;
+    total[k] += Math.max(0, S[i]);
     if (best[k] < 0 || S[i] > S[best[k]]) best[k] = i;
   }
 
@@ -112,8 +114,20 @@ export function settlePolities(ctx: SimContext, config: SimConfig, log: EventLog
     }
   }
   const penalized = new Uint8Array(polities.length + 1);
+  // Microstates: a polity this small whose cells are too poor to found it lapses, as a breakaway group below theta does in fission.
+  const lapseBelow = config.foundingFloor && config.microstateCells > 0 ? config.microstateLapseShare * config.foundingFloorShare * config.foundingThreshold * hexScale(ctx.map.hexKm).area : 0;
+  const lapsed = new Uint8Array(polities.length + 1);
+  const lapsedTotal = new Float64Array(polities.length + 1);
   for (const p of polities) {
     if (p.deathYear !== null) continue;
+    if (lapseBelow > 0 && count[p.id] > 0 && count[p.id] <= config.microstateCells && total[p.id] < lapseBelow && bigCity[p.id] < 0) {
+      lapsed[p.id] = 1;
+      lapsedTotal[p.id] = total[p.id];
+      p.deathYear = year;
+      p.power = 0;
+      log.emit({ year, type: "died", polity: p.id, center: p.center });
+      continue;
+    }
     if (count[p.id] === 0) {
       p.deathYear = year;
       p.power = 0;
@@ -125,6 +139,11 @@ export function settlePolities(ctx: SimContext, config: SimConfig, log: EventLog
       penalized[p.id] = 1;
       log.emit({ year, type: "centerMoved", polity: p.id, from, to: p.center });
     }
+  }
+  for (let i = 0; i < n; i++) {
+    if (!lapsed[owner[i]]) continue;
+    recordChange(ctx.state.change, i, year, ChangeKind.Dissolved, owner[i], lapsedTotal[owner[i]], lapseBelow);
+    owner[i] = 0;
   }
   const keep = 1 - config.centerLossPenalty;
   for (let i = 0; i < n; i++) {

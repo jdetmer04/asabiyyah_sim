@@ -130,6 +130,8 @@ export const ChangeKind = {
   Lapsed: 4,
   /** Founded a polity: S_pool > Theta_h */
   Founded: 5,
+  /** A microstate (a polity of a few poor cells, no city) lapsed: surplus < the founding floor */
+  Dissolved: 6,
 } as const;
 export type ChangeKind = (typeof ChangeKind)[keyof typeof ChangeKind];
 
@@ -141,6 +143,7 @@ export type ChangeKind = (typeof ChangeKind)[keyof typeof ChangeKind];
  *   Conquered  pi = Pi_k,      vs = Pi_owner (the bar was (1 + h + omega wall) vs)
  *   Split, Lapsed  pi = Pi_owner, vs = R (the owner's Pi fell below R)
  *   Founded    pi = S_pool,    vs = Theta_h (hinterland.ts)
+ *   Dissolved  pi = the polity's surplus, vs = the lapse bar (founding floor x microstateLapseShare)
  */
 export interface ChangeRecord {
   /** Year of the last change (0 = never) */

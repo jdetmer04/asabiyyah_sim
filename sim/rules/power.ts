@@ -116,6 +116,7 @@ export function founding(ctx: SimContext, config: SimConfig, log: EventLog): voi
   const { area } = hexScale(map.hexKm);
   const year = ctx.state.year;
   const bar = config.hinterlandThreshold;
+  const floor = config.foundingFloor ? config.foundingFloorShare * config.foundingThreshold * area : 0;
   for (let i = 0; i < owner.length; i++) {
     if (!map.land[i] || owner[i] !== 0) continue;
     // Pooled surplus over the threshold, as (value - bar) / bar.
@@ -123,8 +124,10 @@ export function founding(ctx: SimContext, config: SimConfig, log: EventLog): voi
     // Cities outlive states: an unclaimed city with people re-founds a polity, whatever the surplus test says.
     const { cityAt, urban } = ctx.state;
     const city = config.cities && config.cityPersistence && cityAt[i] ? (config.foundingProbability * urban[i]) / config.cityRefoundRef : 0;
-    if (value <= bar && city <= 0) continue;
-    const yearly = Math.min(1, (value > bar ? (area * config.foundingProbability * (value - bar)) / bar : 0) + city);
+    // The founder's power is its own cell's surplus, not the pool's: below the floor it could never hold anything.
+    const viable = S[i] >= floor;
+    if ((value <= bar || !viable) && city <= 0) continue;
+    const yearly = Math.min(1, (value > bar && viable ? (area * config.foundingProbability * (value - bar)) / bar : 0) + city);
     const prob = 1 - (1 - yearly) ** config.fieldInterval;
     if (ctx.rng.next() >= prob) continue;
     const id = ctx.state.nextPolityId++;
