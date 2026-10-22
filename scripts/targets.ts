@@ -116,6 +116,9 @@ export function comparisonTable(base: RunScore[], results: RunScore[], baseName:
     ["Largest city", (x) => x.urban.meanLargest, 0],
     ["Urban % alluvium", (x) => 100 * x.urban.coreShare, 1],
     ["Urban % Egypt", (x) => 100 * x.urban.egyptShare, 1],
+    ["Alluvium held ≥ 75% (y)", (x) => x.outsiders?.coreHegemony ?? NaN, 0],
+    ["Egypt held ≥ 75% (y)", (x) => x.outsiders?.egyptHegemony ?? NaN, 0],
+    ["Dry margins % of people", (x) => 100 * (x.outsiders?.marginShare ?? NaN), 1],
   ];
   lines.push("", "| Measure (mean over seeds) | Before | After |", "| --- | --- | --- |");
   for (const [label, f, dp] of measures) lines.push(`| ${label} | ${mean(base, f).toFixed(dp)} | ${mean(results, f).toFixed(dp)} |`);

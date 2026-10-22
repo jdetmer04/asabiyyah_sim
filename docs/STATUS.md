@@ -4,7 +4,7 @@ Current state only. Last updated 2026-10-22, after the map cleanup and the water
 
 ## Where we are
 
-Two maps (Mesopotamia at 10 km, the Near East at 15 km, the default), the five core rules, and on top of them: wind-based river travel, marsh, oases, lakes and cataracts, culture with cultural frontiers, Phase 1 (cities, walls, war losses, persistence, nucleation) and Phase 2 (yearly harvests from rain and floods, power from a 30-year surplus average, devastation), and a map cleanup (rain corrected toward station normals, playas, river ends, the Kur, runoff from a monthly water balance, the upper Euphrates). Next: Phase 3; its design draft, [pastoralists-design.md](pastoralists-design.md), awaits Jack's answers. Still missing: an Uruk-class city (~40,000 people; the biggest city ever seen is ~30,000).
+Two maps (Mesopotamia at 10 km, the Near East at 15 km, the default), the five core rules, and on top of them: wind-based river travel, marsh, oases, lakes and cataracts, culture with cultural frontiers, Phase 1 (cities, walls, war losses, persistence, nucleation) and Phase 2 (yearly harvests from rain and floods, power from a 30-year surplus average, devastation), and a map cleanup (rain corrected toward station normals, playas, river ends, the Kur, runoff from a monthly water balance, the upper Euphrates). Next: Phase 3 step 1 (design approved: [pastoralists-design.md](pastoralists-design.md)). Still missing: an Uruk-class city (~40,000 people; the biggest city ever seen is ~30,000).
 
 ## Validation (current)
 
@@ -23,6 +23,8 @@ Near East, held-out seeds 13–36, 2,000 years (year 0 = 3000 BCE, so a run ends
 | State lifetimes (guard) | 1.23: median 371 y (range 150–450) | 24 |
 | Alluvial density (guard) | 1.26 (bar 60% of carrying capacity) | 24 |
 | Stasis (guard) | 1.14: 68.6% (bar ≥ 60%) | 24 |
+
+Phase 3 measures (reported only; `reports/phase3-step0.md`): one polity holds ≥ 75% of Egypt's people **on no seed**, and of the alluvium for 100+ years on 2/24. The rain-fed dry margins (100–300 mm, no river or oasis) hold 3.4% of people and fall a median 56% from peak.
 
 Reports: `reports/rivers-ne.md` and `-meso.md` (paired against the previous map, `runoff-ne`/`-meso`); `reports/session-ne.md` pairs the final map against the Phase 2 baseline (no target moves significantly); quick ablation with givens: `reports/ablation-mapclean-quick.md`; the last full ablation: `reports/ablation-phase2.md` (before the map cleanup). Polity births: 151 per century; cohesion synchrony φ_A 0.15, population φ_P 0.27.
 

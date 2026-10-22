@@ -122,6 +122,7 @@ Design: [pastoralists-design.md](pastoralists-design.md).
 
 - **Design approved** (Oct 22, Jack): herders are a second per-cell population with no polities of their own (option A). Rejected: pastoral polities holding pasture (B; fits later steppe empires, not the Bronze Age) and cells flipping whole between farming and herding (C; misses mixed zones like Mari's and the Zagros). The steppe–sown frontier uses a general livelihood term, not pastoral culture seeds (seeds would put the answer on the map). Takeovers reuse fission. Every rule change is a switchable variant until the last step.
 - **Raids feeding insecurity** (Oct 22, Jack): build it, but test what it does to walls, nucleation and devastation. Jack: being flexible when the data shows something unintended matters more than getting the first design exactly right.
+- **Step 0 measures** (Oct 22): hegemony uses 75% of a region's people held by one and the same polity ("Akkad moment"; 50% is already the unity bar). Dry margins are 100–300 mm of rain *without* river or oasis water: by rain alone they took in the alluvium (~100–150 mm) and read 27% of people. Reported only; no bars until herders exist.
 - **Docs fixes** (Oct 22): the highland region is land above 700 m, farmed or not (highland resistance is population-weighted, so unfarmed land counts for nothing; the code was right and the docs said "farmed"), and empty cells take culture from peopled neighbours without giving any (the culture.ts comment said they did neither). No behavior change.
 
 ## Map data

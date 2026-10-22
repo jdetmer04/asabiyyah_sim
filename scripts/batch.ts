@@ -296,6 +296,10 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     `Cities (means over seeds, from year 300): largest ${mean((r) => r.urban.meanLargest).toFixed(0)} people (biggest ever ${mean((r) => r.urban.largestEver).toFixed(0)}), ` +
       `rank-size slope ${mean((r) => r.urban.rankSize).toFixed(2)} (Zipf: -1), urban share of people ${(100 * mean((r) => r.urban.coreShare)).toFixed(1)}% in the alluvium` +
       `${results[0]?.targets.some((t) => t.name === "Egypt unifies easily") ? `, ${(100 * mean((r) => r.urban.egyptShare)).toFixed(1)}% in Egypt` : ""}.`,
+    `Outsiders (Phase 3, means over seeds): one polity held >= 75% of the alluvium for at most ${mean((r) => r.outsiders.coreHegemony).toFixed(0)} y ` +
+      `(${results.filter((r) => r.outsiders.coreHegemony >= 100).length}/${results.length} seeds reach 100 y), Egypt ${mean((r) => r.outsiders.egyptHegemony).toFixed(0)} y ` +
+      `(${results.filter((r) => r.outsiders.egyptHegemony >= 100).length}/${results.length}); dry margins (100–300 mm) hold ${(100 * mean((r) => r.outsiders.marginShare)).toFixed(1)}% of people, ` +
+      `largest fall ${(100 * mean((r) => r.outsiders.marginFall)).toFixed(1)}% (from year 500).`,
     "",
     "## Per seed",
     "",
@@ -306,6 +310,8 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     const l = r.lifetimes;
     const u = r.urban;
     lines.push(`- cities: largest ${u.meanLargest.toFixed(0)} (ever ${u.largestEver.toFixed(0)}), rank-size ${u.rankSize.toFixed(2)}, urban ${(100 * u.coreShare).toFixed(1)}% alluvium, ${(100 * u.egyptShare).toFixed(1)}% Egypt`);
+    const o = r.outsiders;
+    lines.push(`- outsiders: alluvium held >= 75% by one polity for ${o.coreHegemony} y, Egypt ${o.egyptHegemony} y; margins ${(100 * o.marginShare).toFixed(1)}% of people, largest fall ${(100 * o.marginFall).toFixed(1)}%`);
     lines.push(`- lifetimes: ${l.count} significant polities, median ${l.median} y, ${l.longLived} lasting 300+ y, longest ${l.longest} y; synchrony ${r.synchrony.toFixed(3)} (people ${r.population.synchrony.toFixed(3)})`);
     lines.push("");
   }

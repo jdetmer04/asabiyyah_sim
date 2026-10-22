@@ -202,7 +202,7 @@ The questions as asked:
 
 Each step ends with the 24-seed batch and, from step 2, the quick ablation. With `pastoralists` off the pinned hashes hold throughout.
 
-0. **Measures only:** takeovers, herders' share, margins cycle, Akkad moment. No behavior change.
+0. **Measures only:** takeovers, herders' share, margins cycle, Akkad moment. No behavior change. *Done Oct 22: hegemony (≥ 75% of a region) and the dry margins' share and fall; takeovers and herders' share come with the steps that create them. Baseline: Egypt never held ≥ 75%, the alluvium 100+ y on 2/24 seeds, margins 3.4% of people with a 56% fall. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 1. **Herders, read by nothing:** pasture potential, H, growth, migration, overlays and explain lines. Check densities and where they live against the record (Syrian steppe, Jezira margins, Zagros, Negev and Sinai, Libyan coast, Red Sea hills).
 2. **Switching** (Rowton): check margins cycle with the harvest field.
 3. **Outer frontier** (Rule 5). Egypt and the Akkad measure.

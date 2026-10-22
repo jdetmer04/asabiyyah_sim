@@ -40,6 +40,12 @@ export const DENSITY_BAR = 0.6;
 /** Stasis: at least this share of polity windows without border change. */
 export const STASIS_BAR = 0.6;
 
+// Phase 3 measures (docs/pastoralists-design.md, section 9). Reported only, no bars yet.
+/** "Akkad moment": one polity holds at least this share of a region's people. */
+export const HEGEMONY_SHARE = 0.75;
+/** The dry margins: land with this much rain (mm/yr), the steppe and the zone of uncertainty, where herders will live. */
+export const MARGIN_RAIN: readonly [number, number] = [100, 300];
+
 /** Regions the targets talk about, as cell masks. */
 export interface Regions {
   /** Southern alluvium: low (< 60 m) land in 28.5–34°N, 43.5–49.5°E (the Mesopotamia box, so the near_east map's Gulf coasts stay out). */
@@ -54,6 +60,8 @@ export interface Regions {
   egypt: Uint8Array;
   /** Number of land cells in `egypt` (0: the Egypt target isn't scored). */
   egyptCells: number;
+  /** Dry margins: land with MARGIN_RAIN rain (Phase 3; where herders will live). The recorder leaves out land watered by rivers or oases (the alluvium gets ~100–150 mm). */
+  margin: Uint8Array;
 }
 
 /** Minimum land cells for the map to count as containing Egypt. */
@@ -66,6 +74,7 @@ export function regions(map: WorldMap): Regions {
   const core = new Uint8Array(n);
   const highland = new Uint8Array(n);
   const egypt = new Uint8Array(n);
+  const margin = new Uint8Array(n);
   let egyptCells = 0;
   if (!map.lat || !map.lon) throw new Error("validation needs a map with lat/lon");
   for (let i = 0; i < n; i++) {
@@ -74,6 +83,7 @@ export function regions(map: WorldMap): Regions {
     const lon = map.lon[i];
     if (map.elevation[i] < 60 && lat >= 28.5 && lat < 34 && lon > 43.5 && lon < 49.5) core[i] = 1;
     if (map.elevation[i] > 700) highland[i] = 1;
+    if (map.rainfall[i] >= MARGIN_RAIN[0] && map.rainfall[i] < MARGIN_RAIN[1]) margin[i] = 1;
     if (lat >= 24.05 && lat < 31.8 && lon > 29 && lon < 33.6) {
       egypt[i] = 1;
       egyptCells++;
@@ -83,21 +93,26 @@ export function regions(map: WorldMap): Regions {
     egypt.fill(0);
     egyptCells = 0;
   }
-  return { core, highland, egypt, egyptCells };
+  return { core, highland, egypt, egyptCells, margin };
 }
 
 interface Sample {
   year: number;
-  /** Largest single polity's share of core population */
+  /** Largest single polity's share of core population, and its id (0 if nobody holds any) */
   coreLargest: number;
+  coreLeader: number;
   /** Polities holding >= 5% of core population */
   coreSignificant: number;
   /** Largest polity's share of all population */
   largest: number;
   /** Highland population ruled by polities centered in the lowlands, as a share of highland population */
   highlandForeign: number;
-  /** Largest single polity's share of Egypt's population (0 off the near_east map) */
+  /** Largest single polity's share of Egypt's population (0 off the near_east map), and its id */
   egyptLargest: number;
+  egyptLeader: number;
+  /** People on the rain-fed dry margins (Regions.margin, no river or oasis water), and their share of all people */
+  marginPeople: number;
+  marginShare: number;
   /** Biggest city's people */
   largestCity: number;
   /** Rank-size (Zipf) slope of cities with >= RANK_SIZE_MIN people, NaN with fewer than 5 */
@@ -221,7 +236,8 @@ export class RunRecorder {
   /** Call every SAMPLE_EVERY years. */
   sample(sim: Sim): void {
     const { P, owner, polities } = sim.state;
-    const { core, highland, egypt } = this.regions;
+    const { core, highland, egypt, margin } = this.regions;
+    const { riverAccess } = sim.statics;
     const { map, grid } = this;
     if (!this.heavyTiles.length) this.findHeavyTiles(sim);
     const nPol = polities.length + 1;
@@ -233,9 +249,11 @@ export class RunRecorder {
     let total = 0;
     let hlTotal = 0;
     let hlForeign = 0;
+    let marginPeople = 0;
     for (let i = 0; i < P.length; i++) {
       const k = owner[i];
       total += P[i];
+      if (margin[i] && riverAccess[i] === 0 && !(map.oasis?.[i] ?? 0)) marginPeople += P[i];
       pop[k] += P[i];
       if (core[i]) {
         coreTotal += P[i];
@@ -254,10 +272,16 @@ export class RunRecorder {
     let coreSignificant = 0;
     let largest = 0;
     let egyptLargest = 0;
+    let coreLeader = 0;
+    let egyptLeader = 0;
     for (let k = 1; k < nPol; k++) {
       if (total > 0) this.peakShare[k] = Math.max(this.peakShare[k] ?? 0, pop[k] / total);
-      if (egyptTotal > 0) egyptLargest = Math.max(egyptLargest, egyptPop[k] / egyptTotal);
+      if (egyptTotal > 0 && egyptPop[k] / egyptTotal > egyptLargest) {
+        egyptLargest = egyptPop[k] / egyptTotal;
+        egyptLeader = k;
+      }
       if (coreTotal > 0) {
+        if (corePop[k] / coreTotal > coreLargest) coreLeader = k;
         coreLargest = Math.max(coreLargest, corePop[k] / coreTotal);
         if (corePop[k] / coreTotal >= 0.05) coreSignificant++;
       }
@@ -291,11 +315,15 @@ export class RunRecorder {
       egyptUrban: egyptUrban / Math.max(1, egyptFed + egyptTotal),
       year: sim.year,
       coreLargest,
+      coreLeader,
       coreDensity: this.coreK > 0 ? coreTotal / this.coreK : 0,
       coreSignificant,
       largest,
       highlandForeign: hlTotal > 0 ? hlForeign / hlTotal : 0,
       egyptLargest,
+      egyptLeader,
+      marginPeople,
+      marginShare: total > 0 ? marginPeople / total : 0,
     });
 
     if (sim.year >= SYNCHRONY_FROM) {
@@ -406,6 +434,20 @@ export interface RunScore {
   sacksPerCentury: number;
   /** Share of polities founded (not split) on rain-fed land: no river access, marsh or oasis */
   rainfedFoundings: number;
+  /** Phase 3 measures (docs/pastoralists-design.md, section 9) */
+  /** Phase 3; missing in reports written before Oct 22, 2026 */
+  outsiders: OutsiderScore;
+}
+
+export interface OutsiderScore {
+  /** "Akkad moment": longest stretch (years) one polity held >= HEGEMONY_SHARE of the alluvium's people */
+  coreHegemony: number;
+  /** The same for Egypt (0 off the near_east map) */
+  egyptHegemony: number;
+  /** Mean share of all people living on the dry margins, from SYNCHRONY_FROM */
+  marginShare: number;
+  /** Largest fall of the margins' people from a running peak, from SYNCHRONY_FROM (0..1) */
+  marginFall: number;
 }
 
 export interface UrbanScore {
@@ -593,7 +635,35 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
     population,
     sacksPerCentury: (100 * sim.events.filter((e) => e.type === "sacked").length) / Math.max(1, sim.year),
     rainfedFoundings: rainfedShare(sim, map),
+    outsiders: outsiderScore(s),
   };
+}
+
+/** Phase 3 measures, reported only (docs/pastoralists-design.md, section 9). */
+function outsiderScore(s: Sample[]): OutsiderScore {
+  const mid = s.filter((x) => x.year >= SYNCHRONY_FROM);
+  let share = 0;
+  for (const x of mid) share += x.marginShare;
+  return {
+    coreHegemony: hegemony(s, (x) => x.coreLargest, (x) => x.coreLeader),
+    egyptHegemony: hegemony(s, (x) => x.egyptLargest, (x) => x.egyptLeader),
+    marginShare: mid.length ? share / mid.length : 0,
+    marginFall: largestFall(mid.map((x) => x.marginPeople)),
+  };
+}
+
+/** Longest stretch (years) in which one and the same polity held >= HEGEMONY_SHARE of a region's people. */
+function hegemony(samples: Sample[], share: (x: Sample) => number, leader: (x: Sample) => number): number {
+  let longest = 0;
+  let run = 0;
+  let prev = 0;
+  for (const x of samples) {
+    const k = share(x) >= HEGEMONY_SHARE ? leader(x) : 0;
+    run = k && k === prev ? run + 1 : k ? 1 : 0;
+    prev = k;
+    longest = Math.max(longest, run * SAMPLE_EVERY);
+  }
+  return longest;
 }
 
 function rainfedShare(sim: Sim, map: WorldMap): number {
