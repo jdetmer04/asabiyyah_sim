@@ -16,7 +16,7 @@ describe("herders (Phase 3 step 1)", () => {
     let some = 0;
     for (let i = 0; i < H.length; i++) {
       expect(H[i]).toBeGreaterThanOrEqual(0);
-      if (!map.land[i] || map.rainfall[i] <= 250) expect(H[i]).toBe(0);
+      if (!map.land[i] || map.rainfall[i] < 250) expect(H[i]).toBe(0);
       some += H[i];
     }
     expect(some).toBeGreaterThan(0);

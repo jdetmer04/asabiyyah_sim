@@ -55,7 +55,7 @@ Pasture feeds herds on land too dry, steep or poor to farm, and the stubble and 
 G_{max,i} = \text{pastureYield}\cdot \text{area}_i \cdot q(\text{rain}_i)\,(1 - m_i)(1 - p_i)
 ```
 
-- **q(rain)** ramps from 0 at `pastureRainMin` (100 mm) to 1 at `pastureRainFull` (300 mm), the same shape as farming's f but lower down. Forage grows roughly in proportion to rain (about 2 kg of edible dry matter per hectare per mm; Le Houérou and Hoste 1977). Above 300 mm more rain mostly makes farmland, not more pasture.
+- **q(rain)** = rain / `pastureRainFull` (300 mm), capped at 1, and 0 below `pastureRainMin` (100 mm): forage grows in proportion to rain (about 2 kg of edible dry matter per hectare per mm; Le Houérou and Hoste 1977). Above 300 mm more rain mostly makes farmland, not more pasture. *(As first designed it ramped from 0 at 100 mm; revised Oct 22.)*
 - **Nothing below 100 mm.** Before the dromedary (in wide use only after c. 1000 BCE; Sapir-Hen and Ben-Yosef 2013) sheep, goats and donkeys must drink every one to three days in summer, so the deep desert was empty. That also means Egypt's Western and Eastern deserts hold almost no herders; Libyans lived on the wetter coast and the oases' edges. Egypt's outer frontier will be thin, which is a finding, not something to tune away.
 - **No slope penalty.** Goats and sheep graze slopes farmers can't plough. That is what puts herders on mountains.
 - **Not on marsh or playa** (m, p as in Rule 1). Marsh has its own people (the Ma'dan's buffalo are already in marshYield).
@@ -145,8 +145,8 @@ The step that makes Gutians, Amorites, Kassites and Hyksos possible. It reuses f
 | Parameter | Meaning | Proposal |
 | --- | --- | --- |
 | `pastureYield` | Pasture food per km² at full pasture rain, relative to rain-fed farmland | 0.04 (gives ~1/15 of farmers' density; built Oct 22) |
-| `pastureRainMin`, `pastureRainFull` | Pasture ramps between these (mm) | 100, 300 |
-| `pastureFarmShare` (a) | How much farmland crowds out grazing | 0.7 |
+| `pastureRainMin`, `pastureRainFull` | No pasture below the first; in proportion to rain up to the second (mm) | 100, 300 |
+| `pastureFarmShare` (a) | How much farmland crowds out grazing | 0.9 (0.7 first; revised Oct 22) |
 | `herderMigration` | Herders' migration rate, multiple of m | 4 |
 | `switchRate` (s) | Livelihood switching rate | tuned so margins switch over decades |
 | `livelihoodDistance` | Extra cultural distance across the steppe–sown edge | d_ref (a full frontier) |
@@ -202,7 +202,7 @@ The questions as asked:
 Each step ends with the 24-seed batch and, from step 2, the quick ablation. With `pastoralists` off the pinned hashes hold throughout.
 
 0. **Measures only:** takeovers, herders' share, margins cycle, Akkad moment. No behavior change. *Done Oct 22: hegemony (≥ 75% of a region) and the dry margins' share and fall; takeovers and herders' share come with the steps that create them. Baseline: Egypt never held ≥ 75%, the alluvium 100+ y on 2/24 seeds, margins 3.4% of people with a 56% fall. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
-1. **Herders, read by nothing:** pasture potential, H, growth, migration, overlays and explain lines. Check densities and where they live against the record (Syrian steppe, Jezira margins, Zagros, Negev and Sinai, Libyan coast, Red Sea hills). *Done Oct 22 (`pastoralists`, off by default): herders 6.2% of people, 1/15 of farmers' density, 48% of the dry margins; Egypt's desert edges nearly empty; ~20% slower. Changes from section 5: pastureYield 0.04, crowding scaled by field room, no herder slope factor, no migration onto bare land. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
+1. **Herders, read by nothing:** pasture potential, H, growth, migration, overlays and explain lines. Check densities and where they live against the record (Syrian steppe, Jezira margins, Zagros, Negev and Sinai, Libyan coast, Red Sea hills). *Done Oct 22 (`pastoralists`, off by default): herders 7.3% of people, 60% of the dry margins; Egypt's desert edges nearly empty; ~15–20% slower. Changes from section 5: pastureYield 0.04, pasture proportional to rain (after Jack's overlay check), crowding 0.9 scaled by field room, no herder slope factor, no migration onto bare land. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 2. **Switching** (Rowton): check margins cycle with the harvest field.
 3. **Outer frontier** (Rule 5). Egypt and the Akkad measure.
 4. **Raids.** Watch stasis, highland urbanization, walls.

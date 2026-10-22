@@ -643,14 +643,14 @@ export const PARAMS = {
   pastureRainFull: num({
     group: "pastoralists",
     label: "pasture rain full (mm)",
-    doc: "Pasture ramps up to its full yield at this rain (forage grows ~in proportion to rain; Le Houerou and Hoste 1977)",
+    doc: "Pasture grows in proportion to rain up to this much, then stays full (forage ~ rain; Le Houerou and Hoste 1977)",
     def: 300, min: 100, max: 600, step: 10,
   }),
   pastureFarmShare: num({
     group: "pastoralists",
     label: "a pasture lost to fields",
     doc: "a: share of a cell's pasture that full farmland takes (fields first; stubble and fallow are left), scaled by how much of the cell can be fields",
-    def: 0.7, min: 0, max: 1, step: 0.05,
+    def: 0.9, min: 0, max: 1, step: 0.05,
   }),
   herderMigration: num({
     group: "pastoralists",

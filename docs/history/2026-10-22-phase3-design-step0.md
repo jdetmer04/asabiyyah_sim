@@ -78,4 +78,26 @@ Batch (seeds 13–36, `pastoralists: true`, `reports/phase3-step1.md`):
 - Herders are 6.2% of all people and 48% of the dry margins' people.
 - The margins' largest fall drops from 56% to 40%, because herders don't swing with harvests the way farmers do.
 
-**Speed:** 103 → 82 years/s on the Near East (alternating runs, 600 years). A profile puts herders at ~14% of run time, about the same as farmers' migration. That is the inherent cost of a second population that moves every year. A behavior-changing option, not taken: step herders every 2 years at twice the rate.
+**Speed:** 103 → 82 years/s on the Near East (alternating runs, 600 years). A profile puts herders at ~14% of run time, about the same as farmers' migration. That is the inherent cost of a second population that moves every year.
+
+### Revision after Jack's look at the overlays
+
+Jack's maps (herders per km², herders' share) showed the Syrian steppe, the Amorite homeland, darker than Anatolian farmland. There were two causes:
+
+- Pasture ramped from 0 at 100 mm, so 150 mm of steppe had a quarter of full pasture. The cited source (Le Houérou and Hoste) says forage grows *in proportion to* rain. The fix is q = rain / 300 mm, capped at 1, and 0 below 100 mm, where the water cutoff stays.
+- Full farmland left herders 30% of its pasture. The fix raises `pastureFarmShare` from 0.7 to 0.9.
+
+| Herders per km² | Before | Proportional | Proportional, crowding 0.9 (adopted) |
+| --- | --- | --- | --- |
+| Syrian steppe | 0.046 | 0.091 | 0.090 |
+| Dry 100–200 mm | 0.046 | 0.107 | 0.107 |
+| Dry 200–300 mm | 0.152 | 0.170 | 0.166 |
+| Anatolian plateau | 0.118 | 0.118 | 0.090 |
+| Above 400 mm | 0.112 | 0.112 | 0.090 |
+| All land (share) | 6.6% | 8.5% | 7.8% |
+
+Now the dry belt is the densest herder land, and the steppe matches the plateau. The Iranian plateau's share rises from 23% to 37%, the Negev and Sinai's from 24% to 34%, and the Marmarica holds 0.065 per km².
+
+Batch (`reports/phase3-step1.md`, rerun): every target unchanged. Herders are 7.3% of all people and 60% of the dry margins'. The margins' largest fall is 34%.
+
+**Herders every 2 years at twice the rate** (Jack: try it, but test). Herder fields match the yearly version closely: cell correlation 0.9994, mean absolute difference ~2%, and total and yearly volatility within 1% (seeds 13 and 14, years 900–1,000). The speed gain is small, though: alternating runs gave 84 → 88 years/s on average, with herders off at 100. **Not adopted.** About 5% doesn't pay for a second rhythm that switching (step 2) and the frontier (step 3) would have to respect.

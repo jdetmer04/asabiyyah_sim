@@ -24,7 +24,7 @@ Near East, held-out seeds 13–36, 2,000 years (year 0 = 3000 BCE, so a run ends
 | Alluvial density (guard) | 1.26 (bar 60% of carrying capacity) | 24 |
 | Stasis (guard) | 1.14: 68.6% (bar ≥ 60%) | 24 |
 
-Phase 3 measures (reported only; `reports/phase3-step0.md`): one polity holds ≥ 75% of Egypt's people **on no seed**, and of the alluvium for 100+ years on 2/24. The rain-fed dry margins (100–300 mm, no river or oasis) hold 3.4% of people and fall a median 56% from peak. With herders on (`reports/phase3-step1.md`): herders are 6.2% of people and 48% of the margins', and the run is ~20% slower (103 → 82 years/s).
+Phase 3 measures (reported only; `reports/phase3-step0.md`): one polity holds ≥ 75% of Egypt's people **on no seed**, and of the alluvium for 100+ years on 2/24. The rain-fed dry margins (100–300 mm, no river or oasis) hold 3.4% of people and fall a median 56% from peak. With herders on (`reports/phase3-step1.md`): herders are 7.3% of people and 60% of the margins', and the run is ~15–20% slower (~100 → ~84 years/s).
 
 Reports: `reports/rivers-ne.md` and `-meso.md` (paired against the previous map, `runoff-ne`/`-meso`); `reports/session-ne.md` pairs the final map against the Phase 2 baseline (no target moves significantly); quick ablation with givens: `reports/ablation-mapclean-quick.md`; the last full ablation: `reports/ablation-phase2.md` (before the map cleanup). Polity births: 151 per century; cohesion synchrony φ_A 0.15, population φ_P 0.27.
 

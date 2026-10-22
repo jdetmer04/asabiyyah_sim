@@ -12,7 +12,8 @@ import { capacityPerLabor, output } from "./production";
  *
  * Pasture potential, a second product of Rule 1:
  *   Gmax = yieldPerKm2 * area * pastureYield * q(rain) * (1 - marsh) * (1 - playa)
- * q ramps from 0 at pastureRainMin to 1 at pastureRainFull. No slope term:
+ * q = rain / pastureRainFull, capped at 1 (forage grows in proportion to
+ * rain; Le Houerou and Hoste 1977), and 0 below pastureRainMin. No slope term:
  * flocks graze slopes no one can plough, which puts herders on mountains.
  * Nothing below pastureRainMin: before the camel (c. 1000 BCE) herds had to
  * drink every one to three days, so the deep desert was empty. Marsh has its
@@ -35,10 +36,10 @@ export function computePastureStatics(map: WorldMap, grid: HexGrid, config: SimC
   const Lh = new Float32Array(n);
   const fieldRoom = new Float32Array(n);
   const ideal = config.yieldPerKm2 * (Math.sqrt(3) / 2) * map.hexKm * map.hexKm; // ideal flat rain-fed land, as production.ts
-  const span = Math.max(1e-6, config.pastureRainFull - config.pastureRainMin);
   for (let i = 0; i < n; i++) {
     if (!map.land[i]) continue;
-    const q = Math.min(1, Math.max(0, (map.rainfall[i] - config.pastureRainMin) / span));
+    const r = map.rainfall[i];
+    const q = r >= config.pastureRainMin ? Math.min(1, r / config.pastureRainFull) : 0;
     const wet = (1 - (map.marsh?.[i] ?? 0)) * (1 - (config.playa ? (map.playa?.[i] ?? 0) : 0));
     Gmax[i] = ideal * config.pastureYield * q * wet;
     Lh[i] = config.laborPerFood * Gmax[i];
