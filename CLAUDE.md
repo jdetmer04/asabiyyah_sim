@@ -32,7 +32,7 @@ Odd-r offset hexes; directions, edge ids and vertex ids are documented in `sim/g
 
 ## Mechanism switches
 - Hypotheses (always ablated): `culture`, `cultureFrontier`, `cities`, `walls`, `warCost`, `cityPersistence`, `nucleation`, `harvests`, `devastation` (and `rule5`, used by checks/milestone3). Rows that change nothing on the base config are skipped.
-- Givens (ablated with `--givens`): `marsh`, `oasis`, `windAssistRef: 0`, plus the settled rows "no culture" and "nearest-city tribute" (`cityAttraction: 0`).
+- Givens (ablated with `--givens`): `marsh`, `oasis`, `playa`, `windAssistRef: 0`, plus the settled rows "no culture" and "nearest-city tribute" (`cityAttraction: 0`).
 - Every new mechanism gets a switch and a row in `ABLATIONS` (scripts/batch.ts), a named historical hypothesis, an overlay and a validation target (docs/ROADMAP.md, "Rules for adding a mechanism").
 - **Retire decided switches.** Once a variant is adopted or rejected, delete its switch and old code path, and note "switch removed <date>" in core-rules.md.
 

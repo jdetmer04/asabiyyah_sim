@@ -10,7 +10,7 @@ This file is long. Read only the section for the rule you are changing, plus its
 
 | If you are touching | Read | Also |
 | --- | --- | --- |
-| Food potential, carrying capacity, irrigation, marsh and oasis food | [Rule 1](#rule-1--production-and-surplus) | decisions: Production |
+| Food potential, carrying capacity, irrigation, marsh and oasis food, playas | [Rule 1](#rule-1--production-and-surplus) | decisions: Production |
 | Growth, migration, the set-aside share σ | [Rule 2](#rule-2--population-growth-and-migration) | decisions: Population |
 | Founding polities, power, projection, λ | [Rule 3](#rule-3--polity-formation-and-power-projection) | decisions: Power and founding |
 | Travel cost, rivers, wind, marsh as a barrier, cataracts | [Movement costs](#movement-costs-rivers-as-barriers-and-highways) | decisions: Movement, rivers and wind |
@@ -145,6 +145,10 @@ Y_{max,i} = (1 - m_i)\left[f(\text{rain}_i)\, g(\text{slope}_i) + \beta \cdot \t
 A cell's oasis share o (map layer `oasis`, from `tools/pipeline/corrections/oases.json`) is land watered by springs or groundwater: it counts as fully irrigated whatever the rain or rivers, so riverAccess above becomes riverAccess + o (1 − riverAccess).
 
 > **Added (Oct 20, 2026; ROADMAP Phase 0).** Before this, places that lived on springs were empty or nearly so: Jericho, the Damascus Ghouta (the Barada is below the map's river threshold), Palmyra, the Western Desert oases of Egypt, Dilmun (Bahrain) and al-Hasa. Each oasis is a point with an area of spring-fed farmland, filled into the nearest hexes, so it means the same at any hex size. Areas are modern or early-modern extents: Jericho ~10 km² irrigated from Ein es-Sultan; the Ghouta 190–370 km² (200 used, Kurd Ali's 20 × 10 km); Palmyra ~4 km² (420 ha of gardens at the Efqa spring); northern Bahrain ~42 km² under cultivation today. The Egyptian oases and al-Hasa are rough estimates, marked as such in the file. No new parameter: oasis land uses the canal irrigation bonus β. `oasis: false` switches it off.
+
+A cell's playa share p (map layer `playa`, from `tools/pipeline/corrections/playas.json`) is the salt flat of a closed basin: it grows nothing, so the farmed part becomes (1 − m)(1 − p)[…], and canals don't spread onto a cell that is at least half playa.
+
+> **Added (Oct 22, 2026, Jack approved; map cleanup).** The Kavir's salt floor was farmed: a ~48 m³/s river (Khorasan runoff routed 500 km across the desert, with no losses) irrigated it, giving 115 farmed cells and the map's highest urban share. Salt crust grows nothing, whatever water reaches it. Eight polygons, each counting only the basin floor (Kavir ≤ 760 m, Namak, Hoz-e Soltan, Gavkhouni, Bakhtegan and Tashk, Maharloo, Sabkhat al-Jabbul, Jaz Murian), so the fans at the edges (Kashan, Garmsar, Varzaneh, Marvdasht) stay farmable. A given: `playa: false` switches it off (ablated with `--givens`).
 
 ```latex
 Y_i = Y_{max,i}\left(1 - e^{-P_i / L_i}\right) \qquad S_i = Y_i - c\,P_i

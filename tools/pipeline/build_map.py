@@ -4,7 +4,8 @@
   2. Average elevation, rainfall and slope over each hex; land = where
      WorldClim has data, minus coastline corrections (the ancient Gulf head,
      the Nile delta lagoons) and lakes (WorldClim has data over them).
-     Painted edits (land/sea, rainfall) apply here; marsh comes from polygons,
+     Rainfall is corrected toward station normals where WorldClim is far off.
+     Painted edits (land/sea, rainfall) apply here; marsh and playas come from polygons,
      oases from points with an area.
   3. Burn guide lines (ancient river courses) into the routing elevation,
      route runoff plus inflows from beyond the grid (the Nile) along hex
@@ -34,7 +35,9 @@ from .inflows import DEFAULT_INFLOWS, load_inflows
 from .landmarks import RIVER_CHECKS, SITES
 from .marsh import DEFAULT_MARSH, load_marsh, marsh_from_polygons, parse_marsh
 from .oases import DEFAULT_OASES, load_oases, oasis_layer
+from .playa import DEFAULT_PLAYAS, playa_layer
 from .paint import DEFAULT_PAINT, apply_land_cells, apply_rainfall, apply_river_edges, cells_at, load_paint, parse_rainfall
+from .stations import DEFAULT_STATIONS, load_stations, rain_correction
 from .rivers import RiverNetwork, main_stem, route, spilled_basins
 from .wind import U_FILE, V_FILE, wind_layer
 from .sample import (
@@ -176,6 +179,8 @@ def main() -> None:
     parser.add_argument(
         "--basin-report", action="store_true", help="list filled pits that spill a river (closed basins, but also gorges and guide ends)"
     )
+    parser.add_argument("--rain-stations", type=Path, default=DEFAULT_STATIONS, help="station rainfall normals JSON")
+    parser.add_argument("--no-rain-stations", action="store_true", help="keep WorldClim rainfall uncorrected")
     parser.add_argument("--guides", type=Path, default=DEFAULT_GUIDES, help="river guide lines JSON")
     parser.add_argument("--no-guides", action="store_true", help="route on terrain alone")
     parser.add_argument("--burn-depth", type=float, default=60.0, help="m to cut guide channels below terrain")
@@ -184,6 +189,8 @@ def main() -> None:
     parser.add_argument("--no-marsh", action="store_true", help="no marsh layer (all zeros)")
     parser.add_argument("--oases", type=Path, default=DEFAULT_OASES, help="spring and oasis points JSON")
     parser.add_argument("--no-oases", action="store_true", help="no oasis layer (all zeros)")
+    parser.add_argument("--playas", type=Path, default=DEFAULT_PLAYAS, help="salt flat polygons JSON")
+    parser.add_argument("--no-playas", action="store_true", help="no playa layer (all zeros)")
     parser.add_argument("--cataracts", type=Path, default=DEFAULT_CATARACTS, help="cataract marks JSON")
     parser.add_argument("--no-cataracts", action="store_true", help="no cataract marks")
     parser.add_argument(
@@ -222,6 +229,12 @@ def main() -> None:
     if "coast" in paint:
         print(f"  painted land/sea: {apply_land_cells(frame, paint['coast'].get('cells', []), land)} hexes changed")
     rainfall = np.where(land, np.nan_to_num(hex_mean(fine, rain_f, n_full)), 0.0)
+    if not args.no_rain_stations:
+        cx_m, cy_m = frame.hex_to_m(fx, fy)
+        factor, station_lines = rain_correction(load_stations(args.rain_stations), frame, fine, rain_f, cx_m, cy_m)
+        rainfall *= factor
+        print("\n".join(station_lines))
+        print(f"  station rain correction: {int((land & (np.abs(factor - 1) > 0.05)).sum())} land hexes changed by > 5%")
     if fine.res == SLOPE_RES_M:
         slope_f, slope_grid, slope_land = slope_magnitude(elev_f, fine.res), fine, land_f
     else:
@@ -247,6 +260,8 @@ def main() -> None:
         on_map = crop_mask(frame)
         oasis, oasis_lines = oasis_layer(load_oases(args.oases), full_lon, full_lat, land, box.hex_km, on_map)
         print("\n".join(oasis_lines))
+    playa = np.zeros(n_full, dtype=np.float32) if args.no_playas else playa_layer(args.playas, full_lon, full_lat, elevation, land)
+    print(f"  playa: {int((playa > 0).sum())} hexes")
     print(f"  sampled rasters ({time.time() - t0:.1f}s)")
 
     runoff_m = args.runoff_coef * np.maximum(0.0, rainfall - args.runoff_threshold) / 1000
@@ -273,7 +288,12 @@ def main() -> None:
         sinks = json.loads(args.lakes.read_text()).get("sinks", [])
         sink_cells = [int(c) for c in cells_at(frame, [(k["lon"], k["lat"]) for k in sinks], full=True) if c >= 0 and land[c]]
         print(f"  sinks: {len(sink_cells)} on the grid ({len(sinks)} listed)")
-    net = route(frame.full_width, frame.full_height, route_elev, land, runoff_m, cell_area, inflow_cells, sink_cells)
+    end_cells = []
+    if not args.no_lakes:
+        ends = json.loads(args.lakes.read_text()).get("riverEnds", [])
+        end_cells = [int(c) for c in cells_at(frame, [(k["lon"], k["lat"]) for k in ends], full=True) if c >= 0 and land[c]]
+        print(f"  river ends: {len(end_cells)} on the grid ({len(ends)} listed)")
+    net = route(frame.full_width, frame.full_height, route_elev, land, runoff_m, cell_area, inflow_cells, sink_cells, end_cells)
     print(f"  routed rivers ({time.time() - t0:.1f}s)")
     for v, depth, flow in spilled_basins(net, SPILL_REPORT_DEPTH, args.min_flow) if args.basin_report else []:
         vx, vy = vertex_position(frame.full_width, v)
@@ -326,11 +346,13 @@ def main() -> None:
             "guides": None if args.no_guides else args.guides.name,
             "burnDepth": args.burn_depth,
             "coast": None if args.no_coast else args.coast.name,
+            "rainStations": None if args.no_rain_stations else args.rain_stations.name,
             "lakes": None if args.no_lakes else args.lakes.name,
             "inflows": None if args.no_inflows else args.inflows.name,
             "cultures": None if args.no_cultures else args.cultures.name,
             "marsh": None if args.no_marsh else args.marsh.name,
             "oases": None if args.no_oases else args.oases.name,
+            "playas": None if args.no_playas else args.playas.name,
             "cataracts": None if args.no_cataracts else args.cataracts.name,
             "paint": args.paint.name if paint else None,
         },
@@ -351,6 +373,7 @@ def main() -> None:
         "lat": lat.astype(np.float32),
         "marsh": crop_cells(frame, marsh).astype(np.float32),
         "oasis": crop_cells(frame, oasis).astype(np.float32),
+        "playa": crop_cells(frame, playa).astype(np.float32),
         "cataract": cataract,
         "windX": wind_x,
         "windY": wind_y,

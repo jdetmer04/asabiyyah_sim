@@ -531,6 +531,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       ["slope", c.slope.toFixed(4)],
       ["marsh", c.marsh.toFixed(2)],
       ["oasis", c.oasis.toFixed(2)],
+      ["playa", c.playa.toFixed(2)],
       ["Ymax", fmt(c.Ymax)],
       ["river access", c.riverAccess.toFixed(2)],
       ["L", fmt(c.L)],

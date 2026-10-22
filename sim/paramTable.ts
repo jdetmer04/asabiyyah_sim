@@ -151,6 +151,12 @@ export const PARAMS = {
     doc: "Oases on: the spring-fed share of a cell is fully irrigated (Rule 1); off leaves it to rain and rivers",
     def: true,
   }),
+  playa: bool({
+    group: "production",
+    label: "playas on (salt flats unfarmed)",
+    doc: "Playas on: the salt-flat share of a cell grows nothing and canals don't spread onto it (Rule 1); off farms it like any land",
+    def: true,
+  }),
   // ---- Rule 2 · Population ----
   growthRate: num({
     group: "population",

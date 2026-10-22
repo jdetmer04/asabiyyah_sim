@@ -39,6 +39,18 @@
         [30.98, 31.45, "Sebennytic mouth, Burullus lagoon"],
         [30.95, 31.65, "sea"]
       ]
+    },
+    {
+      "name": "Kur (Fars)",
+      "notes": "Below the threshold of a big river but the water of the Marvdasht plain (Anshan at Tal-e Malyan, later Persepolis). Terrain routing turns it south into Maharloo; it ran east past Persepolis and Band-e Amir to Bakhtegan, where it ends at that lake's sink (lakes.json).",
+      "points": [
+        [52.38, 30.08, "Doroodzan gorge (modern dam; course unchanged)"],
+        [52.80, 29.93, "Marvdasht"],
+        [52.92, 29.86, "Pul-e Khan, below Persepolis"],
+        [53.05, 29.76, "Band-e Amir"],
+        [53.45, 29.62, "Kherameh"],
+        [53.90, 29.35, "Bakhtegan"]
+      ]
     }
   ]
 }

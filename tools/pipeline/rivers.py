@@ -8,7 +8,9 @@ runoff is then accumulated down that tree. An edge's flow is the flow of
 the vertex draining across it. Inflows (rivers entering from beyond the
 grid, e.g. the Nile) add a fixed discharge at a cell's lowest corner, and
 sinks (terminal playas of closed basins) make a cell's lowest corner an
-outlet, so the basin's water ends there instead of spilling.
+outlet, so the basin's water ends there instead of spilling. River ends
+(inland deltas on sloping ground, where a sink would be bypassed) cut the
+biggest-flow corner of a cell from its receiver, so the river stops there.
 """
 
 import heapq
@@ -58,10 +60,12 @@ def route(
     cell_area_m2: float,
     inflows: list[tuple[int, float]] | None = None,
     sinks: list[int] | None = None,
+    ends: list[int] | None = None,
 ) -> RiverNetwork:
     """`runoff_m` is per-cell yearly runoff depth in meters; `inflows` are
     (cell, m^3/s) pairs added at each cell's lowest corner; `sinks` are cells
-    whose lowest corner becomes an outlet."""
+    whose lowest corner becomes an outlet; `ends` are cells whose corner with
+    the most flow loses its receiver (the river ends there)."""
     n_cells = width * height
     n_vert = vertex_count(width, height)
 
@@ -133,10 +137,21 @@ def route(
             counter += 1
 
     # Accumulate from the most upstream vertices down.
-    flow = v_runoff.copy()
-    for v in reversed(order):
-        if down[v] >= 0:
-            flow[down[v]] += flow[v]
+    def accumulate() -> np.ndarray:
+        flow = v_runoff.copy()
+        for v in reversed(order):
+            if down[v] >= 0:
+                flow[down[v]] += flow[v]
+        return flow
+
+    flow = accumulate()
+    if ends:
+        for cell in ends:
+            row, col = divmod(cell, width)
+            v = max((vertex_id(width, col, row, k) for k in range(6)), key=lambda u: (flow[u], -u))
+            down[v] = -1
+            down_edge[v] = -1
+        flow = accumulate()
     flow_m3s = flow / SECONDS_PER_YEAR
 
     edge_flow = np.zeros(n_cells * 3, dtype=np.float32)

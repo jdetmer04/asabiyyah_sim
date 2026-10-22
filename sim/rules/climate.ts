@@ -182,12 +182,14 @@ export function computeClimateStatics(map: WorldMap, grid: HexGrid, config: SimC
     const f = Math.min(1, Math.max(0, (map.rainfall[i] - config.rainMin) / span));
     const m = config.marsh && map.marsh ? map.marsh[i] : 0;
     const o = config.oasis && map.oasis ? map.oasis[i] : 0;
+    // The farmed share: not marsh, not playa (production.ts).
+    const dry = (1 - m) * (1 - (config.playa && map.playa ? map.playa[i] : 0));
     const access = riverAccess[i] + o * (1 - riverAccess[i]);
-    const normal = (1 - m) * (f * g + config.irrigationBonus * access * (1 - f)) + m * config.marshYield;
+    const normal = dry * (f * g + config.irrigationBonus * access * (1 - f)) + m * config.marshYield;
     const k = normal > 0 ? 1 / normal : 0;
     farmRain[q] = map.rainfall[i] / span;
-    farmA[q] = (1 - m) * g * k;
-    farmB[q] = (1 - m) * config.irrigationBonus * k;
+    farmA[q] = dry * g * k;
+    farmB[q] = dry * config.irrigationBonus * k;
     farmC[q] = normal > 0 ? m * config.marshYield * k : 1;
     farmAccess[q] = riverAccess[i];
     farmOasis[q] = o;

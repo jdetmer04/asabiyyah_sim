@@ -6,7 +6,7 @@ import type { SimContext } from "../state";
 /**
  * Rule 1, static part: each cell's maximum food output.
  *
- *   Ymax = yieldPerKm2 * area * ( (1 - marsh) * farm + marsh * marshYield )
+ *   Ymax = yieldPerKm2 * area * ( (1 - marsh) * (1 - playa) * farm + marsh * marshYield )
  *   farm = f(rain) * g(slope) + beta * access * (1 - f),  access = riverAccess + oasis (1 - riverAccess)
  * Irrigation tops up the water rain doesn't supply, so it doesn't stack on
  * rain-fed yield (core-rules.md, Rule 1, "Revised").
@@ -25,6 +25,9 @@ import type { SimContext } from "../state";
  * The oasis share of a cell (map.oasis: springs and groundwater, from
  * corrections/oases.json) is fully irrigated whatever the rain or rivers:
  * Jericho, the Damascus Ghouta, Palmyra, the Egyptian oases, Dilmun.
+ * The playa share of a cell (map.playa: salt flats of closed basins, from
+ * corrections/playas.json) grows nothing whatever the water, and canals
+ * don't spread onto a cell that is mostly playa: the Kavir, Namak, Gavkhouni.
  * L, the labor scale, is proportional to Ymax so carrying capacity is too.
  */
 export interface ProductionStatics {
@@ -45,6 +48,7 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
   const L = new Float32Array(n);
   const riverAccess = new Float32Array(n);
   const source = new Int32Array(n).fill(-1);
+  const playaAt = (i: number) => (config.playa ? (map.playa?.[i] ?? 0) : 0);
 
   // River access at the bank.
   for (let i = 0; i < n; i++) {
@@ -71,7 +75,7 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
     next.set(riverAccess);
     nextSource.set(source);
     for (let i = 0; i < n; i++) {
-      if (!map.land[i] || map.slope[i] > config.irrigationMaxSlope) continue;
+      if (!map.land[i] || map.slope[i] > config.irrigationMaxSlope || playaAt(i) >= 0.5) continue;
       for (let d = 0; d < 6; d++) {
         const j = grid.neighbors[i * 6 + d];
         if (j < 0) continue;
@@ -98,7 +102,7 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
     // Canals supply only the water rain doesn't.
     const farm = f * g + config.irrigationBonus * access * (1 - f);
     const m = config.marsh ? (map.marsh?.[i] ?? 0) : 0;
-    Ymax[i] = config.yieldPerKm2 * areaKm2 * ((1 - m) * farm + m * config.marshYield);
+    Ymax[i] = config.yieldPerKm2 * areaKm2 * ((1 - m) * (1 - playaAt(i)) * farm + m * config.marshYield);
     L[i] = config.laborPerFood * Ymax[i];
   }
 

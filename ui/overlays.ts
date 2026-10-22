@@ -100,6 +100,13 @@ export const overlays: Overlay[] = [
     style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
   {
+    id: "playa",
+    label: "Playas",
+    unit: "salt-flat share",
+    values: ({ map }) => map.playa ?? new Float32Array(map.land.length),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
+  },
+  {
     id: "wind",
     label: "Prevailing wind",
     unit: "m/s (arrows: direction it blows toward)",

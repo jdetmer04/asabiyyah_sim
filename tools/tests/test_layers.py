@@ -118,3 +118,32 @@ def test_wind_is_rotated_into_the_grid_frame():
     assert np.allclose(np.hypot(gx, gy), 1.0, atol=1e-4) and (gx > 0.99).all()
     gx, gy = to_grid_frame(f, lon, lat, np.zeros_like(lon), -np.ones_like(lon), x, y)
     assert (gy > 0.99).all()
+
+
+def test_station_correction_fades_to_one_away_from_stations():
+    from pipeline.stations import DEADBAND, MAX_RATIO, Station, correction_field, station_logs
+
+    st = [Station("wet", 0, 0, 800.0), Station("agrees", 0, 0, 105.0), Station("dry", 0, 0, 50.0), Station("off", 0, 0, 100.0)]
+    logs = station_logs(st, np.array([200.0, 100.0, 400.0, np.nan]))
+    assert np.isclose(np.exp(logs[0]), 4.0)  # 800 / 200, at the cap
+    assert logs[1] == 0 and logs[3] == 0  # inside the deadband; no WorldClim value
+    assert np.isclose(np.exp(logs[2]), 1 / MAX_RATIO)  # 50 / 400 is clamped to 1/4
+    assert DEADBAND > 1.05
+    # One station at the origin with a x2 correction.
+    px = np.array([0.0, 30.0, 300.0])
+    f = correction_field(px, np.zeros(3), np.array([0.0]), np.array([0.0]), np.array([np.log(2.0)]))
+    assert 1.9 < f[0] <= 2.0 and 1.0 < f[1] < f[0] and abs(f[2] - 1) < 1e-3
+
+
+def test_playa_layer_marks_only_the_floor():
+    import json
+
+    from pipeline.playa import DEFAULT_PLAYAS, playa_layer
+
+    lon = np.array([54.0, 54.0, 52.34])  # Kavir floor, the same point higher up, Garmsar
+    lat = np.array([34.6, 34.6, 35.22])
+    elevation = np.array([720.0, 900.0, 850.0])
+    land = np.ones(3, dtype=bool)
+    assert playa_layer(DEFAULT_PLAYAS, lon, lat, elevation, land).tolist() == [1.0, 0.0, 0.0]
+    names = [p["name"] for p in json.loads(DEFAULT_PLAYAS.read_text())["polygons"]]
+    assert "Dasht-e Kavir" in names

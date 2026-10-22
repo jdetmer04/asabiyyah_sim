@@ -1,5 +1,6 @@
 import numpy as np
 
+from pipeline.grid import vertex_id
 from pipeline.rivers import SECONDS_PER_YEAR, route
 
 
@@ -72,3 +73,24 @@ def test_sink_ends_a_closed_basin_instead_of_spilling():
     # The sink's lowest corner is an outlet and gathers the bowl's water.
     v = lowest_corner(w, centre, sunk.vertex_elev)
     assert sunk.vertex_down[v] < 0 and sunk.vertex_flow[v] > 0
+
+
+def test_river_end_stops_a_river_on_sloping_ground():
+    # A tilted plane draining west to the map edge: every column's water runs off at x = 0.
+    w, h = 12, 6
+    rows, cols = np.divmod(np.arange(w * h), w)
+    elevation = 10.0 * cols + 1.0 * np.abs(rows - 3) + 100.0
+    land = np.ones(w * h, dtype=bool)
+    runoff = np.full(w * h, 0.1)
+    free = route(w, h, elevation, land, runoff, 1e8)
+    end = 3 * w + 6
+    cut = route(w, h, elevation, land, runoff, 1e8, ends=[end])
+    v = max((vertex_id(w, 6, 3, k) for k in range(6)), key=lambda u: (free.vertex_flow[u], -u))
+    assert cut.vertex_down[v] < 0
+    # The cut vertex keeps everything from upstream; nothing of it reaches the vertex it used to drain to.
+    assert cut.vertex_flow[v] == free.vertex_flow[v]
+    d = free.vertex_down[v]
+    assert cut.vertex_flow[d] < free.vertex_flow[d] - 0.5 * free.vertex_flow[v]
+    # Total water is conserved: it just leaves at a different outlet.
+    outlets = lambda net: net.vertex_flow[net.vertex_down < 0].sum()
+    assert np.isclose(outlets(cut), outlets(free))

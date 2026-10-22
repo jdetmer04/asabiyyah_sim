@@ -42,6 +42,24 @@ describe("Rule 1 statics", () => {
     expect(Ymax[barren]).toBeCloseTo(full / 2, 3);
   });
 
+  it("playa grows nothing and stops canals spreading onto it", () => {
+    const salt = makeTestMap(32, 24);
+    const before = computeStatics(salt, grid, defaultConfig);
+    // A cell that gets spread (not bank) irrigation: access below its best neighbour's.
+    const spread = salt.land.findIndex((l, i) => l === 1 && before.riverAccess[i] > 0 && before.Ymax[i] > 0 && !Array.from({ length: 6 }, (_, d) => grid.edgeOf[i * 6 + d]).some((e) => e >= 0 && salt.riverFlow[e] > 0));
+    expect(spread).toBeGreaterThanOrEqual(0);
+    const rich = before.Ymax.indexOf(Math.max(...before.Ymax));
+    salt.playa = new Float32Array(grid.cellCount);
+    salt.playa[rich] = 0.5;
+    salt.playa[spread] = 1;
+    const after = computeStatics(salt, grid, defaultConfig);
+    expect(after.Ymax[rich]).toBeCloseTo(before.Ymax[rich] / 2, 1);
+    expect(after.Ymax[spread]).toBe(0);
+    expect(after.riverAccess[spread]).toBe(0);
+    // Switched off, the layer changes nothing.
+    expect(Array.from(computeStatics(salt, grid, { ...defaultConfig, playa: false }).Ymax)).toEqual(Array.from(before.Ymax));
+  });
+
   it("raises Ymax when the irrigation bonus rises", () => {
     const lo = computeStatics(map, grid, { ...defaultConfig, irrigationBonus: 0.5 }).Ymax;
     const hi = computeStatics(map, grid, { ...defaultConfig, irrigationBonus: 2 }).Ymax;

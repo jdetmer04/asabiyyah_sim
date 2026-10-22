@@ -1,5 +1,7 @@
 # Notes for the map cleanup (from Phase 2, Oct 21, 2026)
 
+> **Done Oct 22** ([history/2026-10-22-map-cleanup.md](history/2026-10-22-map-cleanup.md)): station rain correction, playa layer, river ends for the Karakum rivers, a Kur guide, three oases. The "What looks wrong" table below is the state before that. Still open: low mountain runoff, a thin Marvdasht, the Kavir river itself (that file, "Left open").
+>
 > Advice, not instructions: what the Phase 2 session learned about the Near East map's weak spots, and what to keep in mind while fixing them. Read [worldgen.md](worldgen.md) section 10 for how the pipeline and correction files work; this file only adds what Phase 2 found. Jack's plan (Oct 21): a map cleanup session next, then Phase 3.
 
 ## Why the map matters more now

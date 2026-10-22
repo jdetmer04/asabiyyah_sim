@@ -50,6 +50,21 @@
       "name": "al-Hasa",
       "lon": 49.60, "lat": 25.40, "areaKm2": 85,
       "notes": "ROUGH ESTIMATE from the extent of the modern palm oasis (one of the world's largest). Dilmun's mainland hinterland in eastern Arabia."
+    },
+    {
+      "name": "Kashan (Fin spring; Tepe Sialk)",
+      "lon": 51.40, "lat": 33.97, "areaKm2": 30,
+      "notes": "ROUGH ESTIMATE, no ancient figure found. The Fin spring and qanats from the Karkas mountains water the Kashan fan at the Kavir's edge; Tepe Sialk stood beside it from the 6th millennium BCE. Rain (~140 mm) is too low for rain-fed farming and there is no river on our maps."
+    },
+    {
+      "name": "Damghan (Cheshmeh Ali; Tepe Hissar)",
+      "lon": 54.38, "lat": 36.15, "areaKm2": 30,
+      "notes": "ROUGH ESTIMATE, no ancient figure found. Springs and streams off the Alborz on the Damghan fan (~116 mm of rain, IRIMO); Tepe Hissar, a major site c. 4000-2000 BCE, stood on them."
+    },
+    {
+      "name": "Jiroft (Halil Rud; Konar Sandal)",
+      "lon": 57.80, "lat": 28.55, "areaKm2": 60,
+      "notes": "ROUGH ESTIMATE, no ancient figure found. The Halil Rud (~15 m^3/s, under our 15 m^3/s river threshold, like the Barada) irrigates the Jiroft plain; Konar Sandal, the centre of the 'Jiroft culture' c. 2500 BCE, stood on it."
     }
   ]
 }

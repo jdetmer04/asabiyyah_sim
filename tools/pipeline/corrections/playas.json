@@ -1,0 +1,28 @@
+{
+  "description": "Salt flats (playas, kavirs, sabkhas) of closed basins c. 3000 BCE: salt crust or saline marsh where nothing was farmed, whatever water reached them. Each land hex inside a polygon takes the largest value among `levels` ([maxElevation m, value]) whose maxElevation its mean elevation is at or below, so only the basin floor counts and the alluvial fans at the edges (Kashan, Garmsar, Semnan, Varzaneh, Marvdasht) stay farmable. Thresholds sit just above each floor in the 15 km hex means, which blend a small lake with its rim (Maharloo's lowest hex reads 1,519 m, the lake ~1,460), so they are set from the map, not the lake surface. Approximate outlines; the lakes of these basins were Pleistocene (the Kavir) or shallow and seasonal (Bakhtegan, Maharloo, Jabbul).",
+  "polygons": [
+    { "name": "Dasht-e Kavir", "notes": "The Great Salt Desert; its floor is 700-750 m in the hex means. The Kal-e Shur and Hableh Rud end on it.",
+      "levels": [[760, 1.0]],
+      "points": [[51.9, 34.9], [52.5, 35.4], [53.5, 35.35], [54.5, 35.55], [55.5, 35.45], [56.1, 35.0], [55.8, 34.3], [55.0, 33.85], [54.0, 33.95], [53.0, 34.2], [52.2, 34.45]] },
+    { "name": "Daryacheh-ye Namak", "notes": "Qom salt lake (~790 m), where the Qom Rud and Qara Su end.",
+      "levels": [[800, 1.0]],
+      "points": [[51.35, 34.6], [51.55, 35.05], [52.25, 35.05], [52.45, 34.7], [52.05, 34.4], [51.6, 34.4]] },
+    { "name": "Hoz-e Soltan", "levels": [[830, 1.0]],
+      "points": [[50.65, 34.85], [50.7, 35.1], [51.05, 35.1], [51.05, 34.85]] },
+    { "name": "Gavkhouni", "notes": "Terminal marsh and salt flat of the Zayandeh Rud (~1,470 m); the farmland of Varzaneh upstream is higher.",
+      "levels": [[1475, 1.0]],
+      "points": [[52.6, 32.0], [52.6, 32.45], [53.15, 32.45], [53.15, 32.0]] },
+    { "name": "Bakhtegan and Tashk", "notes": "Saline lakes at the end of the Kur (~1,560 m).",
+      "levels": [[1585, 1.0]],
+      "points": [[53.2, 29.2], [53.3, 29.75], [53.85, 29.85], [54.6, 29.6], [54.5, 29.1], [53.8, 29.05]] },
+    { "name": "Maharloo", "notes": "Salt lake southeast of Shiraz (~1,460 m; its hex reads 1,519); Shiraz is outside the polygon.",
+      "levels": [[1525, 1.0]],
+      "points": [[52.7, 29.35], [52.7, 29.65], [53.1, 29.65], [53.1, 29.35]] },
+    { "name": "Sabkhat al-Jabbul", "notes": "Salt lake southeast of Aleppo (~308 m).",
+      "levels": [[320, 1.0]],
+      "points": [[37.35, 35.9], [37.35, 36.15], [37.8, 36.15], [37.8, 35.9]] },
+    { "name": "Jaz Murian", "notes": "Hamun at the end of the Halil Rud and Bampur (~350 m); the Jiroft plain upstream stays farmable.",
+      "levels": [[370, 1.0]],
+      "points": [[58.3, 27.0], [58.3, 27.75], [59.6, 27.75], [59.6, 27.0]] }
+  ]
+}

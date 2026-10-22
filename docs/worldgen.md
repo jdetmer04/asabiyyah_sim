@@ -124,17 +124,26 @@ Lakes ([lakes.json](../tools/pipeline/corrections/lakes.json), `--lakes`,
 has data over every lake, so without them the Caspian, Van, Urmia, Tuz Gölü, Sevan and
 the Dead Sea are land, and their closed basins spill fake rivers (section 8).
 
-### 3.3a Painted edits, rainfall and marsh
+### 3.3a Painted edits, rainfall, marsh and playas
 
 Right after the coast, painted land/sea edits from `paint.json` apply (section 7a).
-Rainfall and slope are then sampled for the final land mask, and painted rainfall
-cells are set. The marsh layer ([marsh.py](../tools/pipeline/marsh.py)) is computed on
+Rainfall and slope are then sampled for the final land mask. Rainfall is then corrected
+toward station normals ([stations.py](../tools/pipeline/stations.py), `--rain-stations`,
+default [rain_stations.json](../tools/pipeline/corrections/rain_stations.json);
+`--no-rain-stations` for raw WorldClim): each station's normal over WorldClim (mean of
+fine pixels within 3 km) is a ratio; ratios within 15% count as 1 (they anchor the
+field), the rest are capped at ×4 either way. A hex's factor is the weighted mean of the
+stations' log ratios, weight `exp(-(d/60 km)^2 / 2) / (1 + (d/15 km)^2)`, plus a prior
+weight 0.05 on 1, so it fades to no correction ~50 km from any station. The build prints
+each station's ratio. Painted rainfall cells are set after it. The marsh layer ([marsh.py](../tools/pipeline/marsh.py)) is computed on
 the full grid from `--marsh` (default
 [ancient_marsh.json](../tools/pipeline/corrections/ancient_marsh.json); `--no-marsh`
 for none). Each land hex inside a polygon takes the largest `value` among the
 polygon's `levels: [[maxElevation, value], ...]` that its mean elevation is at or below.
 Painted marsh cells then set exact values. Sea is always 0. Marsh does not affect
-routing.
+routing. The playa layer ([playa.py](../tools/pipeline/playa.py), `--playas`, default
+[playas.json](../tools/pipeline/corrections/playas.json); `--no-playas`) uses the same
+polygons and levels: salt flats of closed basins, which the sim leaves unfarmed (Rule 1).
 
 The oasis layer ([oases.py](../tools/pipeline/oases.py)) comes from `--oases` (default
 [oases.json](../tools/pipeline/corrections/oases.json); `--no-oases` for none): points
@@ -189,7 +198,11 @@ Two additions ([inflows.py](../tools/pipeline/inflows.py), `route(..., inflows, 
   21.8°N), ~10 rows above the full-grid edge. The cell must be land.
 - **Sinks** (`sinks` in lakes.json): the lowest corner of a hex becomes an outlet,
   so a closed basin's water ends there and the land stays land (playas, terminal
-  marshes).
+  marshes). A sink only works at a local low point: a river on sloping ground flows past it.
+- **River ends** (`riverEnds` in lakes.json): after a first accumulation, the corner of
+  the hex with the most flow loses its receiver and flow is accumulated again, so the
+  river stops there wherever the ground slopes (inland deltas: the Tejen, the Murghab,
+  the Kopet Dag piedmont streams).
 
 After routing, each inflow's main stem (`main_stem`: its entry vertex down the
 receiver chain to the outlet) is printed. `--basin-report` prints
@@ -260,8 +273,8 @@ then each array at an 8-byte-aligned offset from the start of the file
 
 Header: `name`, `width`, `height`, `hexKm`, `projection` (proj4), `box`
 (`latMin/latMax/lonMin/lonMax`), `sources`, `params` (`runoffThreshold`,
-`runoffCoef`, `minFlow`, `routePercentile`, `guides`, `burnDepth`, `coast`, `lakes`,
-`inflows`, `marsh`, `oases`, `cataracts`, `paint`: file names, null when disabled), `paintEdits` (the full
+`runoffCoef`, `minFlow`, `routePercentile`, `guides`, `burnDepth`, `coast`, `rainStations`, `lakes`,
+`inflows`, `marsh`, `oases`, `playas`, `cataracts`, `paint`: file names, null when disabled), `paintEdits` (the full
 paint.json that was applied, or null), `landmarks` (`{name, lon, lat, x, y}`),
 `cultureSeeds` (see section 7), `version: 1`, and
 `arrays: {name: {dtype, offset, length}}` (length in elements). The writer iterates
@@ -277,6 +290,7 @@ until the header length is stable, since offsets depend on it.
 | `lon`, `lat` | f32 | cells | degrees at cell centers |
 | `marsh` | f32 | cells | marsh fraction 0..1 (optional) |
 | `oasis` | f32 | cells | spring-fed share 0..1 (optional) |
+| `playa` | f32 | cells | salt-flat share 0..1 (optional) |
 | `cataract` | u8 | vertices | 1 = cuts the river travel network (optional) |
 | `windX`, `windY` | f32 | cells | prevailing wind, m/s, grid frame (x right, y down; optional) |
 
@@ -286,7 +300,7 @@ own buffer, and returns a `WorldMap` ([sim/map.ts](../sim/map.ts); `validateMap`
 checks lengths). It uses only `name`, `width`, `height`, `hexKm`, `landmarks` and
 `arrays`, plus `paintEdits` for the paint tool. It ignores unknown arrays and throws
 on any missing required one, including `lon` and `lat`, which `WorldMap` declares
-optional. `marsh`, `oasis`, `cataract`, `windX` and `windY` are read with an optional getter, so maps
+optional. `marsh`, `oasis`, `playa`, `cataract`, `windX` and `windY` are read with an optional getter, so maps
 built before them still load; new layers should do the same.
 
 ## 6. River check report
@@ -310,6 +324,12 @@ is not checked. Mesopotamia passes 23/23 on-map entries (Diyarbakir, 37.91°N, i
 off its grid); near_east passes 37/37, including Carchemish and 13 Nile sites from
 Aswan to Sebennytos. The trailing nearest-sea lines (`SHORE_SITES`: Ur, Eridu,
 Lagash, Buto, when on the grid) check the coast corrections.
+
+Flow against real discharge: `npx tsx scripts/rivergauges.ts [map]` prints the biggest
+river edge near ~20 gauges next to an approximate natural mean flow (orders of
+magnitude). As of Oct 22 mountain rivers read 0.2–0.6 of real flow (Euphrates, Greater
+Zab, Karun, Seyhan) and some dry-land ones read high (Khabur, Great Menderes): the linear
+runoff rule is the suspect (decisions.md, "Map data").
 
 ## 7. Corrections workflow
 
@@ -371,6 +391,10 @@ Encoded now (c. 3000 BCE):
 - **Lakes and sinks** (`lakes.json`):
   - Lakes become sea: Caspian, Dead Sea, Van, Urmia, Tuz Gölü, Sevan.
   - Sinks: Namak, Hoz-e Soltan, Kavir, Gavkhouni, Bakhtegan, Maharloo, Jaz Murian, Lut, the Kopet Dag foreland, Konya, Akşehir-Eber, Burdur, Acıgöl, Jabbul, Ateibeh, Azraq.
+  - River ends: the Tejen delta (north of Geoksyur), the Kopet Dag piedmont streams before the Uzboy, the Murghab at the map's east edge.
+- **Kur (Fars)** guide (`ancient_rivers.json`): Doroodzan, Marvdasht, Pul-e Khan below Persepolis, Band-e Amir, Kherameh, Bakhtegan. Terrain alone sends it south into Maharloo.
+- **Playas** (`playas.json`): the floors of the Kavir (≤ 760 m), Namak, Hoz-e Soltan, Gavkhouni, Bakhtegan and Tashk, Maharloo, Sabkhat al-Jabbul and Jaz Murian.
+- **Rain stations** (`rain_stations.json`): 83 normals, mostly anchors; the large corrections are in the southern Zagros (up to ×4) and the dry basins of the plateau (down to ×0.5).
 
 ### 7a. Paint tool and paint.json
 
@@ -420,7 +444,7 @@ The live preview approximates the pipeline in two ways:
   Iran's playas drew straight rivers to the near_east map's eastern edge.
   - Lake Moeris (Faiyum) is deliberately not listed: as an outlet it captures the whole Nile.
   - Lake Nasser (a reservoir) stays land; the Nile crosses its flat surface to Aswan within about a hex of the old valley.
-- **No losses, no distributaries** (3.5).
+- **No losses, no distributaries** (3.5). Desert rivers that should die out in inland deltas need a river end (3.5); the Kavir's Kal-e Shur still carries ~48 m³/s onto the playa, which the playa layer leaves unfarmed.
 - **Projected rectangle vs lat/lon box.** Sized at mid-latitude and rectangular in
   LAEA, the grid misses the box corners: Mesopotamia loses Diyarbakir (37.91°N). The
   near_east inner grid's corners are about (24.2°E, 40.6°N), (61.7°E, 40.6°N),
@@ -511,17 +535,18 @@ Moved here from CLAUDE.md on 2026-10-21. What an agent needs to know when touchi
 Historical corrections live in `tools/pipeline/corrections/`:
 - river guide lines (burned into routing)
 - the Gulf coast
-- marsh polygons (`ancient_marsh.json`)
+- marsh polygons (`ancient_marsh.json`) and playa polygons (`playas.json`)
+- rain station normals (`rain_stations.json`)
 - cataract marks
 - oasis points with an area in km² (`oases.json`)
 - `paint.json`, exported by the app's paint tool and applied last if present.
 
 Rerun the pipeline after changing any of them and check its river report.
 
-Layers added after the first maps (`marsh`, `oasis`, `cataract`, `windX`/`windY`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
+Layers added after the first maps (`marsh`, `oasis`, `playa`, `cataract`, `windX`/`windY`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
 
 Two maps: `mesopotamia` (10 km) and `near_east` (15 km, the app's default). The "Map" dropdown lists `public/maps/index.json`, which `build_map` updates. Both are built with all defaults; every correction file applies to both (entries off a box's grid are ignored). The others:
-- `lakes.json`: lakes become sea, and `sinks` end closed basins. WorldClim has data over lakes, and the priority flood spills every closed basin as a fake river.
+- `lakes.json`: lakes become sea, `sinks` end closed basins, and `riverEnds` end rivers on sloping ground (inland deltas). WorldClim has data over lakes, and the priority flood spills every closed basin as a fake river.
 - `inflows.json`: the Nile enters at Wadi Halfa.
 
 The prevailing wind (`wind.py`) is the per-cell annual mean wind vector from NCEP/NCAR reanalysis (`uwnd`/`vwnd.mon.ltm.nc` in tools/data/raw), rotated into grid coordinates (`windX`/`windY`, m/s, y down).

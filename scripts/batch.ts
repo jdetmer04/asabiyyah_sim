@@ -65,6 +65,7 @@ export const ABLATIONS: { name: string; what: string; tier: "hypothesis" | "give
   { name: "no devastation", what: "insecure land produces as much as peaceful land", tier: "hypothesis", config: { devastation: false } },
   { name: "no marsh", what: "marsh cells farm and travel like dry land", tier: "given", config: { marsh: false } },
   { name: "no oases", what: "spring-fed land gets only rain and rivers", tier: "given", config: { oasis: false } },
+  { name: "no playas", what: "salt flats farm like any land (canals spread onto them)", tier: "given", config: { playa: false } },
   { name: "no wind rule", what: "every river is towed upstream (windAssistRef 0)", tier: "given", config: { windAssistRef: 0 } },
   { name: "no culture", what: "both culture switches off: the pre-culture sim", tier: "given", config: { culture: false, cultureFrontier: false } },
   { name: "nearest-city tribute", what: "no gravity: cells pay their nearest city (cityAttraction 0)", tier: "given", config: { cityAttraction: 0 } },

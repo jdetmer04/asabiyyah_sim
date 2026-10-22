@@ -9,20 +9,22 @@ An **ancient-world history sim**: zero-player, on real terrain, where states, ci
 1. **Plausible history.** Runs should resemble the Bronze Age Near East in *pattern*, across many seeds: city-states before territorial states, Egypt unifying more easily than Sumer, empires rising and breaking, highlands and marshes resisting. It should not reproduce dates or events.
 2. **Watchable history.** Like leaving a Paradox game in observer mode: a story worth coming back to. Names, chronicles and city identities make it readable. The story layer only *reads* the mechanisms; it never steers them.
 
-## Where we are (Oct 21)
+## Where we are (Oct 22)
 
-Phases 0–2 are built. On the Near East (seeds 13–36, 2,000 years) every target holds at median ≥ 1, including Phase 2's population swing; alluvial concentration's margin is thin, and Egypt (20/24) still tends not to stay united. What exists and the numbers: [STATUS.md](STATUS.md).
+Phases 0–2 and a map cleanup are built. On the Near East (seeds 13–36, 2,000 years) every target holds at median ≥ 1, including Phase 2's population swing; Egypt passes 23/24 but still tends not to stay united. What exists and the numbers: [STATUS.md](STATUS.md).
 
 ## Next up, in order
 
 Jack's direction (Oct 21): proceed down the phases. Each phase ends when its targets pass on held-out seeds and the ablation table is updated. A design doc goes to Jack before building anything big, as culture-design.md and cities-design.md did.
 
-1. **Map cleanup** (Jack, Oct 21): arid closed basins (the Kavir's irrigated salt playa, the missing Kur and empty Anshan, rain on the southern Iranian coast). Advice and evidence: [map-cleanup-notes.md](map-cleanup-notes.md).
-2. **Phase 3: outsiders** (pastoralists). Needs a design doc for Jack first.
-3. Then take stock (Jack), and Phases 4–7 in order (below).
+1. **Phase 3: outsiders** (pastoralists). Needs a design doc for Jack first.
+2. Then take stock (Jack), and Phases 4–7 in order (below).
 
 Alongside the phases (unscheduled; pick up when a phase touches them):
 
+- **Runoff rule** (map, for Jack): mountain rivers read 0.2–0.6 of real flow (Euphrates, Greater Zab, Karun, Seyhan) and a few dry-land ones high (`scripts/rivergauges.ts`). A nonlinear, Budyko-like rule would fix both but changes every river; before Phase 3 if pastoralists' margins depend on it. [history/2026-10-22-map-cleanup.md](history/2026-10-22-map-cleanup.md), "Left open".
+
+- **Civilization everywhere at once** (Jack, Oct 22): the Kura–Aras lowland and the Caspian coast hold people at ~0.8–0.9 of the alluvium's density, and the Anatolian plateau ~0.45 (history: far less). Causes: farming everywhere at year 0, no forest or temperature in Rule 1. Candidates in [history/2026-10-22-map-cleanup.md](history/2026-10-22-map-cleanup.md), "Sanity check".
 - **Gap 9: states radiate evenly in open terrain.** Jack's main concern for the later phases (see the gaps below). Check whether Phase 3 (pastoralists), Phase 4 (trade) or Phase 6 (technology) curb it before adding a rule.
 - **Uruk-class city.** The biggest city ever seen is ~30,000; Uruk had ~40,000. Probably needs most farmers within a day's walk to live in town under constant war, or trade and centrality (Phase 4). From cities-design.md, "Still missing".
 - **Delta marsh and Egypt.** Marsh's refuge cost in the northern Nile delta holds Egypt back (14 → 22/24 without marsh, Oct 20 ablation). The delta polygon, or marsh's refuge cost on a sailed river, is worth a look. [history/2026-10-20-phase0-ablation.md](history/2026-10-20-phase0-ablation.md).
@@ -70,6 +72,7 @@ Not allowed: mechanisms that exist to force an outcome (a bonus for "Egypt" poli
 - **Consolidation** (Oct 21). Switches retired, ablation tiered, pinned hashes, ~40% speed-up, median-score targets. [history/2026-10-21-consolidation.md](history/2026-10-21-consolidation.md).
 - **Docs cleanup** (Oct 21): this reorganization.
 - **Phase 2: harvests and devastation** (Oct 21). Yearly rain and floods (mean-preserving, own Rng), power from a 30-year surplus average, devastation, δ 0.0075; famine and pressure tried and rejected. Design: [shocks-design.md](shocks-design.md) ("As built"); logs: Phase 2 steps 0–5 in [history/](history/), the adoption in [history/2026-10-21-phase2-step5-adopted.md](history/2026-10-21-phase2-step5-adopted.md).
+- **Map cleanup** (Oct 22): rain corrected toward 83 station normals (WorldClim under-reads the southern Zagros 2–4×), a playa layer (a given), river ends for the Karakum rivers, a Kur guide, oases for Sialk, Hissar and Jiroft. Alluvial concentration 1.09 → 1.17 (24/24), Egypt 23/24; rivers as frontiers 1.47 → 1.25 (not significant). [history/2026-10-22-map-cleanup.md](history/2026-10-22-map-cleanup.md).
 - **Parameter table** (Oct 21): every parameter (name, label, doc, default, slider range, group) is defined once in `sim/paramTable.ts`; `SimConfig`, `defaultConfig` and the slider panel (with docs as tooltips) are derived from it. A test checks that each entry has a group, label, doc and a default inside its range. Left out: a separate `unit` field, because units are already in labels and docs and a second copy would drift.
 
 ## Phases still to do
@@ -118,7 +121,7 @@ Targets stay patterns across seeds, checked on held-out seeds 13–36 over 2,000
 | Target | Status | Data |
 | --- | --- | --- |
 | Alluvial concentration, city-states first, consolidation then fragmentation, highland resistance, rivers as frontiers | passing | spec |
-| Egypt unifies easily | 22/24 (Oct 21) | spec |
+| Egypt unifies easily | 23/24 (Oct 22) | spec |
 | **State lifetimes**: a spread of short and long-lived polities, with some lasting centuries | guard: median 150–450 y (now 352) | historical king lists, coarse |
 | **Stasis**: a measurable share of polity-years without border change | guard: ≥ 60% (now 73%) | none (judgment) |
 | **Desynchronized cycles**: rises and falls not in step across regions | guard: collapse synchrony ≤ 1.5× chance (now 0.99×); φ_A, φ_P reported | none |
