@@ -129,3 +129,25 @@ Adopted gauges (map / real): Euphrates 1.12 (Carchemish), 1.30 (Hit); Tigris 1.2
 Sim side: yearly floods from per-cell normal runoff and its marginal rate, and runoff split over six corners (exact rebuild; the one-corner shortcut was 17% off on the Greater Zab).
 
 Batch (24 seeds, vs the map before the water balance, `mapclean-ne`): no significant change. Alluvial concentration 1.17 → 1.14 (22/24), rivers as frontiers 1.25 → 1.56 (21/24), consolidation 23/24, Egypt 23 → 20/24 (↓4 ↑1). Mesopotamia: rivers as frontiers 5.09 → 3.77 (↓19 ↑5; more 100+ m³/s rivers), alluvial density −0.02 (↓17 ↑7), the rest unchanged. Speed −8–9% (busier map). Reports: `reports/runoff-ne.md`, `reports/runoff-meso.md`.
+
+## Catchments (later on Oct 22)
+
+Jack: fix what's left with rivers and the map if net positive. Routed basin area above each gauge vs the real basin (km², before → after):
+
+| Basin | Before | After | Real | What was wrong |
+| --- | --- | --- | --- | --- |
+| Euphrates (Carchemish) | 110,100 | 110,000 | ~120,000 | (fixed earlier) |
+| Tigris (Mosul) | 62,800 | 53,800 | ~54,900 | the Great Zab's Hakkari course ran to it |
+| Great Zab (Eski Kelek) | 13,300 | 22,900 | ~20,500 | the same |
+| Karun (Ahvaz) | 63,600 | 61,300 | ~60,000 | (briefly 5,000 while a Karkheh trench captured it) |
+| Karkheh (Susa) | 21,200 | 45,000 | ~43,000 | the Gamasiab and Qarasu ran to the Diyala |
+| Seyhan (Adana) | 5,100 | 16,800 | ~20,000 | the Zamantı ran to the Kızılırmak, the Göksu to the Ceyhan |
+| Ceyhan | 9,500 | 23,800 | ~21,000 | it ran down the Karasu into the Orontes |
+
+Flows (map / real) after: Euphrates 1.12 and 1.30, Tigris 1.03 (Mosul) and 0.97 (Baghdad), Great Zab 0.63, Lesser Zab 0.65, Karun 0.58, Karkheh 1.30, Ceyhan 0.89, Seyhan 0.48, Orontes 0.94. Gauge score 0.28.
+
+Lesson: a deep (300 m) trench that ends in a plain is a pit that pulls in rivers a hex or two away (the Dez, then the Karun). Deep burns belong in mountains; in plains keep 60 m and keep two hexes from other rivers.
+
+Tried: Hargreaves PET with a fixed daily range (score ~1.0: it doubles evaporation). Three more IRIMO stations (Farsan, Aleshtar, Borujen); climate-data.org values are model output and were not used.
+
+Batch vs the previous map (`rivers-ne` vs `runoff-ne`): city-states first 1.66 → 1.53 (↓17 ↑7), alluvial concentration 1.14 → 1.14 (↓15 ↑6), Egypt 20 → 18/24, the rest unchanged; Mesopotamia rivers as frontiers 3.77 → 4.48 (↓7 ↑17), stasis 0.42 → 0.38 (↓18 ↑6). The final map against the Phase 2 baseline (`session-ne`): nothing significant (alluvial concentration 1.09 → 1.14 ↓9 ↑12; city-states 1.53 → 1.53 ↓16 ↑8; Egypt 20 → 18; swing 1.34 → 1.41 ↓8 ↑16; lifetimes 1.18 → 1.23 ↓7 ↑14). The milestone 6 check now asks 3 of 4 seeds for city-states first (the 24-seed Mesopotamia batch passes 24/24).

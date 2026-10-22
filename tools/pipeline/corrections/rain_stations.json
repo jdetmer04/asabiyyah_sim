@@ -83,6 +83,9 @@
     {"name": "Behbahan", "lon": 50.24, "lat": 30.6, "mm": 317.0, "source": "IRIMO 1993-2010"},
     {"name": "Golpayegan", "lon": 50.29, "lat": 33.45, "mm": 274.0, "source": "IRIMO 1992-2005"},
     {"name": "Lordegan", "lon": 50.83, "lat": 31.51, "mm": 555.0, "source": "IRIMO 1995-2010"},
-    {"name": "Garmsar", "lon": 52.34, "lat": 35.22, "mm": 121.0, "source": "approx. (Wikipedia text)"}
+    {"name": "Garmsar", "lon": 52.34, "lat": 35.22, "mm": 121.0, "source": "approx. (Wikipedia text)"},
+    {"name": "Farsan", "lon": 50.57, "lat": 32.26, "mm": 494.0, "source": "IRIMO 2005-2013 (Chaharmahalmet)"},
+    {"name": "Borujen", "lon": 51.30, "lat": 31.97, "mm": 254.0, "source": "IRIMO (Wikipedia text)"},
+    {"name": "Aleshtar", "lon": 48.26, "lat": 33.86, "mm": 459.0, "source": "IRIMO 1997-2010"}
   ]
 }

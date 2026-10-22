@@ -12,32 +12,32 @@ Near East, held-out seeds 13–36, 2,000 years (year 0 = 3000 BCE, so a run ends
 
 | Target | Median score (P25) | Seeds passing |
 | --- | --- | --- |
-| Alluvial concentration | 1.14 (P25 1.10) | 22 |
-| City-states first | 1.66 | 22 |
+| Alluvial concentration | 1.14 (P25 1.04) | 22 |
+| City-states first | 1.53 (P25 1.08) | 21 |
 | Consolidation, then fragmentation | 1.0 (coarse: it counts episodes) | 23 |
 | Highland resistance | at the cap | 24 |
-| Rivers as frontiers | 1.56 (P25 1.11) | 21 |
-| Egypt unifies easily | n/a | 20/24 |
-| Population swing | 1.41: the median tile's largest fall is 36.1% (bar 25%) | 24 |
-| Collapse synchrony (guard) | 1.54: far-apart collapses 0.99× chance (bar ≤ 1.5×) | 24 |
-| State lifetimes (guard) | 1.22: median 368 y (range 150–450) | 24 |
+| Rivers as frontiers | 1.41 (P25 1.10) | 20 |
+| Egypt unifies easily | n/a | 18/24 |
+| Population swing | 1.41: the median tile's largest fall is 35.6% (bar 25%) | 24 |
+| Collapse synchrony (guard) | 1.47: far-apart collapses 1.02× chance (bar ≤ 1.5×) | 24 |
+| State lifetimes (guard) | 1.23: median 371 y (range 150–450) | 24 |
 | Alluvial density (guard) | 1.26 (bar 60% of carrying capacity) | 24 |
 | Stasis (guard) | 1.14: 68.6% (bar ≥ 60%) | 24 |
 
-Reports: `reports/runoff-ne.md` and `-meso.md` (paired against the map before the water balance, `mapclean-ne`/`-meso`, which were paired against the Phase 2 baselines); quick ablation with givens: `reports/ablation-mapclean-quick.md`; the last full ablation: `reports/ablation-phase2.md` (before the map cleanup). Polity births: 150 per century; cohesion synchrony φ_A 0.15, population φ_P 0.27.
+Reports: `reports/rivers-ne.md` and `-meso.md` (paired against the previous map, `runoff-ne`/`-meso`); `reports/session-ne.md` pairs the final map against the Phase 2 baseline (no target moves significantly); quick ablation with givens: `reports/ablation-mapclean-quick.md`; the last full ablation: `reports/ablation-phase2.md` (before the map cleanup). Polity births: 151 per century; cohesion synchrony φ_A 0.15, population φ_P 0.27.
 
-Mesopotamia (small test map, no Egypt): alluvial concentration 1.21, city-states 1.67, consolidation 1.0 (19/24), highlands at the cap, rivers 3.77 (5.09 before the water balance: the Zabs and Diyala now carry 100+ m³/s), swing 1.68, alluvial density 1.37, lifetimes 1.41; **stasis 0.42 (25%) fails on every seed, as it did before Phase 2**. Stasis counts any border change in 25 years, so it depends on hex size (10 km cells give a polity many more cells that can flip); and Jack expects Sumer to turn over faster than the rest of the Near East (Oct 21). Its bar is set on the Near East.
+Mesopotamia (small test map, no Egypt): alluvial concentration 1.21, city-states 1.72, consolidation 1.0 (20/24), highlands at the cap, rivers 4.48, swing 1.65, alluvial density 1.37, lifetimes 1.38; **stasis 0.38 fails on every seed, as it did before Phase 2**. Stasis counts any border change in 25 years, so it depends on hex size (10 km cells give a polity many more cells that can flip); and Jack expects Sumer to turn over faster than the rest of the Near East (Oct 21). Its bar is set on the Near East.
 
 Cities (Near East, held-out seeds, 2,000 years, means from year 300):
 
 | | Near East | Mesopotamia |
 | --- | --- | --- |
-| Largest city, mean / biggest ever | 20,000 / 30,300 | 17,700 / 26,000 |
+| Largest city, mean / biggest ever | 19,500 / 29,500 | 17,700 / 26,300 |
 | Rank-size slope (Zipf is −1) | −0.63 | −0.74 |
-| Urban share, alluvium / Egypt | 20.4% / 17.4% | 18.4% (alluvium) |
-| Polity births per century | 150 | 63 |
+| Urban share, alluvium / Egypt | 20.1% / 16.8% | 18.8% (alluvium) |
+| Polity births per century | 151 | 62 |
 
-How Egypt looks (Jack, Oct 21): it passes (20/24; 23/24 on the map before the water balance, not a significant change), but it still tends not to stay politically united, and no polity unifies the alluvium the way Akkad did (ROADMAP open questions).
+How Egypt looks (Jack, Oct 21): it passes (18/24 now, 20/24 at the Phase 2 baseline; no step of the map cleanup moved it significantly), but it still tends not to stay politically united, and no polity unifies the alluvium the way Akkad did (ROADMAP open questions).
 
 Cost of the urban fix (Oct 21): bigger cities pull borders around themselves, which cost rivers as frontiers at the time; Jack accepted it (his concern is states radiating evenly, gap 9). With Phase 2, rivers score 1.47.
 
@@ -77,14 +77,14 @@ Still true as of Oct 21. Older items (superseded or fixed) are in [history/2026-
 
 - **States radiate evenly.** New states grow in all directions at once on open terrain, and territories on uniformly farmable land (the rain-fed north) are roundish. ROADMAP gap 9.
 - **Egypt is less united than its 23/24 suggests** (see Validation).
-- **Some rivers are still off** (`scripts/rivergauges.ts`, since the water balance): the Greater Zab 0.35 of real flow, Karun and Karkheh 0.6, Seyhan 0.19 (its routed catchment is a quarter of the real one); the Khabur 3.8× and Great Menderes and Jordan ~2×. Catchment errors (Seyhan, Karkheh, Khabur) and Zagros crest rain (the station correction leaves wet spots at Koohrang and Yasuj with ~550 mm between) are the next suspects.
+- **Some rivers are still off** (`scripts/rivergauges.ts`): routed basins are within ~15% of real ones (but the Khabur, 1.7×, and Jordan), yet the Greater and Lesser Zab, Karun and Seyhan carry ~0.5–0.65 of their real flow and the Khabur (karst), Great Menderes, Jordan and Qom Rud ~2×+. The Zagros crest rain is patchy (wet spots at Koohrang and Yasuj, ~550 mm between) for want of sourced crest stations.
 - **Anshan's plain is still thin** (~60 people per cell): hex-mean slope mixes the Marvdasht plain with mountains, so canals barely spread, and its rain (~245 mm) is only partly corrected. The Kavir's river (~48 m³/s) still runs onto the playa, which grows nothing. [history/2026-10-22-map-cleanup.md](history/2026-10-22-map-cleanup.md).
 - **Rivers as frontiers is noisy:** one-hex map changes move its median by ~0.2 (1.44 → 1.25 from three playa hexes); judge it on paired tests, not one batch.
 - **Civilization everywhere at once:** the Kura–Aras lowland and Gilan–Mazandaran are about as dense as the alluvium (Rule 1 has no forest or temperature, and farming starts everywhere). ROADMAP, "Civilization everywhere at once".
 - **Highland towns** (Zagros, Urmia) are more urban than before Phase 2 (6.5% vs 4.4%): frequent border wars feed nucleation. Phase 3's pastoralists are the expected fix. Towns empty and refill faster than before (`townLeaveYears`, kept at 0, would fix that; revisit in Phase 4).
 - **Scale effects left alone:** the asabiyya frontier band is one hex wide (15 km on the Near East map), and migration and expansion speed are per edge. Rivers as frontiers transfers worst to 15 km.
 - **Marsh sits mostly outside unified states (Oct 18):** whenever one polity holds more than half the alluvium, 84% of marsh people stay outside it (dry land: 43%). Mostly geography (the marsh is at the southern edge), and likely higher than history, where Akkad, Ur III and Babylon held the south.
-- **The milestone 6 check is fragile under parameter changes:** it runs 4 seeds and needs 3/4 per target. Judge changes on the batch, not on that check.
+- **The milestone 6 check is fragile under parameter changes:** it runs 4 seeds and needs 3/4 per target (city-states first too, since Oct 22). Judge changes on the batch, not on that check.
 - **Owned cells that become unfarmed after a config change** (e.g. β → 0) stay owned.
 - **Paint tool limits:**
   - The live preview doesn't reroute rivers: a painted-on river edge isn't navigable, and navigable courses change through guide lines.

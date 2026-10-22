@@ -339,12 +339,13 @@ Lagash, Buto, when on the grid) check the coast corrections.
 
 Flow against real discharge: `npx tsx scripts/rivergauges.ts [map]` prints the biggest
 river edge near ~20 gauges next to an approximate natural mean flow (orders of
-magnitude). Since the water balance and the upper Euphrates guides (Oct 22): the
-Euphrates, Tigris, Sefid Rud, Zayandeh, Kur and Orontes are within ~30%; the Greater
-Zab (0.35), Karun and Karkheh (0.6) and Seyhan (0.19) read low, the Khabur (3.8×),
-Great Menderes and Jordan (~2×) high. A mismatch can be the catchment, not the runoff:
-compare routed basin areas with real ones (the Euphrates above Carchemish drained 67,000
-km² of ~120,000 before its guides).
+magnitude). After the water balance and the catchment guides (Oct 22) every
+checked basin's routed area is within ~15% of the real one except the Khabur (1.7×) and
+the Jordan (1.4×). Flows: the Euphrates, Tigris, Ceyhan, Orontes, Sefid Rud, Kura,
+Zayandeh and Kur within ~30%; the Greater and Lesser Zab, Karun and Seyhan ~0.5–0.65
+(Zagros and Taurus crest rain), the Khabur (3.8×, karst), Great Menderes, Jordan and
+Qom Rud (~2×) high. A mismatch can be the catchment, not the runoff: compare routed
+basin areas with real ones first.
 
 ## 7. Corrections workflow
 
@@ -407,6 +408,7 @@ Encoded now (c. 3000 BCE):
   - Lakes become sea: Caspian, Dead Sea, Van, Urmia, Tuz Gölü, Sevan.
   - Sinks: Namak, Hoz-e Soltan, Kavir, Gavkhouni, Bakhtegan, Maharloo, Jaz Murian, Lut, the Kopet Dag foreland, Konya, Akşehir-Eber, Burdur, Acıgöl, Jabbul, Ateibeh, Azraq.
   - River ends: the Tejen delta (north of Geoksyur), the Kopet Dag piedmont streams before the Uzboy, the Murghab at the map's east edge.
+- **Catchment guides** (Oct 22; why each: decisions.md, "Map data"): the Zamantı and Göksu (Seyhan), Gamasiab–Seymareh and the Kermanshah Qarasu (upper Karkheh), the Karkheh past Susa, the Dez to Band-e Qir, the upper Great Zab through Hakkari, the Ceyhan through the Taurus. 300 m burns in mountains only: a deep trench ending in a plain is a pit that pulls in neighbouring rivers.
 - **Upper Euphrates** guides (`ancient_rivers.json`, burn depth 300 m): the Karasu (Erzurum, Erzincan, Kemah, Keban), the Murat (Malazgirt, the Muş plain, Genç, Palu, Keban) and Keban–Samsat–Birecik–Carchemish. Without them both source rivers routed into the Tigris.
 - **Kur (Fars)** guide (`ancient_rivers.json`): Doroodzan, Marvdasht, Pul-e Khan below Persepolis, Band-e Amir, Kherameh, Bakhtegan. Terrain alone sends it south into Maharloo.
 - **Playas** (`playas.json`): the floors of the Kavir (≤ 760 m), Namak, Hoz-e Soltan, Gavkhouni, Bakhtegan and Tashk, Maharloo, Sabkhat al-Jabbul and Jaz Murian.

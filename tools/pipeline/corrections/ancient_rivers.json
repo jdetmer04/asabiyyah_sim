@@ -36,6 +36,109 @@
       ]
     },
     {
+      "name": "Zamanti (upper Seyhan)",
+      "notes": "From Pinarbasi through the Taurus to the Goksu confluence and Adana. Terrain routing turned it north near Develi into the Kizilirmak (the routed Seyhan basin was 5,000 of ~20,000 km^2).",
+      "burnDepth": 300,
+      "points": [
+        [36.40, 38.70, "Pinarbasi"],
+        [35.80, 38.42, "Tomarza"],
+        [35.42, 38.08, "Yahyali"],
+        [35.45, 37.75, "Zamanti gorge"],
+        [35.40, 37.55, "Aladag (confluence with the Goksu)"],
+        [35.33, 37.20, "Seyhan gorge"],
+        [35.32, 37.00, "Adana"]
+      ]
+    },
+    {
+      "name": "Goksu (Seyhan)",
+      "notes": "Past Feke to the Zamanti; terrain routing sent it to the Ceyhan.",
+      "burnDepth": 300,
+      "points": [
+        [36.45, 38.45, "Sariz"],
+        [35.91, 37.81, "Feke"],
+        [35.60, 37.62, "Saimbeyli road"],
+        [35.40, 37.55, "Aladag (confluence with the Zamanti)"]
+      ]
+    },
+    {
+      "name": "Gamasiab and Seymareh (upper Karkheh)",
+      "notes": "From Nahavand west past Bisotun, then south as the Seymareh to Pol-e Dokhtar. Terrain routing sent the Gamasiab and the Kermanshah Qarasu northwest into the Diyala (the routed Karkheh basin was 21,000 of ~43,000 km^2).",
+      "burnDepth": 300,
+      "points": [
+        [48.37, 34.20, "Nahavand"],
+        [47.97, 34.48, "Kangavar"],
+        [47.45, 34.38, "Bisotun"],
+        [47.28, 34.22, "Qarasu confluence"],
+        [47.25, 33.85, "Holeylan"],
+        [47.55, 33.40, "Seymareh valley"],
+        [47.72, 33.15, "Pol-e Dokhtar (Kashkan confluence)"]
+      ]
+    },
+    {
+      "name": "Qarasu (Kermanshah)",
+      "burnDepth": 300,
+      "points": [
+        [46.65, 34.72, "Ravansar"],
+        [47.06, 34.33, "Kermanshah"],
+        [47.28, 34.22, "Gamasiab confluence"]
+      ]
+    },
+    {
+      "name": "Karkheh",
+      "notes": "Out of the mountains to the plain west of Susa; terrain routing put the lower river ~50 km west, along the Iraqi border. Normal burn, ~10 km west of the real course, and it stops short of Hamidiyeh: closer, deeper or longer, the trench captured the Dez (~25 km east at Dezful) and the Karun.",
+      "points": [
+        [47.72, 33.15, "Pol-e Dokhtar"],
+        [48.00, 32.85, "Karkheh gorge"],
+        [48.08, 32.45, "mountain front (kept ~2 hexes from the Dez at Dezful)"],
+        [48.08, 32.15, "west of Susa (the river ran ~10 km further east)"],
+        [48.00, 31.85, "south of Susa"]
+      ]
+    },
+    {
+      "name": "Dez",
+      "notes": "From Dezful to the Karun at Band-e Qir (the Coprates of classical writers joined the Pasitigris). Without its own trench it ran one hex west into the Karkheh's.",
+      "points": [
+        [48.56, 32.70, "Dez gorge"],
+        [48.48, 32.59, "gorge mouth"],
+        [48.40, 32.38, "Dezful"],
+        [48.47, 32.10, "Dez plain"],
+        [48.60, 31.88, "lower Dez"],
+        [48.75, 31.73, "Band-e Qir (Karun confluence)"]
+      ]
+    },
+    {
+      "name": "Ceyhan (mountains)",
+      "notes": "From Elbistan past Kahramanmaras and through the Taurus to Aslantas. Terrain routing sent it south down the Karasu valley into the Amik and the Orontes (the routed Ceyhan basin was 9,500 of ~21,000 km^2).",
+      "burnDepth": 300,
+      "points": [
+        [37.20, 38.20, "Elbistan"],
+        [36.85, 37.62, "Kahramanmaras (Menzelet)"],
+        [36.55, 37.45, "Ceyhan gorge"],
+        [36.27, 37.27, "Aslantas"]
+      ]
+    },
+    {
+      "name": "Ceyhan (plain)",
+      "points": [
+        [36.27, 37.27, "Aslantas"],
+        [35.82, 37.03, "Ceyhan"],
+        [35.85, 36.80, "mouth"]
+      ]
+    },
+    {
+      "name": "Upper Great Zab",
+      "notes": "From Baskale through Hakkari and Cukurca, east to the Rawanduz confluence at Bekhme, then to Eski Kelek. Terrain routing sent the Hakkari course straight south to the Tigris above Mosul, apart from the Zab.",
+      "burnDepth": 300,
+      "points": [
+        [44.00, 38.05, "Baskale"],
+        [43.74, 37.57, "Hakkari"],
+        [43.61, 37.25, "Cukurca"],
+        [44.08, 36.92, "Barzan"],
+        [44.25, 36.67, "Bekhme (Rawanduz confluence)"],
+        [43.68, 36.27, "Eski Kelek"]
+      ]
+    },
+    {
       "name": "Euphrates",
       "notes": "Main 3rd-millennium channel west of the modern river: past Sippar, Kish, Nippur, Shuruppak and Uruk to Ur, near the then head of the Gulf marshes.",
       "points": [
