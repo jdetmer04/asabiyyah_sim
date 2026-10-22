@@ -58,4 +58,16 @@ describe("herders (Phase 3 step 1)", () => {
     expect(Array.from(b.state.P)).toEqual(Array.from(a.state.P));
     expect(Array.from(b.state.owner)).toEqual(Array.from(a.state.owner));
   });
+
+  it("switching moves people between livelihoods without creating or losing any", () => {
+    const map = makeTestMap(32, 24);
+    // No growth or migration, so only switching changes P and H.
+    const sim = init(map, { ...STATIC, harvests: true, switching: true, growthRate: 0, migrationRate: 0 }, 2);
+    const total = () => sim.state.P.reduce((a, b) => a + b, 0) + sim.state.herders!.reduce((a, b) => a + b, 0);
+    sim.step(1);
+    const before = total();
+    sim.step(100);
+    expect(total() / before).toBeCloseTo(1, 4);
+    expect(sim.state.switchGap!.some((g) => g !== 0)).toBe(true);
+  });
 });

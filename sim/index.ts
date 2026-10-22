@@ -103,7 +103,7 @@ export interface CellInfo {
   /** Devastation's output factor, 1 - epsilon I; null with devastation off */
   devastation: number | null;
   /** Herders here, this year's pasture and its potential (food/yr); null with pastoralists off */
-  herders: { H: number; pasture: number; Gmax: number } | null;
+  herders: { H: number; pasture: number; Gmax: number; gap: number | null } | null;
   /** What it would take to change hands now: the strongest neighbour's Pi here and the bar it must beat (R if unclaimed, (1 + h) Pi_owner if owned); null before the first field pass */
   now: { challenger: number; challengerPi: number; bar: number; R: number } | null;
 }
@@ -230,7 +230,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         now: challenge(ctx, cfg, cell),
         harvest: harvestInfo(ctx, cfg, cell),
         devastation: cfg.devastation && map.land[cell] ? 1 - cfg.devastationLoss * s.insecurity[cell] : null,
-        herders: ctx.statics.pasture && map.land[cell] ? { H: s.herders?.[cell] ?? 0, pasture: ctx.scratch.pasture[cell], Gmax: ctx.statics.pasture.Gmax[cell] } : null,
+        herders: ctx.statics.pasture && map.land[cell] ? { H: s.herders?.[cell] ?? 0, pasture: ctx.scratch.pasture[cell], Gmax: ctx.statics.pasture.Gmax[cell], gap: cfg.switching && s.switchGap ? s.switchGap[cell] : null } : null,
       };
     },
   };

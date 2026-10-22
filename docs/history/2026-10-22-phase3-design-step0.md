@@ -1,4 +1,4 @@
-# Phase 3: design approval, step 0 measures and step 1 herders (Oct 22, 2026)
+# Phase 3: design approval, steps 0–2 (measures, herders, switching) (Oct 22, 2026)
 
 > History file. Written Oct 22, 2026, the session that drafted [pastoralists-design.md](../pastoralists-design.md) and added Phase 3's measures. Current numbers: [STATUS.md](../STATUS.md).
 
@@ -101,3 +101,29 @@ Now the dry belt is the densest herder land, and the steppe matches the plateau.
 Batch (`reports/phase3-step1.md`, rerun): every target unchanged. Herders are 7.3% of all people and 60% of the dry margins'. The margins' largest fall is 34%.
 
 **Herders every 2 years at twice the rate** (Jack: try it, but test). Herder fields match the yearly version closely: cell correlation 0.9994, mean absolute difference ~2%, and total and yearly volatility within 1% (seeds 13 and 14, years 900–1,000). The speed gain is small, though: alternating runs gave 84 → 88 years/s on average, with herders off at 100. **Not adopted.** About 5% doesn't pay for a second rhythm that switching (step 2) and the frontier (step 3) would have to respect.
+
+## Step 2: switching (Rowton)
+
+`switching(ctx, config)` in `sim/rules/herders.ts`, switch `switching` (off by default; it needs `pastoralists`). It compares the marginal product of a farmer (this year's harvest and devastation included) with that of a herder, as a relative gap in −1..1. The gap is averaged over `switchMemory` (10) years. Each year `switchRate` (0.05) × gap of the farmers turn to herding, or of the herders settle. Both livelihoods share `laborPerFood`, so at their own carrying capacities the returns are equal and nobody switches. People switch after droughts (rain-fed harvests swing far more than pasture), devastation, and land emptied by other causes. There is a new overlay ("Herding vs farming") and an explain line. A test checks that switching neither creates nor loses people.
+
+A new measure, the **margins cycle**: per ~300 km tile, the correlation over samples (from year 500) between herders' share of the dry margins' people and the slow rain anomaly there (the decadal and centennial parts). The batch reports the median tile. Negative means drought turns people to herding.
+
+Paired against step 1 (herders on, no switching), seeds 13–36, three rates:
+
+| | s 0.02 | **s 0.05** | s 0.1 |
+| --- | --- | --- | --- |
+| Consolidation then fragmentation | 1.00 (↓7 ↑5) | 1.50 (**↓3 ↑12**) | 1.00 (↓4 ↑9) |
+| Rivers as frontiers (1.41) | 1.70 (**↓6 ↑18**) | 1.68 (**↓7 ↑17**) | 1.59 |
+| Population swing (1.41) | 1.46 (**↓7 ↑17**) | 1.45 (**↓5 ↑19**) | 1.49 (**↓2 ↑22**) |
+| Stasis (1.14) | 1.11 (**↓19 ↑5**) | 1.10 (**↓20 ↑4**) | 1.12 |
+| Egypt (18/24) | 20 | 20 | 21 |
+| City-states first (1.53) | 1.71 | 1.69 | 1.74 |
+| Births per century (151) | 147 | 145 | 149 |
+| Herders' share of people (7.3%) | 10.0% | 10.2% | 10.3% |
+| Margins cycle | −0.27 | −0.33 | −0.37 |
+
+- **Robust across rates:** rivers as frontiers and population swing improve. Egypt passes 2–3 more seeds. Stasis loses ~1–2 points (66.6–67.4%) and still passes. Herders settle at ~10% of people whatever the rate, because the returns set the level and the rate only sets the speed.
+- **Not robust:** consolidation's jump at 0.05 doesn't reproduce at 0.02 or 0.1. It counts episodes, so it is coarse; read it as noise.
+- **Egypt is still never held ≥ 75%** by one polity, and the alluvium for ≥ 100 years still on only 2/24 seeds. Switching alone doesn't touch gap 3, which is expected: the outer frontier is step 3.
+- **Where herders gain** (seed 13, years 700–800): the dry 200–300 mm belt goes from 29% to 39% herders, the Zagros above 1,000 m from 7% to 13%, the Anatolian plateau from 3% to 7%. Farmers fall only 0.97 → 0.94 per km². The net flow is toward herding: insecure land (devastation) and harvest variation lower farming's average return.
+- **Speed:** ~8–9% on top of herders (alternating runs on 600 years: 86 → 78 and 75 → 69 years/s; the machine was busy).

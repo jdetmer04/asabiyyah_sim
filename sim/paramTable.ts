@@ -624,8 +624,8 @@ export const PARAMS = {
   // ---- Pastoralists (sim/rules/herders.ts; docs/pastoralists-design.md) ----
   pastoralists: bool({
     group: "pastoralists",
-    label: "herders (read by no rule yet)",
-    doc: "Herders: a second population per cell living on pasture (steppe, desert edges, mountains); Phase 3 step 1, so no other rule reads them yet",
+    label: "herders",
+    doc: "Herders: a second population per cell living on pasture (steppe, desert edges, mountains); on their own they affect nothing, switching ties them to farmers",
     def: false,
   }),
   pastureYield: num({
@@ -657,6 +657,24 @@ export const PARAMS = {
     label: "herders' migration (× m)",
     doc: "Herders migrate this many times faster than farmers: flocks move",
     def: 4, min: 1, max: 20, step: 0.5,
+  }),
+  switching: bool({
+    group: "pastoralists",
+    label: "switching (farmers ⇄ herders)",
+    doc: "Rowton's dimorphic society: people move between farming and herding toward whichever pays a worker more (needs herders on)",
+    def: false,
+  }),
+  switchRate: num({
+    group: "pastoralists",
+    label: "s switching rate",
+    doc: "s: share of a cell's farmers (or herders) who switch per year when the other livelihood pays fully better",
+    def: 0.05, min: 0, max: 0.3, step: 0.01,
+  }),
+  switchMemory: num({
+    group: "pastoralists",
+    label: "switching memory (years)",
+    doc: "People compare livelihoods over about this many years, not one season",
+    def: 10, min: 1, max: 50, step: 1,
   }),
   // ---- Timeline ----
   snapshotInterval: num({

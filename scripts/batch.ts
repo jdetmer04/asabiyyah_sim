@@ -300,7 +300,7 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
       `(${results.filter((r) => r.outsiders.coreHegemony >= 100).length}/${results.length} seeds reach 100 y), Egypt ${mean((r) => r.outsiders.egyptHegemony).toFixed(0)} y ` +
       `(${results.filter((r) => r.outsiders.egyptHegemony >= 100).length}/${results.length}); dry margins (100–300 mm) hold ${(100 * mean((r) => r.outsiders.marginShare)).toFixed(1)}% of people, ` +
       `largest fall ${(100 * mean((r) => r.outsiders.marginFall)).toFixed(1)}% (from year 500); herders ${(100 * mean((r) => r.outsiders.herderShare)).toFixed(1)}% of all people, ` +
-      `${(100 * mean((r) => r.outsiders.marginHerderShare)).toFixed(1)}% on the margins.`,
+      `${(100 * mean((r) => r.outsiders.marginHerderShare)).toFixed(1)}% on the margins; margins cycle (herders' share vs slow rain, median tile) ${mean((r) => r.outsiders.marginCycle).toFixed(2)}.`,
     "",
     "## Per seed",
     "",

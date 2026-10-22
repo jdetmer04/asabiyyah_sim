@@ -148,7 +148,8 @@ The step that makes Gutians, Amorites, Kassites and Hyksos possible. It reuses f
 | `pastureRainMin`, `pastureRainFull` | No pasture below the first; in proportion to rain up to the second (mm) | 100, 300 |
 | `pastureFarmShare` (a) | How much farmland crowds out grazing | 0.9 (0.7 first; revised Oct 22) |
 | `herderMigration` | Herders' migration rate, multiple of m | 4 |
-| `switchRate` (s) | Livelihood switching rate | tuned so margins switch over decades |
+| `switchRate` (s) | Livelihood switching rate | 0.05 per year at a full gap (results barely move from 0.02 to 0.1) |
+| `switchMemory` | Years over which people compare livelihoods | 10 |
 | `livelihoodDistance` | Extra cultural distance across the steppe–sown edge | d_ref (a full frontier) |
 | `raidMax` | Most surplus a raid takes per year | 0.3 |
 | `herderReachKm` (λ_h) | Tribal reach | 2 λ (60 km) |
@@ -203,7 +204,7 @@ Each step ends with the 24-seed batch and, from step 2, the quick ablation. With
 
 0. **Measures only:** takeovers, herders' share, margins cycle, Akkad moment. No behavior change. *Done Oct 22: hegemony (≥ 75% of a region) and the dry margins' share and fall; takeovers and herders' share come with the steps that create them. Baseline: Egypt never held ≥ 75%, the alluvium 100+ y on 2/24 seeds, margins 3.4% of people with a 56% fall. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 1. **Herders, read by nothing:** pasture potential, H, growth, migration, overlays and explain lines. Check densities and where they live against the record (Syrian steppe, Jezira margins, Zagros, Negev and Sinai, Libyan coast, Red Sea hills). *Done Oct 22 (`pastoralists`, off by default): herders 7.3% of people, 60% of the dry margins; Egypt's desert edges nearly empty; ~15–20% slower. Changes from section 5: pastureYield 0.04, pasture proportional to rain (after Jack's overlay check), crowding 0.9 scaled by field room, no herder slope factor, no migration onto bare land. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
-2. **Switching** (Rowton): check margins cycle with the harvest field.
+2. **Switching** (Rowton): check margins cycle with the harvest field. *Done Oct 22 (`switching`, off by default): margins cycle −0.33; herders 10% of people; rivers as frontiers +0.27 and swing up (significant), stasis −2 points (still passes), Egypt 18 → 20/24; robust over rates 0.02–0.1. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 3. **Outer frontier** (Rule 5). Egypt and the Akkad measure.
 4. **Raids.** Watch stasis, highland urbanization, walls.
 5. **Takeovers.** Watch births and lifetimes.

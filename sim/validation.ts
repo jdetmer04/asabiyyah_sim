@@ -169,6 +169,9 @@ export class RunRecorder {
   readonly tileA: Float64Array[] = [];
   /** Per sample (from SYNCHRONY_FROM): people per tile. */
   readonly tileP: Float64Array[] = [];
+  /** Per sample (from SYNCHRONY_FROM), on each tile's rain-fed dry margins: herders' share of people (NaN without people) and the slow (decadal + centennial) rain anomaly (NaN without climate). */
+  readonly tileMarginHerders: Float64Array[] = [];
+  readonly tileMarginRain: Float64Array[] = [];
   /** The alluvium's static carrying capacity (set at the first sample). */
   private coreK = 0;
   /** Tiles holding >= HEAVY_TILE of the map's carrying capacity (set at the first sample). */
@@ -234,6 +237,40 @@ export class RunRecorder {
       const [cx, cy] = cellCenter(this.grid, p.center);
       this.collapses.push({ year, x: cx * km, y: cy * km });
     }
+  }
+
+  /** Margins cycle (Phase 3): per tile, herders' share on the dry margins and the slow rain anomaly there. */
+  private sampleMargins(sim: Sim): void {
+    const { margin } = this.regions;
+    const { P } = sim.state;
+    const H = sim.state.herders;
+    const st = sim.statics.climate;
+    const cs = sim.state.climate;
+    const { riverAccess } = sim.statics;
+    const ppl = new Float64Array(this.tileCount);
+    const herd = new Float64Array(this.tileCount);
+    const z = new Float64Array(this.tileCount);
+    const cells = new Float64Array(this.tileCount);
+    const wd = Math.sqrt(Math.max(0, sim.config.shockDecadal));
+    const wc = Math.sqrt(Math.max(0, sim.config.shockCentennial));
+    for (let i = 0; i < P.length; i++) {
+      if (!margin[i] || riverAccess[i] > 0 || (this.map.oasis?.[i] ?? 0)) continue;
+      const t = this.tileOf[i];
+      const h = H ? H[i] : 0;
+      ppl[t] += P[i] + h;
+      herd[t] += h;
+      if (st && cs) {
+        let zi = 0;
+        for (let k = 0; k < 4; k++) {
+          const node = st.nodeOf[i * 4 + k];
+          zi += st.nodeWeight[i * 4 + k] * (wd * cs.decadal[node] + wc * cs.centennial[node]);
+        }
+        z[t] += zi;
+        cells[t]++;
+      }
+    }
+    this.tileMarginHerders.push(herd.map((x, t) => (ppl[t] > 0 ? x / ppl[t] : NaN)));
+    this.tileMarginRain.push(z.map((x, t) => (cells[t] > 0 ? x / cells[t] : NaN)));
   }
 
   /** Call every SAMPLE_EVERY years. */
@@ -350,6 +387,7 @@ export class RunRecorder {
       }
       this.tileA.push(a.map((x, t) => (w[t] > 0 ? x / w[t] : NaN)));
       this.tileP.push(w);
+      this.sampleMargins(sim);
     }
 
     // Stasis: which polities' territory changed since the last sample.
@@ -464,6 +502,13 @@ export interface OutsiderScore {
   /** Mean herders' share of all people, and of the margins' people, from SYNCHRONY_FROM */
   herderShare: number;
   marginHerderShare: number;
+  /**
+   * Margins cycle: median over tiles (with margin people at every sample) of the
+   * correlation between herders' share of the margins' people and the slow rain
+   * anomaly there. Negative = droughts turn people to herding. NaN without
+   * herders or climate.
+   */
+  marginCycle: number;
 }
 
 export interface UrbanScore {
@@ -651,12 +696,12 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
     population,
     sacksPerCentury: (100 * sim.events.filter((e) => e.type === "sacked").length) / Math.max(1, sim.year),
     rainfedFoundings: rainfedShare(sim, map),
-    outsiders: outsiderScore(s),
+    outsiders: outsiderScore(s, rec),
   };
 }
 
 /** Phase 3 measures, reported only (docs/pastoralists-design.md, section 9). */
-function outsiderScore(s: Sample[]): OutsiderScore {
+function outsiderScore(s: Sample[], rec: RunRecorder): OutsiderScore {
   const mid = s.filter((x) => x.year >= SYNCHRONY_FROM);
   let share = 0;
   let herders = 0;
@@ -673,7 +718,35 @@ function outsiderScore(s: Sample[]): OutsiderScore {
     marginFall: largestFall(mid.map((x) => x.marginPeople)),
     herderShare: mid.length ? herders / mid.length : 0,
     marginHerderShare: mid.length ? marginHerders / mid.length : 0,
+    marginCycle: marginCycle(rec),
   };
+}
+
+/** See OutsiderScore.marginCycle. */
+function marginCycle(rec: RunRecorder): number {
+  const hs = rec.tileMarginHerders;
+  const zs = rec.tileMarginRain;
+  if (hs.length < 4) return NaN;
+  const cors: number[] = [];
+  for (let t = 0; t < hs[0].length; t++) {
+    const x = hs.map((v) => v[t]);
+    const y = zs.map((v) => v[t]);
+    if (x.some((v) => !Number.isFinite(v)) || y.some((v) => !Number.isFinite(v))) continue;
+    const mx = x.reduce((a, b) => a + b, 0) / x.length;
+    const my = y.reduce((a, b) => a + b, 0) / y.length;
+    let sxy = 0;
+    let sxx = 0;
+    let syy = 0;
+    for (let k = 0; k < x.length; k++) {
+      sxy += (x[k] - mx) * (y[k] - my);
+      sxx += (x[k] - mx) ** 2;
+      syy += (y[k] - my) ** 2;
+    }
+    if (sxx > 0 && syy > 0) cors.push(sxy / Math.sqrt(sxx * syy));
+  }
+  if (!cors.length) return NaN;
+  cors.sort((a, b) => a - b);
+  return cors[Math.floor(cors.length / 2)];
 }
 
 /** Longest stretch (years) in which one and the same polity held >= HEGEMONY_SHARE of a region's people. */

@@ -224,6 +224,8 @@ export interface DynamicState {
   surplusMean?: Float32Array;
   /** Herders per cell (herders.ts): present only once pastoralists have been on, so a run without them hashes as before */
   herders?: Float32Array;
+  /** Switching (herders.ts): per cell, the ~switchMemory-year average of herding's relative advantage over farming, -1..1 */
+  switchGap?: Float32Array;
 }
 
 export interface SimContext {

@@ -272,6 +272,14 @@ export const overlays: Overlay[] = [
     style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
   {
+    id: "switchGap",
+    label: "Herding vs farming (switching)",
+    unit: "herding's ~10-year advantage, −1..1 (needs switching on)",
+    dynamic: true,
+    values: ({ map, fields }) => fields?.switchGap ?? new Float32Array(map.land.length),
+    style: () => ({ palette: Palette.Diverging, min: -0.5, max: 0.5, log: false }),
+  },
+  {
     id: "pasture",
     label: "Pasture potential",
     unit: "food/yr (needs pastoralists on)",

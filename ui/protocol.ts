@@ -38,6 +38,8 @@ export interface Fields {
   harvest: Float32Array;
   /** Herders per cell (all 0 with pastoralists off) */
   herders: Float32Array;
+  /** Switching: herding's ~10-year relative advantage over farming, -1..1 (0 with switching off) */
+  switchGap: Float32Array;
   /** Capital cell of every living polity */
   capitals: Int32Array;
   /** The year these fields describe */

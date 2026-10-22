@@ -136,3 +136,53 @@ export function herders(ctx: SimContext, config: SimConfig): void {
   }
   for (let i = 0; i < n; i++) H[i] = Math.max(0, H[i] + dP[i]);
 }
+
+/**
+ * Switching livelihoods (Rowton's dimorphic society; docs/pastoralists-design.md,
+ * section 5.3): people move between farming and herding within a cell toward
+ * whichever pays a worker more. Returns are marginal products,
+ *   farming: dY/dP = Ymax k / L e^(-P/L), k this year's harvest x devastation,
+ *   herding: dYh/dH = G / Lh e^(-H/Lh),
+ * compared as a relative gap g = (herd - farm) / (herd + farm) in -1..1 and
+ * averaged over ~switchMemory years (people don't give up their fields after
+ * one bad season). Each year switchRate g of the farmers turn to herding if
+ * g > 0, or switchRate |g| of the herders settle if g < 0.
+ * Both livelihoods share laborPerFood, so at their own carrying capacities
+ * the returns are equal and nobody switches: only droughts (which cut
+ * rain-fed harvests far more than pasture), devastation, or emptied farmland
+ * move people. Only cells that can both farm and graze switch.
+ */
+export function switching(ctx: SimContext, config: SimConfig): void {
+  const ps = ctx.statics.pasture;
+  const H = ctx.state.herders;
+  if (!ps || !H) return;
+  const n = ctx.grid.cellCount;
+  let gap = ctx.state.switchGap;
+  if (!gap || gap.length !== n) {
+    gap = new Float32Array(n);
+    ctx.state.switchGap = gap;
+  }
+  const { P } = ctx.state;
+  const { Ymax, L } = ctx.statics;
+  const { Gmax, Lh } = ps;
+  const G = ctx.scratch.pasture;
+  const scale = config.harvests || config.devastation ? ctx.scratch.yieldScale : null;
+  const a = 1 / Math.max(1, config.switchMemory);
+  const s = config.switchRate;
+  for (let i = 0; i < n; i++) {
+    if (Ymax[i] <= 0 || Gmax[i] <= 0) continue;
+    const farm = ((scale ? scale[i] : 1) * Ymax[i] * Math.exp(-P[i] / L[i])) / L[i];
+    const herd = (G[i] * Math.exp(-H[i] / Lh[i])) / Lh[i];
+    const g = farm + herd > 0 ? (herd - farm) / (herd + farm) : 0;
+    gap[i] += (g - gap[i]) * a;
+    if (gap[i] > 0) {
+      const f = s * gap[i] * P[i];
+      P[i] -= f;
+      H[i] += f;
+    } else {
+      const f = -s * gap[i] * H[i];
+      H[i] -= f;
+      P[i] += f;
+    }
+  }
+}

@@ -83,7 +83,11 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
   if (hd && hd.Gmax > 0) {
     out.push(
       `<p>Herders: <b>${fmtBig(hd.H)}</b> on pasture of ${fmt(hd.pasture)} food a year ` +
-        `<span class="muted">(${fmt(hd.Gmax)} with no fields and normal rain; read by no rule yet)</span>.</p>`,
+        `<span class="muted">(${fmt(hd.Gmax)} with no fields and normal rain)</span>.` +
+        (hd.gap !== null && c.Ymax > 0
+          ? ` Over ~10 years herding has paid ${hd.gap >= 0 ? `<b>${(100 * hd.gap).toFixed(0)}% more</b>` : `${(-100 * hd.gap).toFixed(0)}% less`} than farming <span class="muted">(relative gap; ${hd.gap >= 0 ? "farmers are turning to herding" : "herders are settling"})</span>.`
+          : "") +
+        `</p>`,
     );
   }
 
