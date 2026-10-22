@@ -80,6 +80,9 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
   }
 
   const hd = c.herders;
+  if (hd && hd.outsiders >= 1) {
+    out.push(`<p>Settled outsiders: <b>${fmtBig(hd.outsiders)}</b> of its farmers came from herding and keep their identity <span class="muted">(they count toward a takeover from inside)</span>.</p>`);
+  }
   if (hd && hd.raid > 0.001) {
     out.push(`<p><b>Raided</b>: herders next door take ${(100 * hd.raid).toFixed(0)}% of its surplus a year <span class="muted">(raidMax × T / (T + Π + R), T the tribes within reach)</span>.</p>`);
   }

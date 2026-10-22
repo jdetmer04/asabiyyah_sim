@@ -235,3 +235,29 @@ On seeds 13 and 14, takeovers are mostly small (median 9–12 cells, at most 46�
 
 1. **Too many:** ruling is harder than raiding. Options are a higher bar for takeovers than for raids (a factor on T), or requiring the group to hold a city.
 2. **None at the core:** the Amorites and Kassites came as infiltrators, settling, serving as mercenaries, then seizing power after a collapse. That is not a cavalry charge across 60 km. Options are a longer reach for takeovers than for raids; settled outsiders (people who switched from herding) keeping a distinct culture for a few generations and forming the takeover group from inside; or accepting that this map's cores are out of the tribes' reach.
+
+### Jack's answers and the second round (step 5)
+
+Jack (Oct 22): ruling should be harder than raiding, and go with option (a) unless it costs a lot of speed. His map of where takeovers happen matches the measured clusters: the Jezira from Tell Brak and Mari up through the Zagros to Armenia, the southern Levant from Megiddo to Arad, and Khorasan and Turkmenistan.
+
+Built:
+
+- **`takeoverHardness`:** a takeover needs tribal strength above hardness × the conquest bar.
+- **Settled outsiders** (`state.outsiders`, option a): herders who settle through switching keep an outsider identity that fades over `outsiderYears` (100). Those who return to herding take it with them. They count toward tribal strength anywhere within reach, at full cohesion, even inside the target. When they take over, their cells' outsiders become the rulers (reset to 0). New overlay ("Settled outsiders' share of farmers"), an explain line, and a measure (settled outsiders' share, all and in the alluvium).
+
+Screen (seeds 13–20, all Phase 3 switches on):
+
+| Hardness | Takeovers per run | Whole states | Significant | Core | Births per century |
+| --- | --- | --- | --- | --- | --- |
+| 1 (no outsiders, 24 seeds, first round) | 208 | 15 | 14.5 | 0 | 123 |
+| 1 | 2,501 | 82 | 57.8 | 0 | 195 |
+| 3 | 385 | 45 | 30.8 | 0 | 115 |
+| 6 | 102 | 29 | 10.8 | 0 | 111 |
+| 6, identity 10 y | 7.5 | 4.1 | 1.5 | 0 | — |
+| **10 (adopted)** | 34.5 | 16.9 | 3.5 | 0 | — |
+
+Settled outsiders drive the margin takeovers: margin states fill with settled herders, all counted at full cohesion. They are only 0.33% of the alluvium's farmers (about 3 a cell), far too few against an alluvial state. Herders don't move into the alluvium, because its pasture is crowded out by fields, so switching there only settles the few already present.
+
+Paired against step 4 at hardness 10 (seeds 13–36): no target moves significantly except stasis (68.8 → 67.9%, ↓17 ↑7, still passes). There are 38 takeovers a run (20 of whole, mostly small, states) and 3.9 significant, inside the 2–8 band. **None reaches the core.** Settled outsiders cost no measurable speed.
+
+Still open: core takeovers. The Amorites came into Babylonia in numbers, as migrants, laborers and mercenaries, often in droughts. Here herders migrate only onto pasture, so the cores never receive them. Candidates: herders migrating into the sown when their own pasture fails, which is section 5.3's idea between cells rather than within one; or accepting the result.

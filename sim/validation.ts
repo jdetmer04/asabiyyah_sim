@@ -118,6 +118,9 @@ interface Sample {
   marginHerderShare: number;
   /** Raids: people-weighted mean raid share over farmers (0 without raids) */
   raidLoad: number;
+  /** Settled outsiders as a share of farmers, all and in the alluvium */
+  outsiderShare: number;
+  coreOutsiderShare: number;
   /** Urban people (tribute-fed and resident) as a share of highland people */
   highlandUrban: number;
   /** Biggest city's people */
@@ -297,6 +300,9 @@ export class RunRecorder {
     let raidSum = 0;
     let hlUrban = 0;
     const raid = sim.state.raid;
+    const O = sim.state.outsiders;
+    let outs = 0;
+    let coreOuts = 0;
     let herders = 0;
     let marginHerders = 0;
     const H = sim.state.herders;
@@ -306,6 +312,10 @@ export class RunRecorder {
       const h = H ? H[i] : 0;
       herders += h;
       if (raid) raidSum += raid[i] * P[i];
+      if (O) {
+        outs += O[i];
+        if (core[i]) coreOuts += O[i];
+      }
       if (highland[i] && map.land[i]) hlUrban += sim.state.urban[i] + sim.state.residents[i];
       if (margin[i] && riverAccess[i] === 0 && !(map.oasis?.[i] ?? 0)) {
         marginPeople += P[i] + h;
@@ -384,6 +394,8 @@ export class RunRecorder {
       herderShare: total + herders > 0 ? herders / (total + herders) : 0,
       marginHerderShare: marginPeople > 0 ? marginHerders / marginPeople : 0,
       raidLoad: total > 0 ? raidSum / total : 0,
+      outsiderShare: total > 0 ? outs / total : 0,
+      coreOutsiderShare: coreTotal > 0 ? coreOuts / coreTotal : 0,
       // Residents are already in P; tribute-fed people aren't.
       highlandUrban: hlTotal > 0 ? hlUrban / (hlTotal + hlUrban) : 0,
     });
@@ -514,8 +526,10 @@ export interface OutsiderScore {
   /** Mean herders' share of all people, and of the margins' people, from SYNCHRONY_FROM */
   herderShare: number;
   marginHerderShare: number;
-  /** Means over samples from SYNCHRONY_FROM: farmers' raid load, and highland urban share */
+  /** Means over samples from SYNCHRONY_FROM: farmers' raid load, settled outsiders' share (all, alluvium), highland urban share */
   raidLoad: number;
+  outsiderShare: number;
+  coreOutsiderShare: number;
   highlandUrban: number;
   /**
    * Margins cycle: median over tiles (with margin people at every sample) of the
@@ -745,6 +759,8 @@ function outsiderScore(s: Sample[], rec: RunRecorder, sim: Sim): OutsiderScore {
     marginFall: largestFall(mid.map((x) => x.marginPeople)),
     herderShare: mid.length ? herders / mid.length : 0,
     raidLoad: mid.length ? mid.reduce((a, x) => a + x.raidLoad, 0) / mid.length : 0,
+    outsiderShare: mid.length ? mid.reduce((a, x) => a + x.outsiderShare, 0) / mid.length : 0,
+    coreOutsiderShare: mid.length ? mid.reduce((a, x) => a + x.coreOutsiderShare, 0) / mid.length : 0,
     highlandUrban: mid.length ? mid.reduce((a, x) => a + x.highlandUrban, 0) / mid.length : 0,
     marginHerderShare: mid.length ? marginHerders / mid.length : 0,
     marginCycle: marginCycle(rec),

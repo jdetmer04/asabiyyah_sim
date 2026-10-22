@@ -123,6 +123,7 @@ export function comparisonTable(base: RunScore[], results: RunScore[], baseName:
     ["Margins cycle (corr.)", (x) => x.outsiders?.marginCycle ?? NaN, 2],
     ["Raid load %", (x) => 100 * (x.outsiders?.raidLoad ?? NaN), 2],
     ["Urban % highlands", (x) => 100 * (x.outsiders?.highlandUrban ?? NaN), 1],
+    ["Settled outsiders % (alluvium)", (x) => 100 * (x.outsiders?.coreOutsiderShare ?? NaN), 2],
     ["Takeovers per run", (x) => x.outsiders?.takeovers ?? NaN, 1],
     ["  of whole states", (x) => x.outsiders?.wholeTakeovers ?? NaN, 1],
     ["  significant", (x) => x.outsiders?.significantTakeovers ?? NaN, 1],

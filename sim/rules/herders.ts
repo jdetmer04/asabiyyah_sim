@@ -174,6 +174,13 @@ export function switching(ctx: SimContext, config: SimConfig): void {
   const scale = config.harvests || config.devastation ? ctx.scratch.yieldScale : null;
   const a = 1 / Math.max(1, config.switchMemory);
   const s = config.switchRate;
+  // With takeovers: settled herders keep an outsider identity (state.outsiders) for a few generations.
+  let O = ctx.state.outsiders;
+  if (config.takeovers && (!O || O.length !== n)) {
+    O = new Float32Array(n);
+    ctx.state.outsiders = O;
+  }
+  const track = config.takeovers ? O : undefined;
   for (let i = 0; i < n; i++) {
     if (Ymax[i] <= 0 || Gmax[i] <= 0) continue;
     const farm = ((scale ? scale[i] : 1) * Ymax[i] * Math.exp(-P[i] / L[i])) / L[i];
@@ -182,13 +189,21 @@ export function switching(ctx: SimContext, config: SimConfig): void {
     gap[i] += (g - gap[i]) * a;
     if (gap[i] > 0) {
       const f = s * gap[i] * P[i];
+      // Settled outsiders among those who go back to herding leave with them.
+      if (track && P[i] > 0) track[i] -= (f * track[i]) / P[i];
       P[i] -= f;
       H[i] += f;
     } else {
       const f = -s * gap[i] * H[i];
       H[i] -= f;
       P[i] += f;
+      if (track) track[i] += f;
     }
+  }
+  if (track) {
+    // Identity fades over ~outsiderYears (Ibn Khaldun's three or four generations); never more than the cell's farmers.
+    const keep = Math.exp(-1 / Math.max(1, config.outsiderYears));
+    for (let i = 0; i < n; i++) if (track[i] > 0) track[i] = Math.min(P[i], track[i] * keep);
   }
 }
 
@@ -306,9 +321,12 @@ export function raiderWeights(ctx: SimContext): Float64Array {
  * within TRIBAL_CUTOFF herderReachKm (straight-line km, as the founding hinterland) not
  * held by the target. In the same units as local resistance. A confederation
  * gathers warriors from far around: donkeys and flocks move fast, so the reach
- * is wider than a state's lambda. `w` is raiderWeights().
+ * is wider than a state's lambda. `w` is raiderWeights(). With `inside`
+ * (takeovers: state.outsiders), settled outsiders anywhere within reach count
+ * too, at full cohesion, even inside the target: the Amorite and Kassite
+ * settlers and mercenaries who seized power from within.
  */
-export function tribalStrength(ctx: SimContext, config: SimConfig, k: Kernel, w: Float64Array, i: number, target: number): number {
+export function tribalStrength(ctx: SimContext, config: SimConfig, k: Kernel, w: Float64Array, i: number, target: number, inside?: Float32Array): number {
   const { width, height } = ctx.grid;
   const { owner } = ctx.state;
   const row = Math.floor(i / width);
@@ -321,6 +339,7 @@ export function tribalStrength(ctx: SimContext, config: SimConfig, k: Kernel, w:
     if (r < 0 || r >= height || c < 0 || c >= width) continue;
     const j = r * width + c;
     if (w[j] > 0 && (target === 0 || owner[j] !== target)) sum += w[j] * offs[q + 2];
+    if (inside && inside[j] > 0) sum += inside[j] * offs[q + 2];
   }
   return config.resistancePerPerson * sum;
 }
@@ -346,9 +365,10 @@ export function raidHarvest(ctx: SimContext, _config: SimConfig): void {
 /**
  * Outsider takeovers (docs/pastoralists-design.md, section 6.3; Ibn Khaldun).
  * Field pass, after fission: an owned cell falls to the tribes when their
- * strength there (tribalStrength, against its owner) passes the bar a
- * challenging polity must pass in Rule 4, (1 + h + omega W) Pi_owner (walls
- * count). Herders are thin, so this happens only where a state's power has
+ * strength there (tribalStrength against its owner, settled outsiders
+ * included) passes takeoverHardness times the bar a challenging polity must
+ * pass in Rule 4, (1 + h + omega W) Pi_owner (walls count): ruling is harder
+ * than raiding. Herders are thin, so this happens only where a state's power has
  * collapsed: the Gutians after Akkad, the Amorites with Ur III, the Kassites
  * after the Hittite sack, the Hyksos in the Second Intermediate Period.
  *
@@ -372,15 +392,18 @@ export function takeovers(ctx: SimContext, config: SimConfig, log: EventLog): vo
   const n = owner.length;
   const k = kernel(grid, map.hexKm, config.herderReachKm, TRIBAL_CUTOFF);
   const w = raiderWeights(ctx);
-  const near = withinReach(ctx, w, TRIBAL_CUTOFF * config.herderReachKm);
+  const O = ctx.state.outsiders;
+  const seed = Float64Array.from(w);
+  if (O) for (let j = 0; j < n; j++) seed[j] += O[j];
+  const near = withinReach(ctx, seed, TRIBAL_CUTOFF * config.herderReachKm);
   const fallen = new Uint8Array(n);
   const tribeA = new Float32Array(n);
   const { width, height } = grid;
   for (let j = 0; j < n; j++) {
     const o = owner[j];
     if (!near[j] || o === 0 || ownerAtField[j] !== o) continue;
-    const T = tribalStrength(ctx, config, k, w, j, o);
-    if (T <= conquestBar(ctx, config, j)) continue;
+    const T = tribalStrength(ctx, config, k, w, j, o, O);
+    if (T <= config.takeoverHardness * conquestBar(ctx, config, j)) continue;
     fallen[j] = 1;
     // The tribes' cohesion: H-weighted mean A of the raiders within reach.
     const row = Math.floor(j / width);
@@ -396,6 +419,10 @@ export function takeovers(ctx: SimContext, config: SimConfig, log: EventLog): vo
       if (w[i] > 0 && owner[i] !== o) {
         hw += H[i] * offs[q + 2];
         haw += w[i] * offs[q + 2];
+      }
+      if (O && O[i] > 0) {
+        hw += O[i] * offs[q + 2];
+        haw += O[i] * offs[q + 2];
       }
     }
     tribeA[j] = hw > 0 ? haw / hw : 0;
@@ -448,6 +475,7 @@ export function takeovers(ctx: SimContext, config: SimConfig, log: EventLog): vo
     for (const c of cells) {
       owner[c] = id;
       A[c] = Math.max(A[c], a);
+      if (O) O[c] = 0; // the outsiders rule now
       recordChange(change, c, year, ChangeKind.Split, parent, ctx.state.proj[c], 0);
     }
     log.emit({ year, type: "takeover", polity: id, parent, center, cells: cells.length, whole });

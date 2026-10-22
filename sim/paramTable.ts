@@ -718,6 +718,18 @@ export const PARAMS = {
     doc: "Where tribal strength passes the conquest bar (1 + h + omega W) Pi_owner, the cells fall to a new polity with the tribes' cohesion; if they include the capital, the whole state passes to the new dynasty (needs herders on)",
     def: false,
   }),
+  takeoverHardness: num({
+    group: "pastoralists",
+    label: "takeover hardness (× conquest bar)",
+    doc: "Ruling is harder than raiding: a takeover needs tribal strength above this many times the bar a conquering polity must pass",
+    def: 10, min: 1, max: 30, step: 0.5,
+  }),
+  outsiderYears: num({
+    group: "pastoralists",
+    label: "outsider identity (years)",
+    doc: "Herders who settle keep an outsider identity, counted in tribal strength from inside, fading over about this many years (three or four generations)",
+    def: 100, min: 10, max: 400, step: 10,
+  }),
   // ---- Timeline ----
   snapshotInterval: num({
     group: "timeline",

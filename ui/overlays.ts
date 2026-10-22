@@ -288,6 +288,18 @@ export const overlays: Overlay[] = [
     style: () => ({ palette: Palette.Sequential, min: 0, max: 0.3, log: false }),
   },
   {
+    id: "outsiders",
+    label: "Settled outsiders' share of farmers",
+    unit: "share (needs takeovers and switching on)",
+    dynamic: true,
+    values: ({ map, fields }) => {
+      const v = new Float32Array(map.land.length);
+      if (fields) for (let i = 0; i < v.length; i++) v[i] = fields.P[i] > 0 ? fields.outsiders[i] / fields.P[i] : 0;
+      return v;
+    },
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 0.2, log: false }),
+  },
+  {
     id: "pasture",
     label: "Pasture potential",
     unit: "food/yr (needs pastoralists on)",

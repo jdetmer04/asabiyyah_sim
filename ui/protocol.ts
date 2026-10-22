@@ -42,6 +42,8 @@ export interface Fields {
   switchGap: Float32Array;
   /** Raids: share of each farmed cell's surplus taken by herders next door (0 with raids off) */
   raid: Float32Array;
+  /** Settled outsiders per cell (0 with takeovers off) */
+  outsiders: Float32Array;
   /** Capital cell of every living polity */
   capitals: Int32Array;
   /** The year these fields describe */

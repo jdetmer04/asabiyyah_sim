@@ -230,6 +230,8 @@ export interface DynamicState {
   raid?: Float32Array;
   /** Raids: food per year each raiding cell takes, set each field pass (herders.ts) */
   raidIncome?: Float32Array;
+  /** Takeovers: per cell, farmers who settled from herding and still hold an outsider identity (fades over ~outsiderYears; herders.ts) */
+  outsiders?: Float32Array;
 }
 
 export interface SimContext {
