@@ -116,17 +116,29 @@ export function herders(ctx: SimContext, config: SimConfig): void {
   const eps = 1e-3;
   for (let i = 0; i < n; i++) u[i] = H[i] > 0 ? (c * H[i]) / (output(G[i], Lh[i], H[i]) + eps) : 0;
   dP.fill(0);
+  // With settleMigration: farmers' pressure next door, where herders may go to settle (see below).
+  const settle = config.switching && config.settleMigration;
+  const uf = settle ? farmPressure(ctx, config) : null;
+  const into = settle ? new Float64Array(n) : null;
   const { start, to, cost } = ctx.statics.migrationLinks;
   const m = config.migrationRate * config.herderMigration;
   const out = new Float64Array(6);
+  const asFarmers = new Uint8Array(6);
   for (let i = 0; i < n; i++) {
     if (H[i] <= 0 || !ctx.map.land[i]) continue;
     const q0 = start[i];
     const q1 = start[i + 1];
     let total = 0;
     for (let q = q0; q < q1; q++) {
-      // Herders don't drive their flocks where nothing grows.
-      const diff = G[to[q]] > 0 ? u[i] - u[to[q]] : 0;
+      const j = to[q];
+      // Herders don't drive their flocks where nothing grows...
+      let diff = G[j] > 0 ? u[i] - u[j] : 0;
+      asFarmers[q - q0] = 0;
+      // ... but may go to farm there, if farming next door eases their want more.
+      if (uf && uf[j] >= 0 && u[i] - uf[j] > diff) {
+        diff = u[i] - uf[j];
+        asFarmers[q - q0] = 1;
+      }
       const f = diff > 0 ? (m * diff * H[i]) / cost[q] : 0;
       out[q - q0] = f;
       total += f;
@@ -136,10 +148,42 @@ export function herders(ctx: SimContext, config: SimConfig): void {
     for (let q = q0; q < q1; q++) {
       if (out[q - q0] <= 0) continue;
       dP[i] -= out[q - q0] * s;
-      dP[to[q]] += out[q - q0] * s;
+      if (asFarmers[q - q0]) into![to[q]] += out[q - q0] * s;
+      else dP[to[q]] += out[q - q0] * s;
     }
   }
   for (let i = 0; i < n; i++) H[i] = Math.max(0, H[i] + dP[i]);
+  if (into) {
+    const { P } = ctx.state;
+    const O = config.takeovers ? ctx.state.outsiders : undefined;
+    for (let i = 0; i < n; i++) {
+      if (into[i] <= 0) continue;
+      P[i] += into[i];
+      if (O) O[i] += into[i];
+    }
+  }
+}
+
+/**
+ * Farmers' migration pressure c P / Y per farmed cell (as population.ts, with
+ * this year's harvest and devastation), -1 where nothing can be farmed. Herders
+ * whose own pressure is higher may move in and settle as farmers
+ * (settleMigration): the Amorites coming into Babylonia as migrants, laborers
+ * and mercenaries, most of all when their pasture failed. A farmed cell below
+ * carrying capacity (emptied by war, drought or devastation) has low
+ * pressure and draws them.
+ */
+function farmPressure(ctx: SimContext, config: SimConfig): Float64Array {
+  const { P } = ctx.state;
+  const { Ymax, L } = ctx.statics;
+  const scale = config.harvests || config.devastation ? ctx.scratch.yieldScale : null;
+  const c = config.foodPerPerson;
+  const uf = new Float64Array(P.length).fill(-1);
+  for (let j = 0; j < P.length; j++) {
+    if (Ymax[j] <= 0) continue;
+    uf[j] = (c * P[j]) / ((scale ? scale[j] : 1) * output(Ymax[j], L[j], P[j]) + 1e-3);
+  }
+  return uf;
 }
 
 /**

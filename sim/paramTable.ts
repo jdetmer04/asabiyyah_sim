@@ -712,6 +712,12 @@ export const PARAMS = {
     doc: "A raided cell counts toward insecurity (raid / raidMax of a lost cell), so walls, nucleation and devastation follow raids",
     def: true,
   }),
+  settleMigration: bool({
+    group: "pastoralists",
+    label: "herders settle by migrating",
+    doc: "Herders may move into a neighbouring farmed cell and settle there as farmers when farming there eases their want more than herding (needs switching on; with takeovers they keep an outsider identity)",
+    def: false,
+  }),
   takeovers: bool({
     group: "pastoralists",
     label: "outsider takeovers",
