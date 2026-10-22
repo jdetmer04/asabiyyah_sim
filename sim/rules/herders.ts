@@ -3,6 +3,9 @@ import type { HexGrid } from "../grid";
 import type { WorldMap } from "../map";
 import type { SimContext } from "../state";
 import { rainFactor } from "./climate";
+import type { EventLog } from "../events";
+import { ChangeKind, recordChange } from "../state";
+import { conquestBar } from "./allegiance";
 import { kernel, type Kernel } from "./hinterland";
 import { capacityPerLabor, output } from "./production";
 
@@ -337,5 +340,116 @@ export function raidHarvest(ctx: SimContext, _config: SimConfig): void {
     const take = raid[i] * S[i];
     Y[i] -= take;
     S[i] -= take;
+  }
+}
+
+/**
+ * Outsider takeovers (docs/pastoralists-design.md, section 6.3; Ibn Khaldun).
+ * Field pass, after fission: an owned cell falls to the tribes when their
+ * strength there (tribalStrength, against its owner) passes the bar a
+ * challenging polity must pass in Rule 4, (1 + h + omega W) Pi_owner (walls
+ * count). Herders are thin, so this happens only where a state's power has
+ * collapsed: the Gutians after Akkad, the Amorites with Ur III, the Kassites
+ * after the Hittite sack, the Hyksos in the Second Intermediate Period.
+ *
+ * Each connected group of fallen cells (same old owner) becomes a new polity
+ * (parentId = the old owner, event "takeover") whose cells take the tribes'
+ * cohesion: A = max(A, the H-weighted mean A of the herders within reach).
+ * If the group holds the old capital, the whole polity passes to the new
+ * dynasty: all its cells change hands, its capital stays, and the old polity
+ * dies (settlePolities). The land keeps its culture, so the rulers are
+ * absorbed, not the ruled. A group whose surplus is below theta (as fission)
+ * stays with its owner: there is nothing there worth ruling.
+ * Groups are found in cell-index order, so ids are deterministic.
+ */
+export function takeovers(ctx: SimContext, config: SimConfig, log: EventLog): void {
+  const H = ctx.state.herders;
+  if (!H) return;
+  const { grid, map } = ctx;
+  const { owner, A, S, polities, change } = ctx.state;
+  const { ownerAtField } = ctx.scratch;
+  const year = ctx.state.year;
+  const n = owner.length;
+  const k = kernel(grid, map.hexKm, config.herderReachKm, TRIBAL_CUTOFF);
+  const w = raiderWeights(ctx);
+  const near = withinReach(ctx, w, TRIBAL_CUTOFF * config.herderReachKm);
+  const fallen = new Uint8Array(n);
+  const tribeA = new Float32Array(n);
+  const { width, height } = grid;
+  for (let j = 0; j < n; j++) {
+    const o = owner[j];
+    if (!near[j] || o === 0 || ownerAtField[j] !== o) continue;
+    const T = tribalStrength(ctx, config, k, w, j, o);
+    if (T <= conquestBar(ctx, config, j)) continue;
+    fallen[j] = 1;
+    // The tribes' cohesion: H-weighted mean A of the raiders within reach.
+    const row = Math.floor(j / width);
+    const col = j - row * width;
+    const offs = row & 1 ? k.odd : k.even;
+    let hw = 0;
+    let haw = 0;
+    for (let q = 0; q < offs.length; q += 3) {
+      const r = row + offs[q + 1];
+      const c = col + offs[q];
+      if (r < 0 || r >= height || c < 0 || c >= width) continue;
+      const i = r * width + c;
+      if (w[i] > 0 && owner[i] !== o) {
+        hw += H[i] * offs[q + 2];
+        haw += w[i] * offs[q + 2];
+      }
+    }
+    tribeA[j] = hw > 0 ? haw / hw : 0;
+  }
+
+  const seen = new Uint8Array(n);
+  const stack: number[] = [];
+  const group: number[] = [];
+  const theta = config.foundingThreshold * hexScale(map.hexKm).area;
+  for (let start = 0; start < n; start++) {
+    if (!fallen[start] || seen[start]) continue;
+    const parent = owner[start];
+    group.length = 0;
+    stack.push(start);
+    seen[start] = 1;
+    while (stack.length) {
+      const c = stack.pop()!;
+      group.push(c);
+      for (let d = 0; d < 6; d++) {
+        const j = grid.neighbors[c * 6 + d];
+        if (j >= 0 && fallen[j] && !seen[j] && owner[j] === parent) {
+          seen[j] = 1;
+          stack.push(j);
+        }
+      }
+    }
+    group.sort((a, b) => a - b);
+    let total = 0;
+    let a = 0;
+    for (const c of group) {
+      total += Math.max(0, S[c]);
+      a += tribeA[c];
+    }
+    if (total < theta) continue;
+    a /= group.length;
+    const old = polities[parent - 1];
+    const whole = group.includes(old.center);
+    let center = group[0];
+    for (const c of group) if (S[c] > S[center]) center = c;
+    if (config.cities && config.cityPersistence) {
+      let city = -1;
+      for (const c of group) if (ctx.state.cityAt[c] && (city < 0 || ctx.state.urban[c] > ctx.state.urban[city])) city = c;
+      if (city >= 0) center = city;
+    }
+    if (whole) center = old.center;
+    const id = ctx.state.nextPolityId++;
+    polities.push({ id, center, birthYear: year, parentId: parent, deathYear: null, power: 0 });
+    const cells = whole ? [] : group;
+    if (whole) for (let c = 0; c < n; c++) if (owner[c] === parent) cells.push(c);
+    for (const c of cells) {
+      owner[c] = id;
+      A[c] = Math.max(A[c], a);
+      recordChange(change, c, year, ChangeKind.Split, parent, ctx.state.proj[c], 0);
+    }
+    log.emit({ year, type: "takeover", polity: id, parent, center, cells: cells.length, whole });
   }
 }

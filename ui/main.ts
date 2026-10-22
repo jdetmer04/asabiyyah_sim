@@ -398,6 +398,7 @@ const EVENT_TYPES: { type: SimEvent["type"]; label: string; on: boolean }[] = [
   { type: "died", label: "died", on: true },
   { type: "centerMoved", label: "capital moved", on: false },
   { type: "sacked", label: "city sacked", on: true },
+  { type: "takeover", label: "taken by outsiders", on: true },
 ];
 const eventsEl = $<HTMLOListElement>("#events");
 const MAX_SHOWN = 300;
@@ -431,6 +432,10 @@ function eventText(e: SimEvent): string {
       return `${swatch(e.polity)} moved its capital`;
     case "sacked":
       return `${swatch(e.polity)} sacked city #${e.city} of ${swatch(e.from)} (${fmtBig(e.lost)} people lost)`;
+    case "takeover":
+      return e.whole
+        ? `Outsiders took over ${swatch(e.parent)}: a new dynasty, ${swatch(e.polity)}`
+        : `Outsiders took ${e.cells} cells of ${swatch(e.parent)} and founded ${swatch(e.polity)}`;
   }
 }
 

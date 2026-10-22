@@ -301,7 +301,8 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
       `(${results.filter((r) => r.outsiders.egyptHegemony >= 100).length}/${results.length}); dry margins (100–300 mm) hold ${(100 * mean((r) => r.outsiders.marginShare)).toFixed(1)}% of people, ` +
       `largest fall ${(100 * mean((r) => r.outsiders.marginFall)).toFixed(1)}% (from year 500); herders ${(100 * mean((r) => r.outsiders.herderShare)).toFixed(1)}% of all people, ` +
       `${(100 * mean((r) => r.outsiders.marginHerderShare)).toFixed(1)}% on the margins; margins cycle (herders' share vs slow rain, median tile) ${mean((r) => r.outsiders.marginCycle).toFixed(2)}; ` +
-      `raids take ${(100 * mean((r) => r.outsiders.raidLoad)).toFixed(2)}% of farmers' surplus (people-weighted); highlands ${(100 * mean((r) => r.outsiders.highlandUrban)).toFixed(1)}% urban.`,
+      `raids take ${(100 * mean((r) => r.outsiders.raidLoad)).toFixed(2)}% of farmers' surplus (people-weighted); highlands ${(100 * mean((r) => r.outsiders.highlandUrban)).toFixed(1)}% urban; ` +
+      `takeovers per run ${mean((r) => r.outsiders.takeovers).toFixed(1)} (whole states ${mean((r) => r.outsiders.wholeTakeovers).toFixed(1)}, significant ${mean((r) => r.outsiders.significantTakeovers).toFixed(1)}, later held half the alluvium or Egypt ${mean((r) => r.outsiders.coreTakeovers).toFixed(1)}).`,
     "",
     "## Per seed",
     "",
@@ -313,7 +314,7 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     const u = r.urban;
     lines.push(`- cities: largest ${u.meanLargest.toFixed(0)} (ever ${u.largestEver.toFixed(0)}), rank-size ${u.rankSize.toFixed(2)}, urban ${(100 * u.coreShare).toFixed(1)}% alluvium, ${(100 * u.egyptShare).toFixed(1)}% Egypt`);
     const o = r.outsiders;
-    lines.push(`- outsiders: alluvium held >= 75% by one polity for ${o.coreHegemony} y, Egypt ${o.egyptHegemony} y; margins ${(100 * o.marginShare).toFixed(1)}% of people, largest fall ${(100 * o.marginFall).toFixed(1)}%`);
+    lines.push(`- outsiders: alluvium held >= 75% by one polity for ${o.coreHegemony} y, Egypt ${o.egyptHegemony} y; margins ${(100 * o.marginShare).toFixed(1)}% of people, largest fall ${(100 * o.marginFall).toFixed(1)}%; takeovers ${o.takeovers ?? 0} (whole ${o.wholeTakeovers ?? 0}, significant ${o.significantTakeovers ?? 0}, core ${o.coreTakeovers ?? 0})`);
     lines.push(`- lifetimes: ${l.count} significant polities, median ${l.median} y, ${l.longLived} lasting 300+ y, longest ${l.longest} y; synchrony ${r.synchrony.toFixed(3)} (people ${r.population.synchrony.toFixed(3)})`);
     lines.push("");
   }

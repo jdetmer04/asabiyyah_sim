@@ -712,6 +712,12 @@ export const PARAMS = {
     doc: "A raided cell counts toward insecurity (raid / raidMax of a lost cell), so walls, nucleation and devastation follow raids",
     def: true,
   }),
+  takeovers: bool({
+    group: "pastoralists",
+    label: "outsider takeovers",
+    doc: "Where tribal strength passes the conquest bar (1 + h + omega W) Pi_owner, the cells fall to a new polity with the tribes' cohesion; if they include the capital, the whole state passes to the new dynasty (needs herders on)",
+    def: false,
+  }),
   // ---- Timeline ----
   snapshotInterval: num({
     group: "timeline",

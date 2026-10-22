@@ -1,4 +1,4 @@
-# Phase 3: design approval, steps 0–4 (measures, herders, switching, outer frontier, raids) (Oct 22, 2026)
+# Phase 3: design approval, steps 0–5 (measures, herders, switching, outer frontier, raids, takeovers) (Oct 22, 2026)
 
 > History file. Written Oct 22, 2026, the session that drafted [pastoralists-design.md](../pastoralists-design.md) and added Phase 3's measures. Current numbers: [STATUS.md](../STATUS.md).
 
@@ -203,3 +203,35 @@ Paired against step 3 (seeds 13–36):
 - **Highland towns don't grow;** the share falls slightly. That is the opposite of the fear in design question 3.
 - **Watch: φ_A rises from 0.17 to 0.28.** Cohesion cycles are more in step across ~300 km tiles. The collapse-synchrony guard still passes (1.55).
 - **Not explained yet:** why the alluvium's density rises on every seed (0.75 → ~0.82 of K). One guess is that raids weaken the states of the Jezira and the Levant edges, which then trouble the alluvium less.
+
+### What Jack's raid and insecurity overlays showed (step 4)
+
+Raids are strongest in the Kura–Aras lowland, Khorasan and Turkmenistan, along the Syrian steppe edge, and in the Zagros foothills and Khuzistan. Insecurity is saturated (≥ 0.5) along the same belts. On seed 1 at year 519:
+
+| | No raids | Raids |
+| --- | --- | --- |
+| Farmed cells with insecurity > 0.3 | 573 (4.8%) | 2,814 (23.4%) |
+| Owned cells among them | 329 | 545 |
+| Farmers | 4.47M | 4.01M |
+
+The extra insecurity is mostly on unclaimed thin margins, which tribes raid freely. That sets up a loop: raids raise insecurity, devastation cuts output, fewer farmers means more switch to herding, and more herders means more raiders. Farmers fall 10%, all on the margins (the alluvium gets denser). This is plausible (the Early Bronze IV ruralization) but strong. To test at step 6: count raids toward insecurity only on state-held land, or at half weight.
+
+## Step 5: takeovers
+
+`takeovers` in `sim/rules/herders.ts`, switch `takeovers` (off by default). After fission, an owned cell falls when tribal strength against its owner (the raids' strength, 2λ_h) passes `conquestBar`, which is (1 + h + ωW) Π_owner, walls included. Connected fallen cells of one owner become a new polity (event `takeover`, parentId = the old owner). Their cohesion is raised to the H-weighted mean A of the herders within reach. If the group holds the capital, the whole state passes to the new dynasty. Groups below θ (as in fission) stay with their owner. Two changes from section 6.3: there is no `takeoverSettle` (switching already settles herders where farming pays), and takeovers count as polity births. New measures: takeovers per run, whole states, significant (the new polity ever holds ≥ 1% of all people), and core (it later holds ≥ 50% of the alluvium or Egypt).
+
+Paired against step 4 (seeds 13–36): **no target moves significantly**. Births go from 117 to 123, stasis from 68.8 to 67.8%. Speed cost ~4%.
+
+| Takeovers per 2,000-year run (mean) | |
+| --- | --- |
+| All | 208 |
+| Whole states | 15.2 |
+| Significant (≥ 1% of all people) | 14.5 (8–21 per seed) |
+| Later held half the alluvium or Egypt | **0** |
+
+On seeds 13 and 14, takeovers are mostly small (median 9–12 cells, at most 46–56). They cluster on the Jezira and Syrian margins (35–37°N, 37–43°E), Fars, and Khorasan and Turkmenistan (37–39°N, 54–61°E).
+
+**What this means.** As built, takeovers are frequent small conquests on the margins, not outsider dynasties. History has about one takeover per core every 500–700 years (the alluvium: Gutians, Amorites, Kassites; Egypt: the Hyksos), and those were of the cores. Here the cores are out of reach. Egypt has no herders. The alluvium's capitals are deep inside and strong, with tribes at most 120 km away and thin. Questions for Jack before tuning (see the design doc, section 12):
+
+1. **Too many:** ruling is harder than raiding. Options are a higher bar for takeovers than for raids (a factor on T), or requiring the group to hold a city.
+2. **None at the core:** the Amorites and Kassites came as infiltrators, settling, serving as mercenaries, then seizing power after a collapse. That is not a cavalry charge across 60 km. Options are a longer reach for takeovers than for raids; settled outsiders (people who switched from herding) keeping a distinct culture for a few generations and forming the takeover group from inside; or accepting that this map's cores are out of the tribes' reach.

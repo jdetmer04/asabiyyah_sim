@@ -17,7 +17,7 @@ Phases 0–2 and a map cleanup are built. On the Near East (seeds 13–36, 2,000
 
 Jack's direction (Oct 21): proceed down the phases. Each phase ends when its targets pass on held-out seeds and the ablation table is updated. A design doc goes to Jack before building anything big, as culture-design.md and cities-design.md did.
 
-1. **Phase 3: outsiders** (pastoralists). Design approved Oct 22 ([pastoralists-design.md](pastoralists-design.md)). Steps 0 (measures), 1 (herders; `pastoralists`), 2 (switching; `switching`) 3 (outer frontier; `outerFrontier`) and 4 (raids; `raids`) done Oct 22 ([history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md)); next: step 5, takeovers. Finding: no Egypt cell faces herders on this map.
+1. **Phase 3: outsiders** (pastoralists). Design approved Oct 22 ([pastoralists-design.md](pastoralists-design.md)). Steps 0 (measures), 1 (herders; `pastoralists`), 2 (switching; `switching`) 3 (outer frontier; `outerFrontier`) 4 (raids; `raids`) and 5 (takeovers; `takeovers`) built Oct 22 ([history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md)). Next: Jack's call on takeovers (208 a run, none at the core), then step 6, deciding the five switches. Finding: no Egypt cell faces herders on this map.
 2. Then take stock (Jack), and Phases 4–7 in order (below).
 
 Alongside the phases (unscheduled; pick up when a phase touches them):

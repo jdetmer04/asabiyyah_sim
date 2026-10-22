@@ -7,7 +7,7 @@ import { cities } from "./rules/cities";
 import { updateInsecurity } from "./rules/walls";
 import { culture } from "./rules/culture";
 import { fission } from "./rules/fission";
-import { herders, raidHarvest, raidShares, switching } from "./rules/herders";
+import { herders, raidHarvest, raidShares, switching, takeovers } from "./rules/herders";
 import { growth, migration } from "./rules/population";
 import { computePower, founding, projectFields } from "./rules/power";
 import { production } from "./rules/production";
@@ -38,6 +38,7 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
     projectFields(ctx, config); //    ... and cost-distance fields (Rule 3)
     const takenBy = allegiance(ctx, config, log); // 6. Allegiance (Rule 4),
     if (config.rule5) fission(ctx, config, log); // fission (Rule 5),
+    if (config.pastoralists && config.takeovers) takeovers(ctx, config, log); // outsider takeovers,
     settlePolities(ctx, config, log, takenBy); // deaths and center moves,
     if (config.warCost) warLosses(ctx, config); //  war losses in conquerors' heartlands
     founding(ctx, config, log); //                polity formation (Rule 3)

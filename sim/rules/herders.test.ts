@@ -86,4 +86,19 @@ describe("herders (Phase 3 step 1)", () => {
     expect(Array.from(H!).some((h, i) => h > P[i])).toBe(true);
     expect(any).toBeGreaterThan(0);
   });
+
+  it("takeovers found polities whose parent is the old owner; a whole takeover keeps the capital", () => {
+    const map = makeTestMap(32, 24);
+    const sim = init(map, { ...STATIC, harvests: true, devastation: true, switching: true, outerFrontier: true, raids: true, takeovers: true }, 5);
+    sim.step(600);
+    const taken = sim.events.filter((e) => e.type === "takeover");
+    expect(taken.length).toBeGreaterThan(0);
+    for (const e of taken) {
+      if (e.type !== "takeover") continue;
+      const p = sim.state.polities[e.polity - 1];
+      expect(p.parentId).toBe(e.parent);
+      expect(p.birthYear).toBe(e.year);
+      if (e.whole) expect(sim.state.polities[e.parent - 1].deathYear).toBe(e.year);
+    }
+  });
 });

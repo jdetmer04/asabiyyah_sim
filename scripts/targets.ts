@@ -123,6 +123,10 @@ export function comparisonTable(base: RunScore[], results: RunScore[], baseName:
     ["Margins cycle (corr.)", (x) => x.outsiders?.marginCycle ?? NaN, 2],
     ["Raid load %", (x) => 100 * (x.outsiders?.raidLoad ?? NaN), 2],
     ["Urban % highlands", (x) => 100 * (x.outsiders?.highlandUrban ?? NaN), 1],
+    ["Takeovers per run", (x) => x.outsiders?.takeovers ?? NaN, 1],
+    ["  of whole states", (x) => x.outsiders?.wholeTakeovers ?? NaN, 1],
+    ["  significant", (x) => x.outsiders?.significantTakeovers ?? NaN, 1],
+    ["  later held half the alluvium/Egypt", (x) => x.outsiders?.coreTakeovers ?? NaN, 1],
   ];
   lines.push("", "| Measure (mean over seeds) | Before | After |", "| --- | --- | --- |");
   for (const [label, f, dp] of measures) lines.push(`| ${label} | ${mean(base, f).toFixed(dp)} | ${mean(results, f).toFixed(dp)} |`);

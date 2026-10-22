@@ -524,6 +524,11 @@ export interface OutsiderScore {
    * herders or climate.
    */
   marginCycle: number;
+  /** Takeovers (events), how many took a whole state, how many founded a significant polity (>= SIGNIFICANT_SHARE of all people at a sample), and how many founded one that later held >= 50% of the alluvium's or Egypt's people */
+  takeovers: number;
+  wholeTakeovers: number;
+  significantTakeovers: number;
+  coreTakeovers: number;
 }
 
 export interface UrbanScore {
@@ -603,7 +608,7 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
   const longRate = rec.longBordersOnRiver / Math.max(1, rec.longBorders);
   const riverX = riverRate > 0 ? longRate / riverRate : 0;
 
-  const births = sim.events.filter((e) => e.type === "founded" || e.type === "split").length;
+  const births = sim.events.filter((e) => e.type === "founded" || e.type === "split" || e.type === "takeover").length;
   const shares = s.map((x) => x.largest);
   const mean = shares.reduce((a, b) => a + b, 0) / Math.max(1, shares.length);
   const sd = Math.sqrt(shares.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, shares.length));
@@ -711,12 +716,19 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
     population,
     sacksPerCentury: (100 * sim.events.filter((e) => e.type === "sacked").length) / Math.max(1, sim.year),
     rainfedFoundings: rainfedShare(sim, map),
-    outsiders: outsiderScore(s, rec),
+    outsiders: outsiderScore(s, rec, sim),
   };
 }
 
 /** Phase 3 measures, reported only (docs/pastoralists-design.md, section 9). */
-function outsiderScore(s: Sample[], rec: RunRecorder): OutsiderScore {
+function outsiderScore(s: Sample[], rec: RunRecorder, sim: Sim): OutsiderScore {
+  const taken = sim.events.filter((e) => e.type === "takeover");
+  const ids = new Set(taken.map((e) => e.polity));
+  const core = new Set<number>();
+  for (const x of s) {
+    if (x.coreLargest >= 0.5 && ids.has(x.coreLeader)) core.add(x.coreLeader);
+    if (x.egyptLargest >= 0.5 && ids.has(x.egyptLeader)) core.add(x.egyptLeader);
+  }
   const mid = s.filter((x) => x.year >= SYNCHRONY_FROM);
   let share = 0;
   let herders = 0;
@@ -736,6 +748,10 @@ function outsiderScore(s: Sample[], rec: RunRecorder): OutsiderScore {
     highlandUrban: mid.length ? mid.reduce((a, x) => a + x.highlandUrban, 0) / mid.length : 0,
     marginHerderShare: mid.length ? marginHerders / mid.length : 0,
     marginCycle: marginCycle(rec),
+    takeovers: taken.length,
+    wholeTakeovers: taken.filter((e) => e.type === "takeover" && e.whole).length,
+    significantTakeovers: [...ids].filter((k) => (rec.peakShare[k] ?? 0) >= SIGNIFICANT_SHARE).length,
+    coreTakeovers: core.size,
   };
 }
 
