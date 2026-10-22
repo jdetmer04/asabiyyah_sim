@@ -59,16 +59,25 @@ export interface ClimateStatics {
   nextSource: Int32Array;
   steadyAtSource: Float64Array;
   inflowSource: Int32Array;
+  /** Runoff entries: a cell, a source its water reaches, and the share of its six corners that drain there */
   runoffCell: Int32Array;
   runoffSource: Int32Array;
+  runoffShare: Float64Array;
   /**
    * Runoff cells that aren't farmed only feed the flood, which averages over
    * whole catchments: they take their nearest node's rain multiplier
    * (per runoff cell, the node; -1 for farmed cells, which get their own).
    */
   runoffNode: Int32Array;
-  /** m^3/s of runoff per mm of rain above the threshold, per cell */
+  /** m^3/s of runoff per mm of rain above the threshold, per cell (linear rule) */
   runoffPerMm: number;
+  /**
+   * With the map's water-balance runoff: per runoff cell, m^3/s in a normal
+   * year and m^3/s per unit of rain multiplier above 1 (the marginal runoff
+   * times the cell's rain). This year's runoff is max(0, base + gain (h - 1)).
+   */
+  runoffBase?: Float64Array;
+  runoffGain?: Float64Array;
   /** Per source: flow in a normal year (all anomalies 1) */
   normalFlow: Float64Array;
   /**
@@ -156,18 +165,25 @@ export function computeClimateStatics(map: WorldMap, grid: HexGrid, config: SimC
   const nextSource = Int32Array.from(sources, (v) => (down[v] >= 0 ? target[down[v]] : -1));
   const steadyAtSource = new Float64Array(sources.length);
   for (let v = 0; v < nv; v++) if (steadyInflow[v] > 0 && target[v] >= 0) steadyAtSource[target[v]] += steadyInflow[v];
+  // A cell's runoff is split over its six corners, as the pipeline does: one entry per source it reaches.
   const runoffCell: number[] = [];
   const runoffSource: number[] = [];
+  const runoffShare: number[] = [];
   for (let i = 0; i < n; i++) {
     if (!map.land[i] || !(map.rainfall[i] > 0)) continue;
-    let out = vertexId(grid, i, 0);
-    for (let k = 1; k < 6; k++) {
-      const v = vertexId(grid, i, k);
-      if (map.vertexFlow[v] > map.vertexFlow[out]) out = v;
+    const first = runoffCell.length;
+    for (let k = 0; k < 6; k++) {
+      const t = target[vertexId(grid, i, k)];
+      if (t < 0) continue;
+      let q = first;
+      while (q < runoffCell.length && runoffSource[q] !== t) q++;
+      if (q === runoffCell.length) {
+        runoffCell.push(i);
+        runoffSource.push(t);
+        runoffShare.push(0);
+      }
+      runoffShare[q] += 1 / 6;
     }
-    if (target[out] < 0) continue;
-    runoffCell.push(i);
-    runoffSource.push(target[out]);
   }
 
   // Rule 1's parts for this year's harvest.
@@ -214,6 +230,7 @@ export function computeClimateStatics(map: WorldMap, grid: HexGrid, config: SimC
     inflowSource: Int32Array.from(inflowVertex, (v) => target[v]),
     runoffCell: Int32Array.from(runoffCell),
     runoffSource: Int32Array.from(runoffSource),
+    runoffShare: Float64Array.from(runoffShare),
     runoffNode: Int32Array.from(runoffCell, (i) => {
       if (isFarmed[i]) return -1;
       let best = 0;
@@ -221,6 +238,12 @@ export function computeClimateStatics(map: WorldMap, grid: HexGrid, config: SimC
       return nodeOf[i * 4 + best];
     }),
     runoffPerMm: ((runoff.coef / 1000) * areaM2) / SECONDS_PER_YEAR,
+    ...(map.runoffMm && map.runoffSlope
+      ? {
+          runoffBase: Float64Array.from(runoffCell, (i, q) => (runoffShare[q] * (map.runoffMm![i] / 1000) * areaM2) / SECONDS_PER_YEAR),
+          runoffGain: Float64Array.from(runoffCell, (i, q) => (runoffShare[q] * ((map.runoffSlope![i] * map.rainfall[i]) / 1000) * areaM2) / SECONDS_PER_YEAR),
+        }
+      : {}),
     normalFlow: new Float64Array(sources.length),
     farmed: Int32Array.from(farmed),
     farmRain,
@@ -309,9 +332,15 @@ function meanNorm(map: WorldMap, config: SimConfig, st: ClimateStatics, cellCoun
  */
 export function offMapWater(map: WorldMap, grid: HexGrid, runoff: Runoff, nv: number): { inflowVertex: Int32Array; inflowFlow: Float64Array; steadyInflow: Float64Array } {
   const perCorner = ((runoff.coef / 1000) * ((Math.sqrt(3) / 2) * (map.hexKm * 1000) ** 2)) / 6 / SECONDS_PER_YEAR;
+  const perCornerMm = perCorner / runoff.coef;
   const local = new Float64Array(nv);
   for (let i = 0; i < grid.cellCount; i++) {
     if (!map.land[i]) continue;
+    if (map.runoffMm) {
+      const r = map.runoffMm[i];
+      if (r > 0) for (let k = 0; k < 6; k++) local[vertexId(grid, i, k)] += r * perCornerMm;
+      continue;
+    }
     const mm = map.rainfall[i] - runoff.thresholdMm;
     if (mm > 0) for (let k = 0; k < 6; k++) local[vertexId(grid, i, k)] += mm * perCorner;
   }
@@ -353,11 +382,16 @@ function drainageOrder(down: Int32Array, nv: number): Int32Array {
 function yearFlow(map: WorldMap, st: ClimateStatics, h: Float32Array | null, e: Float64Array | null, out: Float64Array): void {
   out.set(st.steadyAtSource);
   for (let k = 0; k < st.inflowVertex.length; k++) if (st.inflowSource[k] >= 0) out[st.inflowSource[k]] += st.inflowFlow[k] * (e ? e[k] : 1);
-  const { runoffCell, runoffSource, runoffPerMm, thresholdMm, nextSource } = st;
-  for (let q = 0; q < runoffCell.length; q++) {
+  const { runoffCell, runoffSource, runoffShare, runoffPerMm, thresholdMm, nextSource, runoffBase, runoffGain } = st;
+  if (runoffBase && runoffGain) {
+    for (let q = 0; q < runoffCell.length; q++) {
+      const f = runoffBase[q] + (h ? h[runoffCell[q]] - 1 : 0) * runoffGain[q];
+      if (f > 0) out[runoffSource[q]] += f;
+    }
+  } else for (let q = 0; q < runoffCell.length; q++) {
     const i = runoffCell[q];
     const mm = map.rainfall[i] * (h ? h[i] : 1) - thresholdMm;
-    if (mm > 0) out[runoffSource[q]] += mm * runoffPerMm;
+    if (mm > 0) out[runoffSource[q]] += mm * runoffPerMm * runoffShare[q];
   }
   for (let k = 0; k < out.length; k++) if (nextSource[k] >= 0) out[nextSource[k]] += out[k];
 }

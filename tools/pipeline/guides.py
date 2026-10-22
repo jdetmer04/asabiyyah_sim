@@ -2,7 +2,9 @@
 
 Each guide is a polyline of [lon, lat] waypoints. It is turned into a chain of
 hexes, and those hexes get a channel cut `depth` meters below the terrain that
-falls strictly along the line. Routing (rivers.py) then follows the guide;
+falls strictly along the line. A guide may set its own `burnDepth` (m), for
+courses through mountains where a neighbouring valley's lowest pixel is far
+below the river's (the upper Euphrates beside the Tigris basin). Routing (rivers.py) then follows the guide;
 upstream and downstream of it, rivers follow the terrain as usual.
 """
 
@@ -24,11 +26,12 @@ FALL_PER_HEX = 1.0
 class Guide:
     name: str
     lonlat: list[tuple[float, float]]
+    depth: float | None = None  # m; None = the build's --burn-depth
 
 
 def load_guides(path: Path) -> list[Guide]:
     data = json.loads(path.read_text())
-    return [Guide(g["name"], [(p[0], p[1]) for p in g["points"]]) for g in data["guides"]]
+    return [Guide(g["name"], [(p[0], p[1]) for p in g["points"]], g.get("burnDepth")) for g in data["guides"]]
 
 
 def guide_cells(frame: Frame, guide: Guide) -> list[int]:

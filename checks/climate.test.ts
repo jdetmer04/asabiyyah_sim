@@ -21,8 +21,8 @@ describe("climate input (Near East)", () => {
   const st = computeClimateStatics(map, grid, cfg, prod.Ymax, prod.riverAccess, prod.irrigationSource);
 
   it("rebuilds the pipeline's river flow where irrigation draws on it", () => {
-    // Each cell's runoff goes to one corner here (the pipeline splits it over six), so small streams
-    // near divides drift a little; weight each source by the irrigated access that depends on it.
+    // Runoff is split over each cell's six corners, as the pipeline does, so the rebuild is exact up to
+    // float32 rounding; weight each source by the irrigated access that depends on it.
     const weight = new Map<number, number>();
     prod.irrigationSource.forEach((v, i) => v >= 0 && weight.set(v, (weight.get(v) ?? 0) + prod.riverAccess[i]));
     const rows = [...weight].map(([v, w]) => ({ err: Math.abs(st.normalFlow[st.sourceIndex[v]] - map.vertexFlow[v]) / map.vertexFlow[v], w, big: map.vertexFlow[v] >= 100 }));
@@ -30,8 +30,8 @@ describe("climate input (Near East)", () => {
     const total = rows.reduce((a, r) => a + r.w, 0);
     let acc = 0;
     const median = rows.find((r) => (acc += r.w) >= total / 2)!.err;
-    expect(median).toBeLessThan(0.02);
-    expect(Math.max(...rows.filter((r) => r.big).map((r) => r.err))).toBeLessThan(0.1);
+    expect(median).toBeLessThan(0.005);
+    expect(Math.max(...rows.filter((r) => r.big).map((r) => r.err))).toBeLessThan(0.01);
   });
 
   it("finds the Nile as off-map water", () => {

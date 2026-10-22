@@ -100,3 +100,32 @@ Means over years 500–1,800 of seed 13 (people per km² of farmland; relative t
 | Levant | 2.3 | 0.4 | ~0.3–0.5 | fine |
 
 Not map errors: the start puts farming everywhere at year 0, so every fertile region builds states in parallel, while the real Kura lowland and the Caspian coast came late. Candidates, none built: forest clearing as a given (closed forest where rain is high), a growing-season factor from temperature, and Jack's earlier start with settlement spreading from a few cores (ROADMAP open questions), or Phase 6 technology diffusion.
+
+## Runoff (later on Oct 22)
+
+Jack: change map climate values that are plainly wrong without a long report. Two findings:
+
+1. **No runoff setting is plainly wrong; the rule lacks temperature.** Gauges (map / real) for variants, before the routing fix:
+
+   | Variant | Euphrates (Carchemish) | Tigris (Mosul) | Karun | Khabur | Kur | Mand |
+   | --- | --- | --- | --- | --- | --- | --- |
+   | linear 0.5 × (P − 200) | 0.42 | 1.20 | 0.36 | 2.7 | 0.63 | 0.56 |
+   | linear 0.65 | 0.55 | 1.56 | 0.46 | 3.5 | 0.80 | 0.72 |
+   | SCS (P − 200)² / (P − 200 + 300) | 0.46 | 1.50 | 0.35 | 2.7 | 0 | 0 |
+
+2. **The Euphrates was mis-routed.** Catchment above Carchemish 67,000 km² (real ~120,000), Tigris above Mosul 103,000 (~55,000): the Murat and Karasu drained into the Tigris. Guides with a 300 m burn: 110,000 and 63,000.
+
+Then the water balance (Thornthwaite–Mather, monthly WorldClim rain and temperature, snow), scored by median |log error| over 21 gauges after the routing fix:
+
+| Rule | All gauges | Rivers ≥ 150 m³/s |
+| --- | --- | --- |
+| linear (0.5, 200 mm) | 0.46 | 0.35 |
+| water balance, 150 mm soil | 0.58 | 0.54 |
+| **water balance, 100 mm soil (adopted)** | **0.30** | **0.28** |
+| water balance, 60 mm soil | 0.36 | 0.34 |
+
+Adopted gauges (map / real): Euphrates 1.12 (Carchemish), 1.30 (Hit); Tigris 1.20 (Mosul), 0.98 (Baghdad); Greater Zab 0.35, Lesser Zab 0.65; Karun 0.60, Karkheh 0.62; Khabur 3.8; Orontes 0.94; Jordan 1.9; Seyhan 0.19, Ceyhan 0.43; Great Menderes 2.1; Aras 0.76, Kura 0.89; Sefid Rud 0.97; Zayandeh 0.93; Kur 1.11; Qom Rud 2.1; Mand 0.74.
+
+Sim side: yearly floods from per-cell normal runoff and its marginal rate, and runoff split over six corners (exact rebuild; the one-corner shortcut was 17% off on the Greater Zab).
+
+Batch (24 seeds, vs the map before the water balance, `mapclean-ne`): no significant change. Alluvial concentration 1.17 → 1.14 (22/24), rivers as frontiers 1.25 → 1.56 (21/24), consolidation 23/24, Egypt 23 → 20/24 (↓4 ↑1). Mesopotamia: rivers as frontiers 5.09 → 3.77 (↓19 ↑5; more 100+ m³/s rivers), alluvial density −0.02 (↓17 ↑7), the rest unchanged. Speed −8–9% (busier map). Reports: `reports/runoff-ne.md`, `reports/runoff-meso.md`.

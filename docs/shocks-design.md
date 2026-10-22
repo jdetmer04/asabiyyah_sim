@@ -102,6 +102,7 @@ A yearly **rain multiplier** h_i(t) per cell and a **flood index** F_v(t) per ri
   - Q_v(t) is runoff, max(0, R_c h_c(t) − R_off) × area, accumulated down `vertexDown` exactly as the pipeline built the flow. R_off is the pipeline's runoff threshold, 200 mm. Q̄_v is the same sum with h = 1.
   - I_vk is the discharge of off-map inflow k if v lies downstream of its entry point, and e_k(t) is that inflow's own anomaly: the same three-part series, with spread `inflowCv` (0.2, about the Nile's).
 - So the Tigris and Euphrates floods follow Anatolian and Zagros rain over a huge catchment: smoother than local rain, and tied to the north's weather. Egypt's flood is the Nile inflow's series, independent of everything on the map. Both come from data the map already has (the drainage tree, and the inflows in `corrections/inflows.json`).
+- **Revised Oct 22:** maps built with the water balance (tools/pipeline/runoff.py) carry per-cell normal runoff and its marginal rate (`runoffMm`, `runoffSlope`); Q_v(t) then uses max(0, R0_c + slope_c P_c (h_c − 1)), split over each cell's six corners. See decisions.md, "Map data".
 - **Map change (optional layer):** the `.chmap` header gets the inflow entry points (vertex, m³/s) and the runoff threshold, like `cultureSeeds`. Older maps load without them and get floods from on-map rain only.
 
 **Where shocks are big** comes out of Rule 1's response curves:

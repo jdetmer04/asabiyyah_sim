@@ -2,6 +2,40 @@
   "description": "Approximate river courses c. 3000 BCE across the southern alluvium, burned into the routing elevation so routed rivers follow them. Waypoints are [lon, lat] at sites known to have stood on each river; between waypoints the course is a straight line, so expect +/- 1 hex. Upstream of the first waypoint, routing follows the terrain unaided.",
   "guides": [
     {
+      "name": "Karasu (upper Euphrates)",
+      "burnDepth": 300,
+      "notes": "The western source river of the Euphrates. At 15 km hexes, routing on each hex's lowest pixel slips the Euphrates headwaters south across the Taurus into the Tigris (the Euphrates above Carchemish drained 67,000 km^2 of its ~120,000; the Tigris above Mosul 103,000 of ~55,000). Upstream of Erzurum, terrain routes it.",
+      "points": [
+        [41.27, 39.90, "Erzurum"],
+        [39.50, 39.75, "Erzincan"],
+        [39.03, 39.60, "Kemah"],
+        [38.75, 38.80, "Keban (confluence with the Murat)"]
+      ]
+    },
+    {
+      "name": "Murat (upper Euphrates)",
+      "burnDepth": 300,
+      "notes": "The eastern source river: from the Malazgirt plain west through the Mus plain and Palu to Keban.",
+      "points": [
+        [42.52, 39.15, "Malazgirt"],
+        [41.49, 38.74, "Mus plain"],
+        [40.55, 38.85, "Genc"],
+        [39.95, 38.69, "Palu"],
+        [38.75, 38.80, "Keban (confluence with the Karasu)"]
+      ]
+    },
+    {
+      "name": "Euphrates (Keban to Carchemish)",
+      "burnDepth": 300,
+      "notes": "From the confluence through the Taurus gorge to the plain; the guide ends where terrain alone routes the river correctly again.",
+      "points": [
+        [38.75, 38.80, "Keban"],
+        [38.47, 37.58, "Samsat"],
+        [37.99, 37.03, "Birecik"],
+        [38.01, 36.83, "Carchemish"]
+      ]
+    },
+    {
       "name": "Euphrates",
       "notes": "Main 3rd-millennium channel west of the modern river: past Sippar, Kish, Nippur, Shuruppak and Uruk to Ur, near the then head of the Gulf marshes.",
       "points": [

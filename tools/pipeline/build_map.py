@@ -38,6 +38,7 @@ from .oases import DEFAULT_OASES, load_oases, oasis_layer
 from .playa import DEFAULT_PLAYAS, playa_layer
 from .paint import DEFAULT_PAINT, apply_land_cells, apply_rainfall, apply_river_edges, cells_at, load_paint, parse_rainfall
 from .stations import DEFAULT_STATIONS, load_stations, rain_correction
+from .runoff import runoff_mm
 from .rivers import RiverNetwork, main_stem, route, spilled_basins
 from .wind import U_FILE, V_FILE, wind_layer
 from .sample import (
@@ -48,6 +49,7 @@ from .sample import (
     hex_percentile_low,
     land_pixels,
     make_fine_grid,
+    monthly_hex_means,
     slope_magnitude,
     warp,
 )
@@ -55,6 +57,7 @@ from .sample import (
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_ELEVATION = RAW / "ETOPO_2022_v1_60s_N90W180_surface.tif"
 DEFAULT_RAINFALL = RAW / "wc2.1_2.5m_prec.zip"
+DEFAULT_TEMPERATURE = RAW / "wc2.1_2.5m_tavg.zip"
 # Report filled pits at least this deep (m) that spill a river: likely closed basins.
 SPILL_REPORT_DEPTH = 30.0
 SHORE_SITES = ("Ur", "Eridu", "Lagash", "Buto")
@@ -163,8 +166,13 @@ def main() -> None:
     parser.add_argument("--rainfall", type=Path, default=DEFAULT_RAINFALL, help="WorldClim 2.1 monthly prec zip")
     parser.add_argument("--wind-dir", type=Path, default=RAW, help="folder with NCEP uwnd/vwnd.mon.ltm.nc")
     parser.add_argument("--out", type=Path, default=None, help="default: public/maps/<box>.chmap")
-    parser.add_argument("--runoff-threshold", type=float, default=200.0, help="mm/yr of rain lost before any runoff")
-    parser.add_argument("--runoff-coef", type=float, default=0.5, help="fraction of rain above threshold that runs off")
+    parser.add_argument("--temperature", type=Path, default=DEFAULT_TEMPERATURE, help="WorldClim 2.1 monthly mean temperature zip")
+    parser.add_argument(
+        "--runoff-model", choices=["waterbalance", "linear"], default="waterbalance",
+        help="waterbalance: monthly Thornthwaite-Mather balance from rain and temperature (runoff.py); linear: coef x (rain - threshold)",
+    )
+    parser.add_argument("--runoff-threshold", type=float, default=200.0, help="linear model: mm/yr of rain lost before any runoff")
+    parser.add_argument("--runoff-coef", type=float, default=0.5, help="linear model: fraction of rain above threshold that runs off")
     parser.add_argument(
         "--route-percentile", type=float, default=0.0, help="per-hex elevation percentile used for routing (valley floors)"
     )
@@ -264,14 +272,28 @@ def main() -> None:
     print(f"  playa: {int((playa > 0).sum())} hexes")
     print(f"  sampled rasters ({time.time() - t0:.1f}s)")
 
-    runoff_m = args.runoff_coef * np.maximum(0.0, rainfall - args.runoff_threshold) / 1000
+    runoff_slope = None
+    if args.runoff_model == "waterbalance":
+        prec_m = np.nan_to_num(monthly_hex_means(args.rainfall, frame, fine, n_full))
+        tavg_m = monthly_hex_means(args.temperature, frame, fine, n_full)
+        tavg_m = np.where(np.isfinite(tavg_m), tavg_m, np.nanmean(tavg_m, axis=1, keepdims=True))
+        # Monthly rain scaled to the corrected (and painted) yearly total.
+        raw = prec_m.sum(axis=0)
+        prec_m *= np.where(raw > 0, rainfall / np.maximum(raw, 1e-9), 0.0)
+        r_mm, runoff_slope = runoff_mm(prec_m, tavg_m, full_lat)
+        r_mm[~land] = 0
+        runoff_slope[~land] = 0
+        runoff_m = r_mm / 1000
+        print(f"  runoff (water balance): land mean {r_mm[land].mean():.0f} mm/yr ({time.time() - t0:.1f}s)")
+    else:
+        runoff_m = args.runoff_coef * np.maximum(0.0, rainfall - args.runoff_threshold) / 1000
     cell_area = math.sqrt(3) / 2 * frame.hex_m**2
     # Route on low ground within each hex: rivers follow valley floors, which the hex mean blurs out.
     route_elev = np.nan_to_num(hex_percentile_low(fine, elev_f, n_full, args.route_percentile))
     guides = [] if args.no_guides else load_guides(args.guides)
     for g in guides:
         cells = guide_cells(frame, g)
-        burn(route_elev, land, cells, args.burn_depth)
+        burn(route_elev, land, cells, g.depth if g.depth is not None else args.burn_depth)
         print(f"  burned guide {g.name}: {len(cells)} hexes")
     inflows, inflow_cells = [], []
     listed = [] if args.no_inflows else load_inflows(args.inflows)
@@ -337,8 +359,9 @@ def main() -> None:
         "hexKm": box.hex_km,
         "projection": frame.proj4,
         "box": {"latMin": box.lat_min, "latMax": box.lat_max, "lonMin": box.lon_min, "lonMax": box.lon_max},
-        "sources": [args.elevation.name, args.rainfall.name, U_FILE, V_FILE],
+        "sources": [args.elevation.name, args.rainfall.name] + ([args.temperature.name] if runoff_slope is not None else []) + [U_FILE, V_FILE],
         "params": {
+            "runoffModel": args.runoff_model,
             "runoffThreshold": args.runoff_threshold,
             "runoffCoef": args.runoff_coef,
             "minFlow": args.min_flow,
@@ -375,6 +398,14 @@ def main() -> None:
         "oasis": crop_cells(frame, oasis).astype(np.float32),
         "playa": crop_cells(frame, playa).astype(np.float32),
         "cataract": cataract,
+        **(
+            {
+                "runoffMm": crop_cells(frame, runoff_m * 1000).astype(np.float32),
+                "runoffSlope": crop_cells(frame, runoff_slope).astype(np.float32),
+            }
+            if runoff_slope is not None
+            else {}
+        ),
         "windX": wind_x,
         "windY": wind_y,
     }

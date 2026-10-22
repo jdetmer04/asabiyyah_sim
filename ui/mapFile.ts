@@ -39,7 +39,7 @@ export function parseChmap(buf: ArrayBuffer): LoadedMap {
     if (!arr) throw new Error(`.chmap is missing array "${name}"`);
     return arr;
   };
-  // Layers added after the first maps (marsh, oasis, playa, cataract, windX/windY): older files load without them.
+  // Layers added after the first maps (marsh, oasis, playa, runoffMm/runoffSlope, cataract, windX/windY): older files load without them.
   const getOptional = (name: string) => {
     const spec = header.arrays[name];
     if (!spec) return undefined;
@@ -76,6 +76,8 @@ export function parseChmap(buf: ArrayBuffer): LoadedMap {
     marsh: getOptional("marsh") as Float32Array | undefined,
     oasis: getOptional("oasis") as Float32Array | undefined,
     playa: getOptional("playa") as Float32Array | undefined,
+    runoffMm: getOptional("runoffMm") as Float32Array | undefined,
+    runoffSlope: getOptional("runoffSlope") as Float32Array | undefined,
     cataract: getOptional("cataract") as Uint8Array | undefined,
     windX: getOptional("windX") as Float32Array | undefined,
     windY: getOptional("windY") as Float32Array | undefined,

@@ -42,6 +42,13 @@ export interface WorldMap {
   windY?: Float32Array;
   /** Optional historical culture seeds for year 0; missing = random seeds. */
   cultureSeeds?: CultureSeed[];
+  /**
+   * Optional per-cell runoff from the pipeline's monthly water balance (tools/pipeline/runoff.py):
+   * mm/yr in a normal year, and the extra runoff per extra mm of rain (0..1). Missing = the linear
+   * rule in `runoff` (maps built before Oct 22, or with --runoff-model linear).
+   */
+  runoffMm?: Float32Array;
+  runoffSlope?: Float32Array;
   /** Optional: how the pipeline turned rain into river flow (header params); missing = its defaults (RUNOFF_DEFAULTS). */
   runoff?: Runoff;
 }
@@ -77,7 +84,7 @@ export function gridFor(map: WorldMap): HexGrid {
 
 export function validateMap(map: WorldMap): void {
   const n = map.width * map.height;
-  const perCell = { elevation: map.elevation, rainfall: map.rainfall, slope: map.slope, land: map.land, marsh: map.marsh, oasis: map.oasis, playa: map.playa, windX: map.windX, windY: map.windY };
+  const perCell = { elevation: map.elevation, rainfall: map.rainfall, slope: map.slope, land: map.land, marsh: map.marsh, oasis: map.oasis, playa: map.playa, runoffMm: map.runoffMm, runoffSlope: map.runoffSlope, windX: map.windX, windY: map.windY };
   for (const [name, arr] of Object.entries(perCell)) {
     if (arr && arr.length !== n) throw new Error(`map.${name} has length ${arr.length}, expected ${n}`);
   }

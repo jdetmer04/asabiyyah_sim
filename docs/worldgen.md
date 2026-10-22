@@ -47,6 +47,7 @@ already present are skipped):
 | --- | --- | --- |
 | `ETOPO_2022_v1_60s_N90W180_surface.tif` | ETOPO 2022 v1 surface elevation, NOAA NCEI (~466 MB) | 60 arc-sec (~1.85 km) |
 | `wc2.1_2.5m_prec.zip` | WorldClim 2.1 monthly precipitation, geodata.ucdavis.edu (~72 MB) | 2.5 arc-min (~4.6 km) |
+| `wc2.1_2.5m_tavg.zip` | WorldClim 2.1 monthly mean temperature, same source (~443 MB) | 2.5 arc-min |
 | `uwnd.mon.ltm.nc`, `vwnd.mon.ltm.nc` | NCEP/NCAR Reanalysis 1 long-term monthly mean wind at sigma 0.995, NOAA PSL (~0.7 MB each) | 2.5° |
 
 fetch.py and the README record sources and URLs only, not licence terms (the spec
@@ -158,6 +159,10 @@ The paint tool can't edit oases yet.
 For each guide in `--guides` (default
 [ancient_rivers.json](../tools/pipeline/corrections/ancient_rivers.json)):
 
+A guide may set its own `burnDepth` (m): the upper Euphrates guides use 300 m,
+because through the Taurus the neighbouring hexes' lowest pixels (the Tigris basin)
+lie far below the river's, and a 60 m trench leaks.
+
 1. `guide_cells` projects the waypoints, samples each segment every 0.1 hex and
    keeps the full-grid cells hit, in order, without repeats, so consecutive cells
    are neighbors. Points outside the full grid are dropped.
@@ -175,9 +180,15 @@ Only the routing elevation is burned. `--no-guides` routes on terrain alone.
 - Nodes are hex corners (vertex ids, section 4); links are edges between two
   on-map cells, so rivers run along edges (`edge_vertices[e]`).
 - Vertex elevation = mean routing elevation of the 1–3 touching cells.
-- Runoff (computed in build_map): `runoff_m = runoff_coef * max(0, rain -
-  runoff_threshold) / 1000` m/yr, defaults `--runoff-coef 0.5`,
-  `--runoff-threshold 200` mm. Each land cell's volume (`runoff_m * cell_area`,
+- Runoff (computed in build_map, `--runoff-model`, default `waterbalance`,
+  [runoff.py](../tools/pipeline/runoff.py)): a monthly Thornthwaite–Mather water
+  balance per hex from WorldClim's 12 monthly rain and mean temperature values (rain
+  scaled to the station-corrected yearly total) and latitude. Thornthwaite PET; snow
+  below 0 °C, melting at 100 mm per °C-month; a 100 mm soil bucket whose overflow runs
+  off; three years from a full bucket. The 100 mm bucket was chosen against the gauges
+  (`scripts/rivergauges.ts`: median |log error| 0.30 at 100 mm, 0.58 at 150, 0.36 at
+  60; the linear rule 0.46). `--runoff-model linear` gives the old rule,
+  `runoff_coef * max(0, rain - runoff_threshold)` (0.5, 200 mm). Each land cell's volume (`runoff_m * cell_area`,
   `cell_area = sqrt(3)/2 * hex_m^2`) is split equally over its 6 corners.
 - Outlets: vertices with fewer than 3 cells (full-grid boundary) or touching sea.
 - Priority flood from all outlets: pop the lowest filled level; a newly reached
@@ -272,7 +283,7 @@ then each array at an 8-byte-aligned offset from the start of the file
 ```
 
 Header: `name`, `width`, `height`, `hexKm`, `projection` (proj4), `box`
-(`latMin/latMax/lonMin/lonMax`), `sources`, `params` (`runoffThreshold`,
+(`latMin/latMax/lonMin/lonMax`), `sources`, `params` (`runoffModel`, `runoffThreshold`,
 `runoffCoef`, `minFlow`, `routePercentile`, `guides`, `burnDepth`, `coast`, `rainStations`, `lakes`,
 `inflows`, `marsh`, `oases`, `playas`, `cataracts`, `paint`: file names, null when disabled), `paintEdits` (the full
 paint.json that was applied, or null), `landmarks` (`{name, lon, lat, x, y}`),
@@ -291,6 +302,7 @@ until the header length is stable, since offsets depend on it.
 | `marsh` | f32 | cells | marsh fraction 0..1 (optional) |
 | `oasis` | f32 | cells | spring-fed share 0..1 (optional) |
 | `playa` | f32 | cells | salt-flat share 0..1 (optional) |
+| `runoffMm`, `runoffSlope` | f32 | cells | water-balance runoff, mm/yr, and extra runoff per extra mm of rain (optional; the sim's yearly floods use them, else the linear rule) |
 | `cataract` | u8 | vertices | 1 = cuts the river travel network (optional) |
 | `windX`, `windY` | f32 | cells | prevailing wind, m/s, grid frame (x right, y down; optional) |
 
@@ -300,7 +312,7 @@ own buffer, and returns a `WorldMap` ([sim/map.ts](../sim/map.ts); `validateMap`
 checks lengths). It uses only `name`, `width`, `height`, `hexKm`, `landmarks` and
 `arrays`, plus `paintEdits` for the paint tool. It ignores unknown arrays and throws
 on any missing required one, including `lon` and `lat`, which `WorldMap` declares
-optional. `marsh`, `oasis`, `playa`, `cataract`, `windX` and `windY` are read with an optional getter, so maps
+optional. `marsh`, `oasis`, `playa`, `runoffMm`, `runoffSlope`, `cataract`, `windX` and `windY` are read with an optional getter, so maps
 built before them still load; new layers should do the same.
 
 ## 6. River check report
@@ -327,9 +339,12 @@ Lagash, Buto, when on the grid) check the coast corrections.
 
 Flow against real discharge: `npx tsx scripts/rivergauges.ts [map]` prints the biggest
 river edge near ~20 gauges next to an approximate natural mean flow (orders of
-magnitude). As of Oct 22 mountain rivers read 0.2–0.6 of real flow (Euphrates, Greater
-Zab, Karun, Seyhan) and some dry-land ones read high (Khabur, Great Menderes): the linear
-runoff rule is the suspect (decisions.md, "Map data").
+magnitude). Since the water balance and the upper Euphrates guides (Oct 22): the
+Euphrates, Tigris, Sefid Rud, Zayandeh, Kur and Orontes are within ~30%; the Greater
+Zab (0.35), Karun and Karkheh (0.6) and Seyhan (0.19) read low, the Khabur (3.8×),
+Great Menderes and Jordan (~2×) high. A mismatch can be the catchment, not the runoff:
+compare routed basin areas with real ones (the Euphrates above Carchemish drained 67,000
+km² of ~120,000 before its guides).
 
 ## 7. Corrections workflow
 
@@ -392,6 +407,7 @@ Encoded now (c. 3000 BCE):
   - Lakes become sea: Caspian, Dead Sea, Van, Urmia, Tuz Gölü, Sevan.
   - Sinks: Namak, Hoz-e Soltan, Kavir, Gavkhouni, Bakhtegan, Maharloo, Jaz Murian, Lut, the Kopet Dag foreland, Konya, Akşehir-Eber, Burdur, Acıgöl, Jabbul, Ateibeh, Azraq.
   - River ends: the Tejen delta (north of Geoksyur), the Kopet Dag piedmont streams before the Uzboy, the Murghab at the map's east edge.
+- **Upper Euphrates** guides (`ancient_rivers.json`, burn depth 300 m): the Karasu (Erzurum, Erzincan, Kemah, Keban), the Murat (Malazgirt, the Muş plain, Genç, Palu, Keban) and Keban–Samsat–Birecik–Carchemish. Without them both source rivers routed into the Tigris.
 - **Kur (Fars)** guide (`ancient_rivers.json`): Doroodzan, Marvdasht, Pul-e Khan below Persepolis, Band-e Amir, Kherameh, Bakhtegan. Terrain alone sends it south into Maharloo.
 - **Playas** (`playas.json`): the floors of the Kavir (≤ 760 m), Namak, Hoz-e Soltan, Gavkhouni, Bakhtegan and Tashk, Maharloo, Sabkhat al-Jabbul and Jaz Murian.
 - **Rain stations** (`rain_stations.json`): 83 normals, mostly anchors; the large corrections are in the southern Zagros (up to ×4) and the dry basins of the plateau (down to ×0.5).
@@ -444,7 +460,7 @@ The live preview approximates the pipeline in two ways:
   Iran's playas drew straight rivers to the near_east map's eastern edge.
   - Lake Moeris (Faiyum) is deliberately not listed: as an outlet it captures the whole Nile.
   - Lake Nasser (a reservoir) stays land; the Nile crosses its flat surface to Aswan within about a hex of the old valley.
-- **No losses, no distributaries** (3.5). Desert rivers that should die out in inland deltas need a river end (3.5); the Kavir's Kal-e Shur still carries ~48 m³/s onto the playa, which the playa layer leaves unfarmed.
+- **No channel losses, no distributaries** (3.5): the water balance (3.5) takes evaporation from the land, not from rivers. Desert rivers that should die out in inland deltas need a river end (3.5); the Kavir's Kal-e Shur still carries ~48 m³/s onto the playa, which the playa layer leaves unfarmed.
 - **Projected rectangle vs lat/lon box.** Sized at mid-latitude and rectangular in
   LAEA, the grid misses the box corners: Mesopotamia loses Diyarbakir (37.91°N). The
   near_east inner grid's corners are about (24.2°E, 40.6°N), (61.7°E, 40.6°N),

@@ -107,6 +107,16 @@ export const overlays: Overlay[] = [
     style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
   {
+    id: "runoff",
+    label: "Runoff (water balance)",
+    unit: "mm/yr",
+    values: ({ map }) => map.runoffMm ?? new Float32Array(map.land.length),
+    style: (v, m) => {
+      const [, hi] = landRange(v, m);
+      return { palette: Palette.Sequential, min: 0, max: Math.max(1, hi), log: false };
+    },
+  },
+  {
     id: "wind",
     label: "Prevailing wind",
     unit: "m/s (arrows: direction it blows toward)",

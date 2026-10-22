@@ -147,3 +147,19 @@ def test_playa_layer_marks_only_the_floor():
     assert playa_layer(DEFAULT_PLAYAS, lon, lat, elevation, land).tolist() == [1.0, 0.0, 0.0]
     names = [p["name"] for p in json.loads(DEFAULT_PLAYAS.read_text())["polygons"]]
     assert "Dasht-e Kavir" in names
+
+
+def test_water_balance_runs_off_more_where_it_is_cold():
+    from pipeline.runoff import runoff_mm
+
+    # Same 500 mm of winter-heavy rain: a cold highland, a mild one, a hot lowland; and a desert.
+    winter = np.array([80, 70, 70, 50, 30, 5, 0, 0, 5, 30, 70, 90], dtype=float)
+    prec = np.stack([winter, winter, winter, winter * 0.2], axis=1)
+    t = np.array([-8, -6, 0, 6, 12, 17, 21, 20, 15, 8, 1, -5], dtype=float)
+    tavg = np.stack([t, t + 8, t + 16, t + 16], axis=1)
+    lat = np.array([39.0, 37.0, 33.0, 33.0])
+    r, slope = runoff_mm(prec, tavg, lat)
+    assert r[0] > r[1] > r[2] >= 0
+    assert r[0] > 150  # snowmelt over a cold spring
+    assert r[3] < 1  # 100 mm of rain in a hot climate all evaporates
+    assert np.all((0 <= slope) & (slope <= 1))

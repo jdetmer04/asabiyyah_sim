@@ -87,6 +87,11 @@ def annual_rainfall(zip_path: Path, frame: Frame, fine: FineGrid) -> np.ndarray:
     return total
 
 
+def monthly_hex_means(zip_path: Path, frame: Frame, fine: FineGrid, n_cells: int) -> np.ndarray:
+    """(12, n_cells) hex means of the 12 monthly rasters in a WorldClim zip (NaN where a hex has no data)."""
+    return np.stack([hex_mean(fine, warp(f"zip://{zip_path}!{name}", frame, fine), n_cells) for name in monthly_rasters(zip_path)])
+
+
 def hex_mean(fine: FineGrid, values: np.ndarray, n_cells: int, mask: np.ndarray | None = None) -> np.ndarray:
     """Mean of fine pixels per hex over pixels where `mask` holds (default: finite values)."""
     ok = (fine.cell >= 0) & np.isfinite(values)

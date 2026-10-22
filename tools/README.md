@@ -44,7 +44,7 @@ pipeline.
 3. `rivers.py`: routing runs on hex vertices, so rivers follow hex edges.
    Vertex elevation is the mean of the touching hexes' *minimum* elevation
    (valley floors). A priority flood from sea/boundary outlets fills pits and
-   gives each vertex a receiver; runoff = coef x max(0, rain - threshold).
+   gives each vertex a receiver; runoff from a monthly water balance of rain and temperature (runoff.py).
    Inflows (`corrections/inflows.json`, `inflows.py`: the Nile, ~2,800 m^3/s
    near Wadi Halfa) add discharge from beyond the grid; sinks
    (`corrections/lakes.json`) end closed basins.
