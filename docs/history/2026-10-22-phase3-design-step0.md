@@ -1,4 +1,4 @@
-# Phase 3: design approval, steps 0–5 (measures, herders, switching, outer frontier, raids, takeovers) (Oct 22, 2026)
+# Phase 3: design approval, steps 0–6 (measures, herders, switching, outer frontier, raids, takeovers, decision) (Oct 22, 2026)
 
 > History file. Written Oct 22, 2026, the session that drafted [pastoralists-design.md](../pastoralists-design.md) and added Phase 3's measures. Current numbers: [STATUS.md](../STATUS.md).
 
@@ -261,3 +261,55 @@ Settled outsiders drive the margin takeovers: margin states fill with settled he
 Paired against step 4 at hardness 10 (seeds 13–36): no target moves significantly except stasis (68.8 → 67.9%, ↓17 ↑7, still passes). There are 38 takeovers a run (20 of whole, mostly small, states) and 3.9 significant, inside the 2–8 band. **None reaches the core.** Settled outsiders cost no measurable speed.
 
 Still open: core takeovers. The Amorites came into Babylonia in numbers, as migrants, laborers and mercenaries, often in droughts. Here herders migrate only onto pasture, so the cores never receive them. Candidates: herders migrating into the sown when their own pasture fails, which is section 5.3's idea between cells rather than within one; or accepting the result.
+
+### Herders settling by migration (Jack's option a for core takeovers)
+
+Jack's map of settled outsiders (year 715) saturates the scale on the Zagros, the Iranian plateau and the dry margins: people switch back and forth often there and farmers are few. The alluvium is dark.
+
+`settleMigration` (off): herders may move into a neighbouring farmed cell and settle as farmers (and settled outsiders) when that cell's farmers' pressure c P / Y is lower than their own pressure in the cell they're leaving. Screen (seeds 13–20, all on):
+
+| | Without | With |
+| --- | --- | --- |
+| Settled outsiders, share of the alluvium's farmers | 0.34% | 2.33% |
+| Settled outsiders, share of all farmers | 2.0% | 12.5% |
+| Takeovers per run (significant) | 35 (3.5) | 1,144 (49) |
+| Births per century | 114 | 146 |
+| Highland urban | 7.3% | 9.3% |
+| Takeovers at the core | 0 | 0 |
+
+It floods the margins with settled outsiders and takeovers, and the cores still get too few to matter against their states. **Recommended: reject** (option b, record the finding): on this map and with these rules, the cores are out of the tribes' reach.
+
+## Step 6: the decision package
+
+All five Phase 3 switches on, paired against Phase 3 off (`reports/phase3-allon.md`, seeds 13–36):
+
+| Target | Phase 3 off | All on |
+| --- | --- | --- |
+| Alluvial concentration | 1.14 | 1.22 (**↓2 ↑21**) |
+| City-states first | 1.53 | 1.70 |
+| Consolidation then fragmentation | 1.00 | 1.00 |
+| Highland resistance | cap | cap |
+| Rivers as frontiers | 1.41 | 1.56 (↓8 ↑16) |
+| Egypt unifies easily | 18/24 | 22/24 |
+| Population swing | 1.41 | 1.52 (**↓3 ↑21**) |
+| Collapse synchrony | 1.47 | 1.52 |
+| State lifetimes | 1.23 | 1.23 |
+| Alluvial density | 1.26 | 1.37 (**↓0 ↑24**) |
+| Stasis | 1.14 (68.6%) | 1.13 (67.9%) |
+| Births per century | 151 | 116 |
+| Cohesion synchrony φ_A | 0.15 | 0.27 |
+| Egypt held ≥ 75% | 0 | 0 |
+| Speed (years/s, seed 13) | ~105 | ~60 |
+
+Leave-one-out (`reports/ablation-phase3-quick.md`, seeds 13–20, base all on; significant at 7 of 8):
+
+| Switched off | Effect |
+| --- | --- |
+| Herders (all of Phase 3) | Alluvial concentration −0.09, swing −0.12 and alluvial density −0.10 (all significant); births 114 → 150; φ_A 0.30 → 0.17 |
+| Switching | Nothing significant; swing +0.23, rivers −0.32 (n.s.) |
+| Outer frontier | Nothing significant; births 114 → 124 |
+| Raids | Alluvial concentration −0.08, alluvial density −0.10 and stasis −0.04 (all significant); φ_A 0.30 → 0.20 |
+| Raids without insecurity | Nearly the same as no raids: the effect runs through insecurity |
+| Takeovers | Nothing significant |
+
+Raids, through insecurity, carry most of Phase 3's effect on the targets, and most of the rise in φ_A. Switching, the outer frontier and takeovers move little on their own, but they are what makes margins cycle (−0.26), steppe edges cohesive, and outsider dynasties appear in the event log.
