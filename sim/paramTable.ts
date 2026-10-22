@@ -626,7 +626,7 @@ export const PARAMS = {
     group: "pastoralists",
     label: "herders",
     doc: "Herders: a second population per cell living on pasture (steppe, desert edges, mountains); on their own they affect nothing, switching ties them to farmers",
-    def: false,
+    def: true,
   }),
   pastureYield: num({
     group: "pastoralists",
@@ -662,7 +662,7 @@ export const PARAMS = {
     group: "pastoralists",
     label: "switching (farmers ⇄ herders)",
     doc: "Rowton's dimorphic society: people move between farming and herding toward whichever pays a worker more (needs herders on)",
-    def: false,
+    def: true,
   }),
   switchRate: num({
     group: "pastoralists",
@@ -680,7 +680,7 @@ export const PARAMS = {
     group: "pastoralists",
     label: "outer frontier (herders are others)",
     doc: "Rule 5: unfarmed land with herders counts as a frontier, and a pastoral cell facing a farming one adds livelihoodDistance to cultural distance (the steppe-sown edge is a border between peoples; needs herders on)",
-    def: false,
+    def: true,
   }),
   livelihoodDistance: num({
     group: "pastoralists",
@@ -692,7 +692,7 @@ export const PARAMS = {
     group: "pastoralists",
     label: "raids",
     doc: "Herders take part of the surplus of farmland their tribes outmatch: raid = raidMax T / (T + Pi_owner + R), T = rho sum H A exp(-d / lambda_h) over pastoral cells within reach (needs herders on)",
-    def: false,
+    def: true,
   }),
   herderReachKm: num({
     group: "pastoralists",
@@ -706,23 +706,11 @@ export const PARAMS = {
     doc: "Share of a cell's surplus raids take each year when the raiders far outmatch its defence",
     def: 0.3, min: 0, max: 1, step: 0.05,
   }),
-  raidInsecurity: bool({
-    group: "pastoralists",
-    label: "raids make land insecure",
-    doc: "A raided cell counts toward insecurity (raid / raidMax of a lost cell), so walls, nucleation and devastation follow raids",
-    def: true,
-  }),
-  settleMigration: bool({
-    group: "pastoralists",
-    label: "herders settle by migrating",
-    doc: "Herders may move into a neighbouring farmed cell and settle there as farmers when farming there eases their want more than herding (needs switching on; with takeovers they keep an outsider identity)",
-    def: false,
-  }),
   takeovers: bool({
     group: "pastoralists",
     label: "outsider takeovers",
     doc: "Where tribal strength passes the conquest bar (1 + h + omega W) Pi_owner, the cells fall to a new polity with the tribes' cohesion; if they include the capital, the whole state passes to the new dynasty (needs herders on)",
-    def: false,
+    def: true,
   }),
   takeoverHardness: num({
     group: "pastoralists",

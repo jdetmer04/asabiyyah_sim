@@ -41,10 +41,10 @@ describe("milestone 5 on the Mesopotamia map", () => {
   // change record (21 bytes): 77 bytes per cell, plus the polity and city lists.
   // Phase 2 adds the harvest and the surplus average (8 bytes; decided Oct 21):
   // 85 bytes per cell, ~120 MB for 6,000 years.
-  // On the Near East map (32,494 cells) that is ~2.7 MB per snapshot. The
-  // timeline keeps one per 50 years for the last 500 years and one per 200
-  // before that: 40 snapshots, ~110 MB, for 6,000 years (one per 50 years
-  // throughout would be ~330 MB). The test fails if a new state variable
+  // On the Near East map (32,494 cells) that is ~3.6 MB per snapshot (since
+  // Phase 3). The timeline keeps one per 50 years for the last 500 years and
+  // one per 200 before that: 40 snapshots, ~143 MB, for 6,000 years (one per
+  // 50 years throughout would be ~430 MB). The test fails if a new state variable
   // pushes past the budget without a decision.
   it("keeps 6,000 years of Near East snapshots within 150 MB", () => {
     const sim = init(map, {}, 1);
@@ -67,7 +67,8 @@ describe("milestone 5 on the Mesopotamia map", () => {
     const count = DENSE_SNAPSHOT_YEARS / 50 + 6000 / (50 * SPARSE_SNAPSHOT_FACTOR);
     const total = perSnapshot * count;
     console.log(`${perCell.toFixed(0)} bytes per cell; ${(perSnapshot / 1e6).toFixed(2)} MB per Near East snapshot; ${(total / 1e6).toFixed(0)} MB for 6,000 years (${count} snapshots)`);
-    expect(perCell).toBeLessThanOrEqual(88);
+    // 110: Phase 3 (Oct 22) added herders, switching gap, raid share, raid income and settled outsiders (20 bytes).
+    expect(perCell).toBeLessThanOrEqual(110);
     expect(total).toBeLessThan(150e6);
   });
 });

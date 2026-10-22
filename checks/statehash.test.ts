@@ -9,17 +9,17 @@ import { init, type SimConfig } from "../sim/index";
 import { hashSim, loadMap } from "../scripts/hash";
 
 const PINS: { map: string; seed: number; years: number; config: Partial<SimConfig>; hash: string }[] = [
-  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "3ee2d785ef625b94" },
-  { map: "near_east", seed: 3, years: 300, config: {}, hash: "ffe9cad3a5a38b76" },
+  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "309d0a695f3944ad" },
+  { map: "near_east", seed: 3, years: 300, config: {}, hash: "c5cde66cf7487518" },
   // The code paths ablations run: every switch off but Rule 5, and cities without walls, persistence or nucleation.
   {
     map: "near_east",
     seed: 3,
     years: 300,
-    config: { culture: false, cultureFrontier: false, cities: false, warCost: false, marsh: false, oasis: false, playa: false, windAssistRef: 0, harvests: false, devastation: false },
+    config: { culture: false, cultureFrontier: false, cities: false, warCost: false, marsh: false, oasis: false, playa: false, windAssistRef: 0, harvests: false, devastation: false, pastoralists: false },
     hash: "c96b9ac244e3119b",
   },
-  { map: "mesopotamia", seed: 7, years: 400, config: { walls: false, cityPersistence: false, nucleation: false }, hash: "ddefda8c63ba864b" },
+  { map: "mesopotamia", seed: 7, years: 400, config: { walls: false, cityPersistence: false, nucleation: false }, hash: "9f1e717c27a5fa2d" },
 ];
 
 describe("pinned state hashes", () => {

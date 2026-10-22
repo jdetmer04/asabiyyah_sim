@@ -115,7 +115,7 @@ describe("milestone 3 on the Mesopotamia map", () => {
     const yps = 300 / ((performance.now() - t0) / 1000);
     console.log(`${yps.toFixed(0)} simulated years/s`);
     // A floor, not the baseline: npm test runs files in parallel workers, which slows this run ~40%
-    // (alone it is ~150 years/s on Jack's laptop since the Oct 22 water-balance map; baseline: docs/STATUS.md).
-    expect(yps).toBeGreaterThan(75);
+    // (alone it is ~72 years/s on Jack's laptop since Phase 3, Oct 22; ~150 before; baseline: docs/STATUS.md).
+    expect(yps).toBeGreaterThan(40);
   });
 });

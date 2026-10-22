@@ -12,6 +12,7 @@ This file is long. Read only the section for the rule you are changing, plus its
 | --- | --- | --- |
 | Food potential, carrying capacity, irrigation, marsh and oasis food, playas | [Rule 1](#rule-1--production-and-surplus) | decisions: Production |
 | Growth, migration, the set-aside share σ | [Rule 2](#rule-2--population-growth-and-migration) | decisions: Population |
+| Herders, pasture, switching, raids, outsider takeovers (Phase 3) | [Rule 2](#rule-2--population-growth-and-migration) ("Pastoralists"), then Rules 4 and 5 | decisions: Pastoralists (Phase 3); pastoralists-design.md |
 | Founding polities, power, projection, λ | [Rule 3](#rule-3--polity-formation-and-power-projection) | decisions: Power and founding |
 | Travel cost, rivers, wind, marsh as a barrier, cataracts | [Movement costs](#movement-costs-rivers-as-barriers-and-highways) | decisions: Movement, rivers and wind |
 | Anything measured in km or per hex; map resolution | [Scale](#scale-costs-and-amounts-per-km-not-per-hex) | decisions: Start and scale |
@@ -111,7 +112,7 @@ v0 tracks about ten numbers per cell, one per edge, and a small table of politie
 
 All per-cell variables are stored as one typed array each (struct of arrays), indexed by cell number.
 
-*Added since (Oct 20–21):* cities add per-cell `cityAt`, `urban`, `walls`, `insecurity` and `catchment`, a `City` record table, and a per-polity `warDebt`; the explain panel adds `change`. See [cities-design.md](cities-design.md) and `sim/state.ts`. Phase 3 (Oct 22, off by default and read by no rule yet) adds per-cell `herders` and their pasture potential: [pastoralists-design.md](pastoralists-design.md).
+*Added since (Oct 20–21):* cities add per-cell `cityAt`, `urban`, `walls`, `insecurity` and `catchment`, a `City` record table, and a per-polity `warDebt`; the explain panel adds `change`. See [cities-design.md](cities-design.md) and `sim/state.ts`. Phase 3 (Oct 22) adds per-cell `herders`, `switchGap`, `raid`, `raidIncome` and `outsiders`, and the static pasture potential: [pastoralists-design.md](pastoralists-design.md).
 
 ## The five core rules
 
@@ -177,6 +178,13 @@ u_i = \frac{c\,P_i}{Y_i + \epsilon} \qquad \text{flux}_{i \to j} = m\,\frac{\max
 ```
 
 A cell's total outflow in one year is capped at a fixed share of its people (added: u blows up where Y ≈ 0, which otherwise emptied cells in one step).
+
+> **Added (Oct 22, 2026, Phase 3; Jack approved [pastoralists-design.md](pastoralists-design.md)). Pastoralists.** A second population per cell, herders H, lives on pasture (`pastoralists`, `sim/rules/herders.ts`):
+> - **Pasture**, a second product of Rule 1: G_max = yieldPerKm2 · area · `pastureYield` (0.04) · q(rain) · (1 − m)(1 − p), with q = rain / 300 mm capped at 1 and 0 below 100 mm (forage grows in proportion to rain; before the camel, herds can't live in deeper desert). No slope term, so mountains graze. Fields crowd it out: G = G_max (1 − 0.9 · field room · min(1, P/K)) × this year's rain factor.
+> - **Growth and migration** as Rule 2, on H and pasture, at 4 × m, never onto land without pasture. Herders sit at ~1/15 of farmers' density, ~11% of all people.
+> - **Switching** (`switching`; Rowton's dimorphic society): within a cell, people move toward whichever livelihood has the higher marginal product. They compare a ~10-year average of the relative gap and move 0.05 × gap a year. At carrying capacity the returns are equal, so droughts, devastation and emptied land move people.
+> - Raids and takeovers: Rule 4; the outer frontier: Rule 5.
+> - Results (Near East, seeds 13–36): alluvial concentration 1.14 → 1.22, population swing 1.41 → 1.52 and alluvial density 1.26 → 1.37 (all significant), Egypt 18 → 22/24, births 151 → 116 per century; cohesion synchrony φ_A 0.15 → 0.27; run speed about halved. No outsider takeover reaches the alluvium or Egypt. History: [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).
 
 ### Rule 3 — Polity formation and power projection
 
@@ -284,7 +292,10 @@ Because d jumps at contested river crossings and at ridge edges, the point where
 > - Each conquest also costs the conqueror c\_war Π\_owner(j)(1 + ω W\_j)/ρ cohesive people, paid by its culturally weighted heartland, at most q\_max of a cell per pass. The losses come out of the cohesive part, so A falls as well as P (a burn-out of the conqueror's core).
 > - Walls and war losses are switchable (`walls`, `warCost`); with them off, the rule above is unchanged. Two choices were decided and their switches removed Oct 21, 2026: walls are built only where insecure (was `wallThreat`), and city people don't add to R (was `cityResistance`). Why and how it was tuned: cities-design.md, "As built".
 
-> *Variant (Oct 22, Phase 3 step 4; `raids`, off by default, not yet adopted):* herders within reach take raidMax T / (T + Π_owner + R) of a farmed cell's surplus each year, and raided cells count toward insecurity. [pastoralists-design.md](pastoralists-design.md), section 6.2.
+> **Added (Oct 22, 2026, Phase 3; Jack approved).**
+> - **Raids** (`raids`): each field pass, a farmed cell's raid share is raidMax (0.3) · T / (T + Π_owner + R), where T = ρ Σ H_j A_j e^(−d/λ_h) is the tribal strength of pastoral cells (most people herd) not held by its owner, within 2λ_h (λ_h = `herderReachKm`, 60 km, straight line). Raided cells lose that share of their surplus each year, paid to the raiders. They count raid / raidMax of a lost cell toward insecurity, so walls, nucleation and devastation follow (switch `raidInsecurity` removed Oct 22, 2026: always on; without it raids were nearly neutral).
+> - **Takeovers** (`takeovers`): an owned cell falls to the tribes when T, plus settled outsiders within reach at full cohesion, exceeds `takeoverHardness` (10) × (1 + h + ωW) Π_owner. Ruling is harder than raiding. Connected fallen cells become a new polity with the tribes' cohesion, and the whole state passes to it if the capital falls. Settled outsiders are herders who settled through switching and keep an identity for ~100 years. ~38 takeovers a run, ~4 significant; none ever holds the alluvium or Egypt.
+> - Tried and rejected: raids from the six neighbours only (no effect); herders migrating into farmland to settle (`settleMigration`, switch removed Oct 22, 2026: it flooded the margins with takeovers and still reached no core).
 
 ### Rule 5 — Asabiyya and fission
 
@@ -315,7 +326,7 @@ Fission: an owned cell revolts when its owner can no longer overawe it, that is 
 > - **Why f_min:** with f_min = 0 as first designed, same-culture borders decayed cohesion to the floor, power collapsed everywhere, and polity births went from ~60 to ~480 per century as states fell apart into single cells. History has cohesive same-culture rivals (the Sumerian city-states), so rivalry alone breeds some cohesion.
 > - `cultureFrontier: false` restores the old rule exactly.
 >
-> *Variant (Oct 22, Phase 3 step 3; `outerFrontier`, off by default, not yet adopted):* unfarmed land with herders counts as a neighbour, and a pastoral cell facing a farming one adds `livelihoodDistance` to d. [pastoralists-design.md](pastoralists-design.md), section 6.1.
+> **Revised (Oct 22, 2026, Phase 3; Jack approved; `outerFrontier`).** Unfarmed land with herders (at least one person) counts as a neighbour, so a grazed desert edge is a frontier and empty desert still isn't. A pastoral cell (most people herd) facing a farming one adds `livelihoodDistance` (0.6, a full frontier) to d: the steppe–sown edge is a border between peoples. Tried first: the herders'-share difference times the distance, which raised cohesion slightly on most farmer borders (a disguised cut in δ). [pastoralists-design.md](pastoralists-design.md), section 6.1.
 >
 > **Culture dynamics** (every field pass; `sim/rules/culture.ts`):
 > - **Start:** culture seeds spread over farmed land by terrain cost, blending near boundaries. Two kinds of seeds:

@@ -313,3 +313,13 @@ Leave-one-out (`reports/ablation-phase3-quick.md`, seeds 13–20, base all on; s
 | Takeovers | Nothing significant |
 
 Raids, through insecurity, carry most of Phase 3's effect on the targets, and most of the rise in φ_A. Switching, the outer frontier and takeovers move little on their own, but they are what makes margins cycle (−0.26), steppe edges cohesive, and outsider dynasties appear in the event log.
+
+### Adopted (Jack, Oct 22: "All 5")
+
+The five switches are on by default. `raidInsecurity` (always on) and `settleMigration` (rejected) are removed. Pinned hashes are updated; the "everything off" pin gained `pastoralists: false` and kept its old hash, which shows the pre-Phase 3 code path is unchanged. Other changes:
+
+- The static-world Rule 2 tests turn Phase 3 off.
+- The milestone 3 speed floor goes from 75 to 40 years/s (Mesopotamia alone runs at ~72, ~150 before).
+- The snapshot cap goes from 88 to 110 bytes per cell (now 105; 143 MB for 6,000 years against a 150 MB budget).
+
+Mesopotamia on the new defaults (`reports/phase3-meso.md`): alluvial concentration 1.24, city-states 1.50, consolidation 1.0 (13/24, from 20/24), highlands 9.19, rivers 3.38, swing 1.58, alluvial density 1.41, lifetimes 1.48, stasis 0.42 (fails, as before: 0.38). Births are 39 per century (from 62), and one polity holds ≥ 75% of the alluvium for 100+ years on 12/24 seeds: on the small map an "Akkad moment" now appears.

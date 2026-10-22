@@ -4,8 +4,8 @@ import { init } from "../index";
 import { makeTestMap } from "../testMap";
 import { capacityPerLabor } from "./production";
 
-/** Rule 2 in a static world: no yearly harvests or devastation. */
-const STATIC = { harvests: false, devastation: false };
+/** Rule 2 in a static world: no yearly harvests, devastation or herders. */
+const STATIC = { harvests: false, devastation: false, pastoralists: false };
 
 describe("Rule 2 population", () => {
   it("never goes negative and stays off the sea", () => {

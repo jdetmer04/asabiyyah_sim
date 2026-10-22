@@ -1,6 +1,6 @@
 # Design: pastoralists, the outer frontier (draft for review)
 
-> **Status: approved Oct 22, 2026 (section 11); step 0 (measures) under way.** ROADMAP Phase 3. It adds a second population and changes Rules 2, 4 and 5, so it needs Jack's OK first. Choices marked **(Q)** are questions for Jack (collected in section 11); each has a recommendation.
+> **Status: built and adopted Oct 22, 2026.** Current behavior is in [core-rules.md](core-rules.md) (Rule 2 "Pastoralists", Rule 4 and Rule 5 notes) and [decisions.md](decisions.md) ("Pastoralists (Phase 3)"); results are in [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md). The sections below are the original design, with step notes in section 12 and "As built" at the end.
 
 ## 1. Why
 
@@ -209,4 +209,16 @@ Each step ends with the 24-seed batch and, from step 2, the quick ablation. With
 3. **Outer frontier** (Rule 5). Egypt and the Akkad measure. *Done Oct 22 (`outerFrontier`, off by default): the livelihood term applies only between a pastoral cell (most people herd) and a farming one (a scaled share difference was a diffuse cohesion bonus); births −6%, lifetimes longer (significant), nothing else significant; no Egypt cell faces herders on this map, and no Akkad moment. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 4. **Raids.** Watch stasis, highland urbanization, walls. *Done Oct 22 (`raids`, `raidInsecurity`; off by default): tribal strength pooled over reach (λ_h 60 km, out to 2λ_h), not only the six neighbours (which moved nothing); paired vs step 3: alluvial concentration, alluvial density and stasis up (significant), births 136 → 117, Egypt 18 → 21/24, highland urban 7.7 → 7.3%; φ_A 0.17 → 0.28 to watch; ~20% slower. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 5. **Takeovers.** Watch births and lifetimes. *Built Oct 22 (`takeovers`, off by default): no target moves significantly; 208 takeovers a run, 14.5 significant, **none ever holds half the alluvium or Egypt**. Frequent small conquests on the margins, not outsider dynasties. Second round after Jack's answers: `takeoverHardness` 10 (ruling is harder than raiding) and settled outsiders (herders who settle keep an identity for ~100 years and count from inside): 38 takeovers a run, 3.9 significant, still none at the core; stasis −1 point. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md), "Step 5".*
-6. **Decide with Jack.** Defaults, pins, retire switches, "Revised" notes and decisions.md.
+6. **Decide with Jack.** Defaults, pins, retire switches, "Revised" notes and decisions.md. *Done Oct 22: all five adopted ("As built" below).*
+
+## As built (Oct 22, 2026)
+
+- **Adopted, all on by default:** herders, switching, the outer frontier, raids and takeovers. Every target holds. Against Phase 3 off: alluvial concentration, population swing and alluvial density up (significant), Egypt 18 → 22/24, births 151 → 116. Cohesion synchrony φ_A rises 0.15 → 0.27 (a guard to watch). Speed about halves.
+- **Changed from the design:**
+  - Pasture is proportional to rain, and fields take 0.9 of it.
+  - The livelihood term applies only on the pastoral–farming edge.
+  - Raids and takeovers pool tribal strength over λ_h (60 km, out to 2λ_h), not the six neighbours.
+  - Takeovers need 10 × the conquest bar, and settled outsiders count from inside.
+  - There is no `takeoverSettle` and no herder slope factor.
+- **Rejected:** herders stepped every 2 years; herders settling by migrating into farmland (`settleMigration`).
+- **Not achieved:** outsider dynasties at the cores. No takeover ever holds the alluvium or Egypt: Egypt has no herders beside it (< 100 mm), and the alluvium's states are out of the thin tribes' reach. Egypt's weak unity looks like a reach (λ) limit instead (ROADMAP, open questions).

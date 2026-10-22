@@ -4,8 +4,8 @@ import { init } from "../index";
 import { makeTestMap } from "../testMap";
 import { capacityPerLabor } from "./production";
 
-/** Herders in a static world: no yearly harvests or devastation. */
-const STATIC = { harvests: false, devastation: false, pastoralists: true };
+/** Herders in a static world: no yearly harvests or devastation, and no other Phase 3 rule unless a test turns it on. */
+const STATIC = { harvests: false, devastation: false, pastoralists: true, switching: false, outerFrontier: false, raids: false, takeovers: false };
 
 describe("herders (Phase 3 step 1)", () => {
   it("live only where pasture grows, never negative", () => {
@@ -49,10 +49,10 @@ describe("herders (Phase 3 step 1)", () => {
     expect(total()).toBeCloseTo(before, 0);
   });
 
-  it("change nothing else (no rule reads them yet)", () => {
+  it("change nothing else on their own (the other Phase 3 rules read them)", () => {
     const map = makeTestMap(32, 24);
     const a = init(map, { pastoralists: false }, 3);
-    const b = init(map, { pastoralists: true }, 3);
+    const b = init(map, { pastoralists: true, switching: false, outerFrontier: false, raids: false, takeovers: false }, 3);
     a.step(200);
     b.step(200);
     expect(Array.from(b.state.P)).toEqual(Array.from(a.state.P));
