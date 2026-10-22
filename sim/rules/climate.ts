@@ -85,6 +85,12 @@ export interface ClimateStatics {
   farmOasis: Float32Array;
   farmSource: Int32Array;
   fOffset: number;
+  /**
+   * Mean-preserving (Jack, Oct 21): 1 / the cell's long-run mean harvest, so
+   * variability changes no cell's average yield (the clamped rain ramp would
+   * otherwise raise the margins' and lower wet land's; Jensen's inequality).
+   */
+  farmNorm: Float32Array;
   /** Working buffers: rain multiplier per cell, flow per source */
   rain: Float32Array;
   flow: Float64Array;
@@ -223,11 +229,72 @@ export function computeClimateStatics(map: WorldMap, grid: HexGrid, config: SimC
     farmOasis,
     farmSource,
     fOffset: config.rainMin / span,
+    farmNorm: new Float32Array(farmed.length).fill(1),
     rain: new Float32Array(n).fill(1),
     flow: new Float64Array(sources.length),
   };
   yearFlow(map, st, null, null, st.normalFlow);
+  st.farmNorm.set(meanNorm(map, config, st, n));
   return st;
+}
+
+/** Irrigated cells' mean harvest is sampled over this many years of weather from its own seed. */
+const MEAN_YEARS = 200;
+const MEAN_SEED = 0x6d65616e;
+/** Rain-fed cells' mean is integrated over z on [-Z_SPAN, Z_SPAN] in steps of Z_STEP. */
+const Z_SPAN = 6;
+const Z_STEP = 0.1;
+
+/**
+ * 1 / each farmed cell's mean harvest.
+ * - Without river access, the harvest is linear in the rain-fed factor
+ *   f(R h), and a cell's z is a standard normal, so the mean is integrated
+ *   exactly (trapezoid rule over the normal density).
+ * - With river access, the flood comes from many cells' rain and the
+ *   inflows, so the mean is sampled: MEAN_YEARS of weather with only the
+ *   yearly part drawn (the decadal and centennial parts don't change a
+ *   year's distribution, but would make the sample converge far more slowly).
+ *   Irrigated harvests vary less, so the sample is close.
+ */
+function meanNorm(map: WorldMap, config: SimConfig, st: ClimateStatics, cellCount: number): Float32Array {
+  const { farmed, farmRain, farmA, farmB, farmC, farmOasis, farmSource, fOffset } = st;
+  const norm = new Float32Array(farmed.length).fill(1);
+  const s = config.rainCv;
+  const zs: number[] = [];
+  const ws: number[] = [];
+  for (let z = -Z_SPAN; z <= Z_SPAN + 1e-9; z += Z_STEP) {
+    zs.push(Math.exp(s * z - (s * s) / 2));
+    ws.push(Math.exp(-(z * z) / 2) * (Math.abs(Math.abs(z) - Z_SPAN) < 1e-9 ? 0.5 : 1));
+  }
+  const wSum = ws.reduce((a, b) => a + b, 0);
+  let irrigated = false;
+  for (let q = 0; q < farmed.length; q++) {
+    if (farmSource[q] >= 0) {
+      irrigated = true;
+      continue;
+    }
+    let mean = 0;
+    for (let k = 0; k < zs.length; k++) {
+      const fr = farmRain[q] * zs[k] - fOffset;
+      const f = fr < 0 ? 0 : fr > 1 ? 1 : fr;
+      mean += ws[k] * (farmA[q] * f + farmB[q] * farmOasis[q] * (1 - f) + farmC[q]);
+    }
+    mean /= wSum;
+    if (mean > 0) norm[q] = 1 / mean;
+  }
+  if (!irrigated) return norm;
+  const yearly = { ...config, shockDecadal: 0, shockCentennial: 0 };
+  const cs = createClimateState(st, cellCount, MEAN_SEED);
+  const sum = new Float64Array(farmed.length);
+  // Antithetic pairs: each year's weather and its mirror image (every anomaly negated).
+  for (let y = 0; y < MEAN_YEARS; y++) {
+    if (y % 2 === 0) drawWeather(cs, yearly);
+    else for (let k = 0; k < cs.z.length; k++) cs.z[k] = -cs.z[k];
+    computeHarvest(map, yearly, cs, st);
+    for (let q = 0; q < farmed.length; q++) if (farmSource[q] >= 0) sum[q] += cs.harvest[farmed[q]];
+  }
+  for (let q = 0; q < farmed.length; q++) if (farmSource[q] >= 0 && sum[q] > 0) norm[q] = MEAN_YEARS / sum[q];
+  return norm;
 }
 
 /**
@@ -293,16 +360,36 @@ function yearFlow(map: WorldMap, st: ClimateStatics, h: Float32Array | null, e: 
   for (let k = 0; k < out.length; k++) if (nextSource[k] >= 0) out[nextSource[k]] += out[k];
 }
 
-/** A fresh climate state: every anomaly 0 (a normal year), the stream seeded from the run seed. */
+/**
+ * A fresh climate state, the stream seeded from the run seed. The decadal
+ * and centennial parts start from their long-run spread (unit normal), so
+ * the weather is as variable in its first century as later.
+ */
 export function createClimateState(st: ClimateStatics, cellCount: number, seed: number): ClimateState {
   const m = st.nodes + st.inflowVertex.length;
-  return {
-    rng: Uint32Array.from(new Rng((seed ^ CLIMATE_SALT) >>> 0).getState()),
+  const rng = new Rng((seed ^ CLIMATE_SALT) >>> 0);
+  const start = normals(rng, 2 * m);
+  const cs: ClimateState = {
+    rng: new Uint32Array(4),
     z: new Float32Array(m),
-    decadal: new Float32Array(m),
-    centennial: new Float32Array(m),
+    decadal: Float32Array.from({ length: m }, (_, k) => start[2 * k]),
+    centennial: Float32Array.from({ length: m }, (_, k) => start[2 * k + 1]),
     harvest: new Float32Array(cellCount).fill(1),
   };
+  cs.rng.set(rng.getState());
+  return cs;
+}
+
+/** `count` standard normals by Box-Muller, in pairs. */
+function normals(rng: Rng, count: number): Float64Array {
+  const out = new Float64Array(count + (count & 1));
+  for (let k = 0; k < out.length; k += 2) {
+    const r = Math.sqrt(-2 * Math.log(1 - rng.next()));
+    const t = 2 * Math.PI * rng.next();
+    out[k] = r * Math.cos(t);
+    out[k + 1] = r * Math.sin(t);
+  }
+  return out;
 }
 
 /**
@@ -319,7 +406,7 @@ export function climate(ctx: SimContext, config: SimConfig): void {
     ctx.state.climate = cs;
   }
   drawWeather(cs, config);
-  computeHarvest(ctx, config, cs, st);
+  computeHarvest(ctx.map, config, cs, st);
 }
 
 /** Advances every node's and inflow's anomaly by one year, in index order (nodes, then inflows). */
@@ -339,15 +426,7 @@ function drawWeather(cs: ClimateState, config: SimConfig): void {
   const sd = Math.sqrt(1 - ad * ad);
   const sc = Math.sqrt(1 - ac * ac);
   const m = cs.z.length;
-  // Three standard normals per series, by Box-Muller in pairs.
-  const draws = new Float64Array(3 * m + 1);
-  for (let k = 0; k < draws.length - 1; k += 2) {
-    const u = 1 - rng.next();
-    const r = Math.sqrt(-2 * Math.log(u));
-    const t = 2 * Math.PI * rng.next();
-    draws[k] = r * Math.cos(t);
-    draws[k + 1] = r * Math.sin(t);
-  }
+  const draws = normals(rng, 3 * m);
   for (let k = 0; k < m; k++) {
     cs.decadal[k] = ad * cs.decadal[k] + sd * draws[3 * k + 1];
     cs.centennial[k] = ac * cs.centennial[k] + sc * draws[3 * k + 2];
@@ -370,9 +449,7 @@ export function rainFactor(st: ClimateStatics, cs: ClimateState, config: SimConf
  * with them. Writes cs.harvest (farmed cells; the rest stay 1) and the
  * working buffers st.rain and st.flow.
  */
-export function computeHarvest(ctx: SimContext, config: SimConfig, cs: ClimateState, st: ClimateStatics): void {
-  const { map } = ctx;
-  const { riverAccess, irrigationSource } = ctx.statics;
+export function computeHarvest(map: WorldMap, config: SimConfig, cs: ClimateState, st: ClimateStatics): void {
   const { rain, nodeOf, nodeWeight, farmed, runoffCell, runoffNode } = st;
   const s = config.rainCv;
   const shift = (s * s) / 2;
@@ -392,7 +469,7 @@ export function computeHarvest(ctx: SimContext, config: SimConfig, cs: ClimateSt
 
   const gamma = config.floodResponse;
   const { harvest } = cs;
-  const { flow, normalFlow, farmRain, farmA, farmB, farmC, farmAccess, farmOasis, farmSource, fOffset } = st;
+  const { flow, normalFlow, farmRain, farmA, farmB, farmC, farmAccess, farmOasis, farmSource, fOffset, farmNorm } = st;
   for (let q = 0; q < farmed.length; q++) {
     let ra = farmAccess[q];
     const k = farmSource[q];
@@ -403,7 +480,7 @@ export function computeHarvest(ctx: SimContext, config: SimConfig, cs: ClimateSt
     const fr = farmRain[q] * rain[farmed[q]] - fOffset;
     const f = fr < 0 ? 0 : fr > 1 ? 1 : fr;
     const access = ra + farmOasis[q] * (1 - ra);
-    harvest[farmed[q]] = farmA[q] * f + farmB[q] * access * (1 - f) + farmC[q];
+    harvest[farmed[q]] = (farmA[q] * f + farmB[q] * access * (1 - f) + farmC[q]) * farmNorm[q];
   }
 }
 

@@ -551,8 +551,14 @@ export const PARAMS = {
   harvests: bool({
     group: "shocks",
     label: "harvests vary (rain and floods)",
-    doc: "Yearly rain and flood variability. Step 1: computed and shown (Harvest overlay) but read by no rule yet",
+    doc: "Yearly rain and flood variability feeds Rule 1 (mean-preserving), and the field pass reads surplus averaged over surplusMemory years",
     def: false,
+  }),
+  surplusMemory: num({
+    group: "shocks",
+    label: "τ_S years of surplus behind power",
+    doc: "tau_S: with harvests, power, tribute, founding and fission read each cell's surplus averaged over about this many years (stores, treasuries)",
+    def: 30, min: 1, max: 100, step: 1,
   }),
   shockScaleKm: num({
     group: "shocks",
@@ -583,6 +589,18 @@ export const PARAMS = {
     label: "s_F off-map inflow spread",
     doc: "s_F: spread of rivers entering from off the map (the Nile's yearly flow varies ~20%)",
     def: 0.2, min: 0, max: 0.6, step: 0.01,
+  }),
+  famine: bool({
+    group: "shocks",
+    label: "famine (Rule 2)",
+    doc: "Famine: once the set-aside is eaten, a share mu of the people the harvest can't feed die",
+    def: false,
+  }),
+  famineLethality: num({
+    group: "shocks",
+    label: "μ share of the unfed who die",
+    doc: "mu: share of the people the year's whole harvest can't feed (at c each) who die of famine",
+    def: 0.2, min: 0, max: 1, step: 0.05,
   }),
   floodResponse: num({
     group: "shocks",

@@ -17,7 +17,7 @@ Phases 0 and 1 are built, and the consolidation session is done. On the Near Eas
 
 Jack's direction (Oct 21): proceed down the phases. Each phase ends when its targets pass on held-out seeds and the ablation table is updated. A design doc goes to Jack before building anything big, as culture-design.md and cities-design.md did.
 
-1. **Phase 2: shocks and population dynamics** (below). Next. Design approved Oct 21 ([shocks-design.md](shocks-design.md)); steps 0 (measures) and 1 (climate input, read by nothing) done Oct 21 ([step 0](history/2026-10-21-phase2-step0-measures.md), [step 1](history/2026-10-21-phase2-step1-climate.md)); next is step 2 (harvests feed Rule 1, famine), after Jack decides on mean yields (STATUS, Known issues).
+1. **Phase 2: shocks and population dynamics** (below). Next. Design approved Oct 21 ([shocks-design.md](shocks-design.md)); steps 0 (measures) and 1 (climate input, read by nothing) done Oct 21 ([step 0](history/2026-10-21-phase2-step0-measures.md), [step 1](history/2026-10-21-phase2-step1-climate.md)); step 2 (harvests feed Rule 1, famine) done Oct 21 ([step 2](history/2026-10-21-phase2-step2-harvests.md)): harvests alone pass the swing target; next is step 3 (devastation), on a base of harvests on, famine off.
 2. **Phase 3: outsiders** (pastoralists). Needs a design doc for Jack first.
 3. Phases 4–7 in order (below).
 

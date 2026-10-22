@@ -259,7 +259,7 @@ function harvestInfo(ctx: SimContext, cfg: SimConfig, cell: number): CellInfo["h
   const cs = ctx.state.climate;
   if (!st || !cs || !ctx.map.land[cell]) return null;
   // Recompute this year's river flow (a working buffer, stale after a restore) without touching the state.
-  computeHarvest(ctx, cfg, { ...cs, harvest: new Float32Array(cs.harvest.length) }, st);
+  computeHarvest(ctx.map, cfg, { ...cs, harvest: new Float32Array(cs.harvest.length) }, st);
   return { total: cs.harvest[cell], rain: rainFactor(st, cs, cfg, cell), flood: floodAt(ctx, cell) };
 }
 

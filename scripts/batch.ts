@@ -38,7 +38,7 @@ import { createInterface } from "node:readline";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import { createGrid } from "../sim/grid";
-import { init, type SimConfig } from "../sim/index";
+import { defaultConfig, init, type SimConfig } from "../sim/index";
 import { RunRecorder, SAMPLE_EVERY, scoreRun, type RunScore } from "../sim/validation";
 import { parseChmap } from "../ui/mapFile";
 import { SIGN_P, ablationCell, comparisonTable, hasScore, summarize } from "./targets";
@@ -61,6 +61,8 @@ export const ABLATIONS: { name: string; what: string; tier: "hypothesis" | "give
   { name: "no war losses", what: "conquest costs the conqueror nothing", tier: "hypothesis", config: { warCost: false } },
   { name: "no persistence", what: "capitals don't move to cities, revolts don't center on them, no re-founding", tier: "hypothesis", config: { cityPersistence: false } },
   { name: "no nucleation", what: "no farmers living in town", tier: "hypothesis", config: { nucleation: false } },
+  { name: "no harvest variability", what: "every year a normal harvest (also no famine to speak of)", tier: "hypothesis", config: { harvests: false } },
+  { name: "no famine", what: "bad years only slow growth (Rule 2 as before)", tier: "hypothesis", config: { famine: false } },
   { name: "no marsh", what: "marsh cells farm and travel like dry land", tier: "given", config: { marsh: false } },
   { name: "no oases", what: "spring-fed land gets only rain and rivers", tier: "given", config: { oasis: false } },
   { name: "no wind rule", what: "every river is towed upstream (windAssistRef 0)", tier: "given", config: { windAssistRef: 0 } },
@@ -212,6 +214,9 @@ async function runAblation(ablations: typeof ABLATIONS, seeds: number[], years: 
   const base = JSON.parse(config) as Partial<SimConfig>;
   const t0 = Date.now();
   // Every (row, seed) run goes into one queue, rows in order, so all workers stay busy.
+  // A row that changes nothing on this base (e.g. switching off a mechanism the base doesn't use) is skipped.
+  const effective = { ...defaultConfig, ...base };
+  ablations = ablations.filter((a, i) => i === 0 || Object.entries(a.config).some(([k, v]) => effective[k as keyof SimConfig] !== v));
   const configs = ablations.map((a) => ({ ...base, ...a.config }));
   console.log(`${ablations.length} rows x ${seeds.length} seeds x ${years} years on ${map}, ${jobs} processes`);
   const tasks = configs.flatMap((cfg) => seeds.map((seed) => ({ seed, config: JSON.stringify(cfg) })));

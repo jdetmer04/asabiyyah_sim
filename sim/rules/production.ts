@@ -119,7 +119,8 @@ export function output(Ymax: number, L: number, p: number): number {
 }
 
 /**
- * Rule 1, per tick: Y = Ymax (1 - e^(-P/L)), S = Y - c P.
+ * Rule 1, per tick: Y = Ymax (1 - e^(-P/L)), S = Y - c P. With harvests,
+ * Ymax is this year's (Ymax times the cell's harvest, climate.ts); L stays.
  * Writes S into state and Y into scratch.
  */
 export function production(ctx: SimContext, config: SimConfig): void {
@@ -127,8 +128,9 @@ export function production(ctx: SimContext, config: SimConfig): void {
   const { P, S } = ctx.state;
   const Y = ctx.scratch.Y;
   const c = config.foodPerPerson;
+  const harvest = config.harvests ? ctx.state.climate?.harvest : undefined;
   for (let i = 0; i < P.length; i++) {
-    Y[i] = output(Ymax[i], L[i], P[i]);
+    Y[i] = harvest ? harvest[i] * output(Ymax[i], L[i], P[i]) : output(Ymax[i], L[i], P[i]);
     S[i] = Y[i] - c * P[i];
   }
 }

@@ -38,6 +38,7 @@ Written during the sessions named in the filenames. They are not current: run le
 | [history/2026-10-21-consolidation.md](history/2026-10-21-consolidation.md) | Retired switches, ablation tiers, pinned hashes, robust targets, the speed pass |
 | [history/2026-10-21-phase2-step0-measures.md](history/2026-10-21-phase2-step0-measures.md) | Phase 2 measures (swing, collapse synchrony, guards) and their baseline; collapse timing by distance |
 | [history/2026-10-21-phase2-step1-climate.md](history/2026-10-21-phase2-step1-climate.md) | Phase 2 climate input: off-map inflows, the speed passes, harvest statistics by zone, the mean-yield finding |
+| [history/2026-10-21-phase2-step2-harvests.md](history/2026-10-21-phase2-step2-harvests.md) | Phase 2 step 2: harvests in Rule 1, why power reads a 30-year surplus average, famine's trade-off, the quick ablation |
 
 ## Keeping these up to date
 

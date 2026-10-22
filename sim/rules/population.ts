@@ -17,8 +17,45 @@ export function growth(ctx: SimContext, config: SimConfig): void {
   const k = config.growthRate / config.foodPerPerson;
   const keep = 1 - config.setAsideShare;
   const c = config.foodPerPerson;
+  if (config.famine) return growthWithFamine(ctx, config);
   for (let i = 0; i < P.length; i++) {
     P[i] = Math.max(0, P[i] + k * (Y[i] * keep - c * P[i]));
+  }
+}
+
+/** Famine's share over the last ~FAMINE_YEARS years (the overlay's moving sum). */
+export const FAMINE_YEARS = 25;
+
+/**
+ * Growth plus famine (docs/shocks-design.md, F1): in a bad year people eat
+ * the set-aside first (granaries, temple rations, seed grain); only a
+ * shortfall beyond the whole harvest kills, and a share mu of the unfed die:
+ *   dP_famine = -mu max(0, c P - Y) / c.
+ * At carrying capacity famine starts when the harvest is 20% short (sigma);
+ * at the surplus peak, 30% short. Records the losses for the overlay and
+ * the famine events.
+ */
+function growthWithFamine(ctx: SimContext, config: SimConfig): void {
+  const { P } = ctx.state;
+  const Y = ctx.scratch.Y;
+  const n = P.length;
+  const k = config.growthRate / config.foodPerPerson;
+  const keep = 1 - config.setAsideShare;
+  const c = config.foodPerPerson;
+  const mu = config.famineLethality;
+  let fam = ctx.state.famine;
+  if (!fam || fam.recent.length !== n) fam = ctx.state.famine = { recent: new Float32Array(n), sincePass: new Float32Array(n) };
+  const { recent, sincePass } = fam;
+  const fade = Math.exp(-1 / FAMINE_YEARS);
+  for (let i = 0; i < n; i++) {
+    const p = P[i];
+    const short = c * p - Y[i];
+    const dead = short > 0 ? Math.min(p, (mu * short) / c) : 0;
+    P[i] = Math.max(0, p + k * (Y[i] * keep - c * p) - dead);
+    if (dead > 0) {
+      sincePass[i] += dead;
+      recent[i] = recent[i] * fade + dead / p;
+    } else if (recent[i] > 0) recent[i] *= fade;
   }
 }
 
@@ -41,8 +78,9 @@ export function migration(ctx: SimContext, config: SimConfig): void {
   const eps = 1e-3;
   const n = P.length;
 
-  // Empty cells (all sea, most desert) have u = 0; skip their output's exp.
-  for (let i = 0; i < n; i++) u[i] = P[i] > 0 ? (c * P[i]) / (output(Ymax[i], L[i], P[i]) + eps) : 0;
+  // Empty cells (all sea, most desert) have u = 0; skip their output's exp. With harvests, this year's.
+  const harvest = config.harvests ? ctx.state.climate?.harvest : undefined;
+  for (let i = 0; i < n; i++) u[i] = P[i] > 0 ? (c * P[i]) / ((harvest ? harvest[i] : 1) * output(Ymax[i], L[i], P[i]) + eps) : 0;
   dP.fill(0);
 
   const out = new Float64Array(6);
