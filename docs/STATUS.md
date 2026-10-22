@@ -4,7 +4,7 @@ Current state only. Last updated 2026-10-22, after the map cleanup and the water
 
 ## Where we are
 
-Two maps (Mesopotamia at 10 km, the Near East at 15 km, the default), the five core rules, and on top of them: wind-based river travel, marsh, oases, lakes and cataracts, culture with cultural frontiers, Phase 1 (cities, walls, war losses, persistence, nucleation) and Phase 2 (yearly harvests from rain and floods, power from a 30-year surplus average, devastation), and a map cleanup (rain corrected toward station normals, playas, river ends, the Kur, runoff from a monthly water balance, the upper Euphrates). Next: Phase 3 ([ROADMAP.md](ROADMAP.md)). Still missing: an Uruk-class city (~40,000 people; the biggest city ever seen is ~30,000).
+Two maps (Mesopotamia at 10 km, the Near East at 15 km, the default), the five core rules, and on top of them: wind-based river travel, marsh, oases, lakes and cataracts, culture with cultural frontiers, Phase 1 (cities, walls, war losses, persistence, nucleation) and Phase 2 (yearly harvests from rain and floods, power from a 30-year surplus average, devastation), and a map cleanup (rain corrected toward station normals, playas, river ends, the Kur, runoff from a monthly water balance, the upper Euphrates). Next: Phase 3; its design draft, [pastoralists-design.md](pastoralists-design.md), awaits Jack's answers. Still missing: an Uruk-class city (~40,000 people; the biggest city ever seen is ~30,000).
 
 ## Validation (current)
 

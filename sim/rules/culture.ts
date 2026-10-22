@@ -171,7 +171,9 @@ function seedDistances(map: WorldMap, grid: HexGrid, g: MoveGraph, seed: Seed, s
  * to make regions diverge turns neighbouring cells into noise. With drift at
  * capitals and assimilation, a realm changes as one, so two separated states
  * of one culture slowly drift apart while contact across their border pulls
- * them back together. Unpeopled cells (P = 0) neither give nor take culture.
+ * them back together. Unpeopled cells (P = 0) give no culture but take it:
+ * an empty cell beside a peopled one moves toward it at the full contact
+ * rate, so empty land slowly takes its neighbours' culture.
  */
 export function culture(ctx: SimContext, config: SimConfig): void {
   const { map, grid, rng } = ctx;

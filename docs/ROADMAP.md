@@ -17,7 +17,7 @@ Phases 0–2 and a map cleanup are built. On the Near East (seeds 13–36, 2,000
 
 Jack's direction (Oct 21): proceed down the phases. Each phase ends when its targets pass on held-out seeds and the ablation table is updated. A design doc goes to Jack before building anything big, as culture-design.md and cities-design.md did.
 
-1. **Phase 3: outsiders** (pastoralists). Needs a design doc for Jack first.
+1. **Phase 3: outsiders** (pastoralists). Design draft written Oct 22 ([pastoralists-design.md](pastoralists-design.md)); waiting on Jack's answers to its section 11 before step 0.
 2. Then take stock (Jack), and Phases 4–7 in order (below).
 
 Alongside the phases (unscheduled; pick up when a phase touches them):
@@ -82,7 +82,7 @@ Not allowed: mechanisms that exist to force an outcome (a bonus for "Egypt" poli
 Addresses gap 3, and the Bronze Age's defining pattern. Spec backlog 5; Turchin on metaethnic frontiers.
 
 - **Pastoralists** on steppe, desert edges and mountains: few people, mobile, highly cohesive, culturally distinct. They give settled states a real outer frontier (a unified Egypt then has someone to stay cohesive against), raid rich neighbours, and occasionally conquer them (Gutians, Amorites, Kassites, Hyksos).
-- A design doc goes to Jack first (the pastoralists card from Oct 18).
+- Design draft: [pastoralists-design.md](pastoralists-design.md) (Oct 22), for Jack's review.
 - Candidate: drought pushes marginal farmers into herding and pastoralists into the sown (Rowton's dimorphic society; the Amorites). Phase 2's harvest field is its input (shocks-design.md, section 14).
 
 ### Phase 4: Trade and centrality

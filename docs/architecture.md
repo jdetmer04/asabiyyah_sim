@@ -33,7 +33,7 @@ Sizes (Oct 21): a snapshot is 85 bytes per cell with Phase 2 (77 before; the bud
 
 `sim/validation.ts` scores a run against the spec's targets, and also reports polity lifetimes (polities that ever held ≥1% of all people) and synchrony (Loreau–de Mazancourt φ of mean asabiyya over ~300 km tiles after year 500; 0 independent, 1 in step). Regions:
 - alluvium: < 60 m, 28.5–34°N, 43.5–49.5°E;
-- highlands: farmed land > 700 m;
+- highlands: land > 700 m (highland resistance is population-weighted, so unfarmed land counts for nothing);
 - Egypt: land 24.05–31.8°N, 29–33.6°E. Egypt is scored only on maps that have it, and it also counts for alluvial concentration.
 
 `npm run batch` runs seeds in parallel child processes (one shared queue of worker processes for all runs) and writes `reports/`.

@@ -44,7 +44,11 @@ export const STASIS_BAR = 0.6;
 export interface Regions {
   /** Southern alluvium: low (< 60 m) land in 28.5–34°N, 43.5–49.5°E (the Mesopotamia box, so the near_east map's Gulf coasts stay out). */
   core: Uint8Array;
-  /** Highlands: farmed land above 700 m (Zagros, Taurus foothills). */
+  /**
+   * Highlands: land above 700 m (Zagros, Taurus foothills). Unfarmed land is
+   * included, but highland resistance is a share of people, so it counts for
+   * nothing there.
+   */
   highland: Uint8Array;
   /** Egypt: land from the First Cataract (24.05°N) to the sea, 29–33.6°E. Only the Nile valley, the Faiyum and the delta are farmed there. Empty off the near_east map. */
   egypt: Uint8Array;

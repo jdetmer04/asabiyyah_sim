@@ -19,6 +19,7 @@ Chronicle v2 is a zero-player history sim of the Bronze Age Near East. Agents sh
 | [cities-design.md](cities-design.md) | Design of cities, walls, war losses, persistence and nucleation, plus "As built" | Touching `sim/rules/cities.ts` and its parts, or Phase 4 (trade) |
 | [shocks-design.md](shocks-design.md) | Design of Phase 2 (harvests, devastation; famine and pressure rejected) and the measures that judge it, plus "As built" | Touching `sim/rules/climate.ts` or devastation, or Phase 5 (climate data feeds the same input) |
 | [map-cleanup-notes.md](map-cleanup-notes.md) | What Phase 2 found wrong in the Near East map (Kavir, Kur and Anshan, the Iranian coast), ideas, what moves on a rebuild; done Oct 22 | Any map correction (what moves on a rebuild) |
+| [pastoralists-design.md](pastoralists-design.md) | Phase 3 design draft (herders, switching, the outer frontier, raids, outsider takeovers), with questions for Jack; nothing built yet | Working on Phase 3 |
 | [culture-design.md](culture-design.md) | Design of the culture vector and cultural frontiers, plus "As built" | Touching `sim/rules/culture.ts`, or Phase 3 (pastoralists) |
 | [architecture.md](architecture.md) | Rendering, timeline, milestone checks, validation and batch tooling | Working on the UI, snapshots, `sim/validation.ts` or the batch scripts |
 | [worldgen.md](worldgen.md) | The map pipeline walkthrough, `.chmap` format, corrections, Near East checklist; section 10 is the short conventions | Rebuilding or extending a map, or changing a correction file |
