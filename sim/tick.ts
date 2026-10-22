@@ -7,7 +7,7 @@ import { cities } from "./rules/cities";
 import { updateInsecurity } from "./rules/walls";
 import { culture } from "./rules/culture";
 import { fission } from "./rules/fission";
-import { herders, switching } from "./rules/herders";
+import { herders, raidHarvest, raidShares, switching } from "./rules/herders";
 import { growth, migration } from "./rules/population";
 import { computePower, founding, projectFields } from "./rules/power";
 import { production } from "./rules/production";
@@ -24,6 +24,7 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
 
   if (config.harvests) climate(ctx, config); // 0. This year's weather and harvests (read by no rule yet)
   production(ctx, config); // 1. Production and surplus (Rule 1)
+  if (config.pastoralists && config.raids) raidHarvest(ctx, config); // ... less what raiders take
   if (config.harvests) averageSurplus(ctx, config); // ... and its moving average, which the field pass reads
   growth(ctx, config); //     2. Population growth (Rule 2)
   migration(ctx, config); //  3. Migration via scratch buffer (Rule 2)
@@ -40,6 +41,7 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
     settlePolities(ctx, config, log, takenBy); // deaths and center moves,
     if (config.warCost) warLosses(ctx, config); //  war losses in conquerors' heartlands
     founding(ctx, config, log); //                polity formation (Rule 3)
+    if (config.pastoralists && config.raids) raidShares(ctx, config); //   raids on farmland next to herders
     if ((config.cities && config.walls) || config.devastation) updateInsecurity(ctx, config);
     if (config.cities) cities(ctx, config, log); //     cities: capitals, tribute, urban people, walls
     if (config.culture) culture(ctx, config); // 7. Culture: contact, drift, assimilation

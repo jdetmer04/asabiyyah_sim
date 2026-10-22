@@ -121,6 +121,8 @@ export function comparisonTable(base: RunScore[], results: RunScore[], baseName:
     ["Dry margins % of people", (x) => 100 * (x.outsiders?.marginShare ?? NaN), 1],
     ["Herders % of people", (x) => 100 * (x.outsiders?.herderShare ?? NaN), 1],
     ["Margins cycle (corr.)", (x) => x.outsiders?.marginCycle ?? NaN, 2],
+    ["Raid load %", (x) => 100 * (x.outsiders?.raidLoad ?? NaN), 2],
+    ["Urban % highlands", (x) => 100 * (x.outsiders?.highlandUrban ?? NaN), 1],
   ];
   lines.push("", "| Measure (mean over seeds) | Before | After |", "| --- | --- | --- |");
   for (const [label, f, dp] of measures) lines.push(`| ${label} | ${mean(base, f).toFixed(dp)} | ${mean(results, f).toFixed(dp)} |`);

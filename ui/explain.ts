@@ -80,6 +80,9 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
   }
 
   const hd = c.herders;
+  if (hd && hd.raid > 0.001) {
+    out.push(`<p><b>Raided</b>: herders next door take ${(100 * hd.raid).toFixed(0)}% of its surplus a year <span class="muted">(raidMax × T / (T + Π + R), T the tribes within reach)</span>.</p>`);
+  }
   if (hd && hd.Gmax > 0) {
     out.push(
       `<p>Herders: <b>${fmtBig(hd.H)}</b> on pasture of ${fmt(hd.pasture)} food a year ` +

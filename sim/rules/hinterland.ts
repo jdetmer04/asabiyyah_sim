@@ -15,18 +15,23 @@ import type { WorldMap } from "../map";
  */
 
 /** Neighbourhood offsets (dcol, drow, weight) for even and odd rows; odd-r offset rows shift, so the two differ. */
-interface Kernel {
+export interface Kernel {
   even: Float64Array; // triples
   odd: Float64Array;
 }
 
 const kernels = new Map<string, Kernel>();
 
-function kernel(grid: HexGrid, hexKm: number, reachKm: number): Kernel {
-  const key = `${grid.width}x${grid.height}:${hexKm}:${reachKm}`;
+/**
+ * Offsets (dcol, drow, exp(-km / reachKm)) of every cell within `cutoff`
+ * reachKm (3 for the founding hinterland), for cells in even rows (`even`)
+ * and odd rows (`odd`). Cached per grid, reach and cutoff.
+ */
+export function kernel(grid: HexGrid, hexKm: number, reachKm: number, cutoff = 3): Kernel {
+  const key = `${grid.width}x${grid.height}:${hexKm}:${reachKm}:${cutoff}`;
   const cached = kernels.get(key);
   if (cached) return cached;
-  const maxKm = 3 * reachKm;
+  const maxKm = cutoff * reachKm;
   const rows = Math.ceil(maxKm / (hexKm * 0.866)) + 1;
   const cols = Math.ceil(maxKm / hexKm) + 1;
   const build = (row0: number): Float64Array => {

@@ -107,9 +107,10 @@ Effects, with no new equation for A:
 Where cohesive herders border farmland that their neighbours' state doesn't overawe, they take part of its surplus:
 
 ```latex
-\text{raid}_i = \min\!\left(\text{raidMax},\ \frac{T_i}{T_i + \Pi_{owner}(i) + R_i}\right) \qquad T_i = \sum_{j \in N(i)} H_j A_j
+\text{raid}_i = \text{raidMax}\,\frac{T_i}{T_i + \Pi_{owner}(i) + R_i} \qquad T_i = \rho \sum_{j} H_j A_j\, e^{-d_{ij}/\lambda_h}
 ```
 
+- *As built (Oct 22):* T sums pastoral cells (most people herd) not held by i's owner within 2λ_h, straight-line; over the six neighbours only, raids moved nothing.
 - raid_i is the share of cell i's surplus taken that year, fed to the raiders' cells as food (Khazanov: herders need grain). A strong state (high Π) deters raids, which is what Shu-Sin's wall and Egypt's Middle Kingdom forts were for. Unclaimed farmland is raided freely.
 - A raided cell counts as **insecure**, so walls, nucleation and devastation follow through the existing insecurity hub (Sensitivities 3).
 - **(Q3)** Raids feed insecurity (recommended, but it touches the hub and may raise highland urbanization, the opposite of what STATUS hopes from this phase) or only take food.
@@ -206,6 +207,6 @@ Each step ends with the 24-seed batch and, from step 2, the quick ablation. With
 1. **Herders, read by nothing:** pasture potential, H, growth, migration, overlays and explain lines. Check densities and where they live against the record (Syrian steppe, Jezira margins, Zagros, Negev and Sinai, Libyan coast, Red Sea hills). *Done Oct 22 (`pastoralists`, off by default): herders 7.3% of people, 60% of the dry margins; Egypt's desert edges nearly empty; ~15–20% slower. Changes from section 5: pastureYield 0.04, pasture proportional to rain (after Jack's overlay check), crowding 0.9 scaled by field room, no herder slope factor, no migration onto bare land. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 2. **Switching** (Rowton): check margins cycle with the harvest field. *Done Oct 22 (`switching`, off by default): margins cycle −0.33; herders 10% of people; rivers as frontiers +0.27 and swing up (significant), stasis −2 points (still passes), Egypt 18 → 20/24; robust over rates 0.02–0.1. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 3. **Outer frontier** (Rule 5). Egypt and the Akkad measure. *Done Oct 22 (`outerFrontier`, off by default): the livelihood term applies only between a pastoral cell (most people herd) and a farming one (a scaled share difference was a diffuse cohesion bonus); births −6%, lifetimes longer (significant), nothing else significant; no Egypt cell faces herders on this map, and no Akkad moment. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
-4. **Raids.** Watch stasis, highland urbanization, walls.
+4. **Raids.** Watch stasis, highland urbanization, walls. *Done Oct 22 (`raids`, `raidInsecurity`; off by default): tribal strength pooled over reach (λ_h 60 km, out to 2λ_h), not only the six neighbours (which moved nothing); paired vs step 3: alluvial concentration, alluvial density and stasis up (significant), births 136 → 117, Egypt 18 → 21/24, highland urban 7.7 → 7.3%; φ_A 0.17 → 0.28 to watch; ~20% slower. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 5. **Takeovers.** Watch births and lifetimes.
 6. **Decide with Jack.** Defaults, pins, retire switches, "Revised" notes and decisions.md.

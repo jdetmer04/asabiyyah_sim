@@ -280,6 +280,14 @@ export const overlays: Overlay[] = [
     style: () => ({ palette: Palette.Diverging, min: -0.5, max: 0.5, log: false }),
   },
   {
+    id: "raid",
+    label: "Raids (surplus taken by herders)",
+    unit: "share of surplus per year (needs raids on)",
+    dynamic: true,
+    values: ({ map, fields }) => fields?.raid ?? new Float32Array(map.land.length),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 0.3, log: false }),
+  },
+  {
     id: "pasture",
     label: "Pasture potential",
     unit: "food/yr (needs pastoralists on)",

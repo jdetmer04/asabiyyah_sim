@@ -70,4 +70,20 @@ describe("herders (Phase 3 step 1)", () => {
     expect(total() / before).toBeCloseTo(1, 4);
     expect(sim.state.switchGap!.some((g) => g !== 0)).toBe(true);
   });
+
+  it("raids: between 0 and raidMax, and farmland beside pastoral land is raided", () => {
+    const map = makeTestMap(32, 24);
+    const sim = init(map, { ...STATIC, raids: true }, 4);
+    sim.step(300);
+    const { raid, herders: H, P } = sim.state;
+    let any = 0;
+    for (let i = 0; i < raid!.length; i++) {
+      expect(raid![i]).toBeGreaterThanOrEqual(0);
+      expect(raid![i]).toBeLessThanOrEqual(sim.config.raidMax + 1e-9);
+      if (raid![i] > 0) any++;
+    }
+    // The dry rows (rain falls to 100 mm) are pastoral, so the farmland beside them is raided.
+    expect(Array.from(H!).some((h, i) => h > P[i])).toBe(true);
+    expect(any).toBeGreaterThan(0);
+  });
 });

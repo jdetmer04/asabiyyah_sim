@@ -1,4 +1,4 @@
-# Phase 3: design approval, steps 0–3 (measures, herders, switching, outer frontier) (Oct 22, 2026)
+# Phase 3: design approval, steps 0–4 (measures, herders, switching, outer frontier, raids) (Oct 22, 2026)
 
 > History file. Written Oct 22, 2026, the session that drafted [pastoralists-design.md](../pastoralists-design.md) and added Phase 3's measures. Current numbers: [STATUS.md](../STATUS.md).
 
@@ -165,3 +165,41 @@ Paired against step 2 (seeds 13–36):
 - **The one robust effect:** states that face herders keep their cohesion, so births fall 6–9% and lives lengthen. The lifetime score falls because the median moves toward the top of its 150–450 y range. It still passes.
 - **Egypt can't gain from this on this map.** No owned cell in Egypt faces herders. Its desert edges get under 100 mm, the line below which pre-camel herds can't live. Libyans (the Marmarica, ~0.07 herders per km²) and the Medjay of the Eastern Desert are thin or absent. Historically Egypt's outsiders were weak while Egypt was unified, so herders may simply not be Egypt's answer.
 - **No Akkad moment.** Hegemony over the alluvium falls slightly in every version (few seeds reach it, so this is noisy). More cohesive margin states (Mari, the Jezira) may resist an alluvial unifier.
+
+### What Jack's frontier overlay showed (step 3)
+
+Jack's "Cultural frontier" map (seed 1, year 635) has a big yellow patch north-northeast of Akkad. On seed 1 at year 635 that patch holds 63 irrigated farming cells along the Euphrates and Tigris (held by four polities) and 36 unclaimed herder cells in the steppe between the rivers (~150 mm, ~33 herders each). Both sides sit at cohesion 1.0. Historically this is where Shu-Sin's wall against the Amorites ran: across the interfluve north of Sippar.
+
+Rain on Egypt's margins against station normals (from memory, roughly): Mersa Matruh 145 vs ~145 mm, Sidi Barrani 146 vs ~140, El Arish 155 vs ~95, Hurghada 4 vs ~4, Siwa 55 vs ~10, Cairo 24 vs ~25. So the empty frontier is real, not a map error.
+
+A speed note: the first build of the outer frontier defined a small function inside `frontierStrength`. The build tool wraps such a function on every call, and since `frontierStrength` runs for every cell every year, that cost ~14% of run time. Inlining it removed the cost.
+
+## Step 4: raids
+
+`raidShares` and `raidHarvest` in `sim/rules/herders.ts`, switch `raids` (off by default), sub-switch `raidInsecurity` (on). Each field pass, every farmed cell gets raid_i = raidMax T_i / (T_i + Π_owner(i) + R_i). Raided cells lose raid_i of their surplus each year, so output, growth and power all fall. The raiders get the food, in proportion to their part of T (`state.raidIncome`, paid yearly). With `raidInsecurity`, a raided cell counts raid / raidMax of a lost cell in insecurity. There is a new overlay ("Raids"), an explain line, and two measures: raid load (people-weighted share of farmers' surplus taken) and highland urban share.
+
+**First version: neighbours only.** T summed H·A over the six adjacent pastoral cells. Raids took 0.13% of farmers' surplus and moved nothing. They hit mostly thin unclaimed farmland (~10 people a cell), owned cells lost a median 1.4%, and H·A averaged 3.3 per pastoral cell. A confederation gathers warriors from far around, which is what the design's step 5 reach is for. So T is now the tribal strength over reach: T_i = ρ Σ H_j A_j e^(−d/λ_h) over pastoral cells not held by i's owner, λ_h = `herderReachKm` 60 km, straight-line, using the founding hinterland's kernel. Takeovers will use the same strength.
+
+**Cutoff.** At 3λ_h (the hinterland's cutoff) raids cost ~35% of run time (77 → 49–50 years/s on an idle machine). Precomputing raider weights and skipping cells out of reach (an exact mask: identical state hash) barely helped, because most farmland is within reach of some herders. At 2λ_h the cost is ~20% (77 → 62). That drops about a quarter of an even field's weight, so raids are weaker (load 2.5% → 1.8%), with the same direction of effects. Adopted: 2λ_h (`TRIBAL_CUTOFF`).
+
+Paired against step 3 (seeds 13–36):
+
+| | Raids, 3λ_h | Raids, 3λ_h, no insecurity | **Raids, 2λ_h (adopted)** |
+| --- | --- | --- | --- |
+| Alluvial concentration (1.14) | 1.23 (**↓2 ↑22**) | 1.14 | 1.21 (**↓2 ↑21**) |
+| Alluvial density (1.25) | 1.35 (**↓0 ↑24**) | 1.24 | 1.37 (**↓0 ↑24**) |
+| Stasis (1.10) | 1.15 (**↓3 ↑21**) | 1.13 (**↓3 ↑21**) | 1.15 (**↓3 ↑21**) |
+| State lifetimes (1.15) | 1.25 (**↓4 ↑20**) | 1.18 | 1.22 |
+| Population swing (1.52) | 1.62 (**↓7 ↑17**) | 1.49 | 1.54 |
+| Rivers as frontiers (1.51) | 1.35 | 1.61 | 1.66 |
+| Egypt (18/24) | 18 | 18 | 21 |
+| Births per century (136) | 111 | 131 | 117 |
+| Cohesion synchrony φ_A (0.17) | 0.30 | 0.20 | 0.28 |
+| Alluvium held ≥ 75%, mean (7 y) | 36 | 18 | 16 |
+| Raid load | 2.5% | 3.2% | 1.8% |
+| Highland urban (7.7%) | 7.2% | 7.4% | 7.3% |
+
+- **Insecurity carries the effect.** Without it raids are close to neutral, apart from stasis.
+- **Highland towns don't grow;** the share falls slightly. That is the opposite of the fear in design question 3.
+- **Watch: φ_A rises from 0.17 to 0.28.** Cohesion cycles are more in step across ~300 km tiles. The collapse-synchrony guard still passes (1.55).
+- **Not explained yet:** why the alluvium's density rises on every seed (0.75 → ~0.82 of K). One guess is that raids weaken the states of the Jezira and the Levant edges, which then trouble the alluvium less.

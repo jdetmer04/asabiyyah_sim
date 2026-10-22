@@ -272,7 +272,7 @@ export function frontierStrength(
 ): number {
   const outer = config.outerFrontier && herd ? herd : null;
   // A cell is pastoral when most of its people herd.
-  const pastoral = (k: number) => outer!.H[k] > outer!.P[k];
+  const pastoralI = outer ? outer.H[i] > outer.P[i] : false;
   let f = 0;
   for (let d = 0; d < 6; d++) {
     const j = grid.neighbors[i * 6 + d];
@@ -281,7 +281,7 @@ export function frontierStrength(
     if (!config.cultureFrontier) return 1;
     const fMin = config.cultureFrontierMin;
     let dist = cultureDistance(C, i, j);
-    if (outer && pastoral(i) !== pastoral(j)) dist += config.livelihoodDistance;
+    if (outer && pastoralI !== outer.H[j] > outer.P[j]) dist += config.livelihoodDistance;
     f = Math.max(f, fMin + (1 - fMin) * Math.min(1, dist / config.cultureFrontierDist));
     if (f >= 1) return 1;
   }

@@ -284,6 +284,8 @@ Because d jumps at contested river crossings and at ridge edges, the point where
 > - Each conquest also costs the conqueror c\_war Π\_owner(j)(1 + ω W\_j)/ρ cohesive people, paid by its culturally weighted heartland, at most q\_max of a cell per pass. The losses come out of the cohesive part, so A falls as well as P (a burn-out of the conqueror's core).
 > - Walls and war losses are switchable (`walls`, `warCost`); with them off, the rule above is unchanged. Two choices were decided and their switches removed Oct 21, 2026: walls are built only where insecure (was `wallThreat`), and city people don't add to R (was `cityResistance`). Why and how it was tuned: cities-design.md, "As built".
 
+> *Variant (Oct 22, Phase 3 step 4; `raids`, off by default, not yet adopted):* herders within reach take raidMax T / (T + Π_owner + R) of a farmed cell's surplus each year, and raided cells count toward insecurity. [pastoralists-design.md](pastoralists-design.md), section 6.2.
+
 ### Rule 5 — Asabiyya and fission
 
 Cohesion grows where a cell faces outsiders and decays in the secure interior, after Turchin's metaethnic-frontier model.

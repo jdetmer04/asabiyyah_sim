@@ -30,8 +30,12 @@ export function updateInsecurity(ctx: SimContext, config: SimConfig): void {
   const lost = new Uint8Array(n);
   for (let i = 0; i < n; i++) if (before[i] !== 0 && owner[i] !== before[i]) lost[i] = 1;
   const keep = Math.exp(-config.fieldInterval / INSECURITY_YEARS);
+  // Raids (herders.ts) count as partly lost: raid / raidMax (with raidInsecurity).
+  const raid = config.pastoralists && config.raids && config.raidInsecurity ? ctx.state.raid : undefined;
+  const rMax = Math.max(1e-9, config.raidMax);
   for (let i = 0; i < n; i++) {
-    let hit = lost[i];
+    let hit: number = lost[i];
+    if (raid && raid[i] > 0) hit = Math.max(hit, raid[i] / rMax);
     for (let d = 0; d < 6 && !hit; d++) {
       const j = grid.neighbors[i * 6 + d];
       if (j >= 0 && lost[j]) hit = 1;

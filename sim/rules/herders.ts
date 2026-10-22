@@ -1,8 +1,9 @@
-import type { SimConfig } from "../config";
+import { hexScale, type SimConfig } from "../config";
 import type { HexGrid } from "../grid";
 import type { WorldMap } from "../map";
 import type { SimContext } from "../state";
 import { rainFactor } from "./climate";
+import { kernel, type Kernel } from "./hinterland";
 import { capacityPerLabor, output } from "./production";
 
 /**
@@ -101,9 +102,10 @@ export function herders(ctx: SimContext, config: SimConfig): void {
   const keep = 1 - config.setAsideShare;
 
   // Growth.
+  const raided = config.raids ? ctx.state.raidIncome : undefined;
   for (let i = 0; i < n; i++) {
     if (H[i] <= 0 && G[i] <= 0) continue;
-    const Y = output(G[i], Lh[i], H[i]);
+    const Y = output(G[i], Lh[i], H[i]) + (raided ? raided[i] : 0);
     H[i] = Math.max(0, H[i] + k * (Y * keep - c * H[i]));
   }
 
@@ -184,5 +186,156 @@ export function switching(ctx: SimContext, config: SimConfig): void {
       H[i] -= f;
       P[i] += f;
     }
+  }
+}
+
+/**
+ * Raids (docs/pastoralists-design.md, section 6.2; Khazanov: herders need the
+ * sown). Field pass: each farmed cell's raid share, the part of its surplus
+ * that herders take each year,
+ *   raid_i = raidMax T_i / (T_i + Pi_owner(i) + R_i),
+ * with T_i the tribal strength within reach (tribalStrength). A strong state
+ * deters raids (Shu-Sin's wall, the Middle Kingdom's forts); unclaimed
+ * farmland is raided freely. The food goes to the raiders in proportion to
+ * their part of T_i, estimated from this pass's average surplus and paid out
+ * yearly until the next pass (state.raidIncome, read by herders()). Writes
+ * state.raid and state.raidIncome.
+ */
+export function raidShares(ctx: SimContext, config: SimConfig): void {
+  const H = ctx.state.herders;
+  if (!H) return;
+  const { grid, map } = ctx;
+  const n = grid.cellCount;
+  if (!ctx.state.raid || ctx.state.raid.length !== n) ctx.state.raid = new Float32Array(n);
+  if (!ctx.state.raidIncome || ctx.state.raidIncome.length !== n) ctx.state.raidIncome = new Float32Array(n);
+  const raid = ctx.state.raid;
+  const income = ctx.state.raidIncome;
+  raid.fill(0);
+  income.fill(0);
+  const { P, A, S, owner, proj } = ctx.state;
+  const { Ymax } = ctx.statics;
+  const atField = ctx.scratch.ownerAtField;
+  const rho = config.resistancePerPerson;
+  const R0 = config.baseResistance * hexScale(map.hexKm).area;
+  const k = kernel(grid, map.hexKm, config.herderReachKm, TRIBAL_CUTOFF);
+  const w = raiderWeights(ctx);
+  const near = withinReach(ctx, w, TRIBAL_CUTOFF * config.herderReachKm);
+  const { width, height } = grid;
+  for (let i = 0; i < n; i++) {
+    if (!near[i] || !map.land[i] || Ymax[i] <= 0) continue;
+    const T = tribalStrength(ctx, config, k, w, i, owner[i]);
+    if (T <= 0) continue;
+    const pi = owner[i] !== 0 && owner[i] === atField[i] ? proj[i] : 0;
+    const R = R0 + rho * P[i] * A[i];
+    raid[i] = (config.raidMax * T) / (T + pi + R);
+    const take = raid[i] * Math.max(0, S[i]);
+    if (take <= 0) continue;
+    // Pay the raiders: each pastoral cell's share of T.
+    const target = owner[i];
+    const row = Math.floor(i / width);
+    const col = i - row * width;
+    const offs = row & 1 ? k.odd : k.even;
+    const f = (take * rho) / T;
+    for (let q = 0; q < offs.length; q += 3) {
+      const r = row + offs[q + 1];
+      const c = col + offs[q];
+      if (r < 0 || r >= height || c < 0 || c >= width) continue;
+      const j = r * width + c;
+      if (w[j] > 0 && (target === 0 || owner[j] !== target)) income[j] += f * w[j] * offs[q + 2];
+    }
+  }
+}
+
+/**
+ * Cells within `km` (straight line) of some raider: a multi-source
+ * breadth-first search over hex steps. A path of hex steps is at most 2/sqrt(3)
+ * times the straight line (plus one step for rounding), so this keeps every
+ * cell within km and a few more. Only a speed-up: cells outside can't be raided.
+ */
+function withinReach(ctx: SimContext, w: Float64Array, km: number): Uint8Array {
+  const { grid, map } = ctx;
+  const n = grid.cellCount;
+  const steps = Math.ceil((km / map.hexKm) * (2 / Math.sqrt(3))) + 1;
+  const dist = new Int32Array(n).fill(-1);
+  let frontier: number[] = [];
+  for (let j = 0; j < n; j++) if (w[j] > 0) {
+    dist[j] = 0;
+    frontier.push(j);
+  }
+  for (let s = 1; s <= steps && frontier.length; s++) {
+    const next: number[] = [];
+    for (const u of frontier) {
+      for (let d = 0; d < 6; d++) {
+        const v = grid.neighbors[u * 6 + d];
+        if (v >= 0 && dist[v] < 0) {
+          dist[v] = s;
+          next.push(v);
+        }
+      }
+    }
+    frontier = next;
+  }
+  const near = new Uint8Array(n);
+  for (let j = 0; j < n; j++) near[j] = dist[j] >= 0 ? 1 : 0;
+  return near;
+}
+
+/**
+ * Tribal strength sums herders out to this many herderReachKm. 2 rather than
+ * the founding hinterland's 3: about 2.3 times fewer cells per sum, and raids
+ * cost ~35% of run time at 3 (Oct 22). The tail beyond carries ~a quarter of
+ * an even field's weight, so raids are that much weaker than at 3.
+ */
+export const TRIBAL_CUTOFF = 2;
+
+/** Per cell, H A where most people herd (a raider), else 0. */
+export function raiderWeights(ctx: SimContext): Float64Array {
+  const H = ctx.state.herders!;
+  const { P, A } = ctx.state;
+  const w = new Float64Array(H.length);
+  for (let j = 0; j < H.length; j++) if (H[j] > P[j]) w[j] = H[j] * A[j];
+  return w;
+}
+
+/**
+ * Tribal strength at cell i against `target` (0 = unclaimed): rho * sum of
+ * H_j A_j exp(-dist / herderReachKm) over pastoral cells j (most people herd)
+ * within TRIBAL_CUTOFF herderReachKm (straight-line km, as the founding hinterland) not
+ * held by the target. In the same units as local resistance. A confederation
+ * gathers warriors from far around: donkeys and flocks move fast, so the reach
+ * is wider than a state's lambda. `w` is raiderWeights().
+ */
+export function tribalStrength(ctx: SimContext, config: SimConfig, k: Kernel, w: Float64Array, i: number, target: number): number {
+  const { width, height } = ctx.grid;
+  const { owner } = ctx.state;
+  const row = Math.floor(i / width);
+  const col = i - row * width;
+  const offs = row & 1 ? k.odd : k.even;
+  let sum = 0;
+  for (let q = 0; q < offs.length; q += 3) {
+    const r = row + offs[q + 1];
+    const c = col + offs[q];
+    if (r < 0 || r >= height || c < 0 || c >= width) continue;
+    const j = r * width + c;
+    if (w[j] > 0 && (target === 0 || owner[j] !== target)) sum += w[j] * offs[q + 2];
+  }
+  return config.resistancePerPerson * sum;
+}
+
+/**
+ * Yearly, right after production: raided cells lose raid_i of their positive
+ * surplus (output and surplus both fall, so growth and power feel it). The
+ * raiders' food is paid from state.raidIncome (set each field pass).
+ */
+export function raidHarvest(ctx: SimContext, _config: SimConfig): void {
+  const raid = ctx.state.raid;
+  if (!raid) return;
+  const { S } = ctx.state;
+  const Y = ctx.scratch.Y;
+  for (let i = 0; i < raid.length; i++) {
+    if (raid[i] <= 0 || S[i] <= 0) continue;
+    const take = raid[i] * S[i];
+    Y[i] -= take;
+    S[i] -= take;
   }
 }

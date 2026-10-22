@@ -688,6 +688,30 @@ export const PARAMS = {
     doc: "Cultural distance added between a pastoral cell (most people herd) and a farming one; at cultureFrontierDist it is a full frontier",
     def: 0.6, min: 0, max: 1.5, step: 0.05,
   }),
+  raids: bool({
+    group: "pastoralists",
+    label: "raids",
+    doc: "Herders take part of the surplus of farmland their tribes outmatch: raid = raidMax T / (T + Pi_owner + R), T = rho sum H A exp(-d / lambda_h) over pastoral cells within reach (needs herders on)",
+    def: false,
+  }),
+  herderReachKm: num({
+    group: "pastoralists",
+    label: "λ_h tribal reach (km)",
+    doc: "lambda_h: herders within about this distance (straight line, out to 2x) join a raid or a takeover; wider than a state's reach, since flocks and donkeys move fast",
+    def: 60, min: 10, max: 200, step: 5,
+  }),
+  raidMax: num({
+    group: "pastoralists",
+    label: "most surplus a raid takes",
+    doc: "Share of a cell's surplus raids take each year when the raiders far outmatch its defence",
+    def: 0.3, min: 0, max: 1, step: 0.05,
+  }),
+  raidInsecurity: bool({
+    group: "pastoralists",
+    label: "raids make land insecure",
+    doc: "A raided cell counts toward insecurity (raid / raidMax of a lost cell), so walls, nucleation and devastation follow raids",
+    def: true,
+  }),
   // ---- Timeline ----
   snapshotInterval: num({
     group: "timeline",

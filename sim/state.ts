@@ -226,6 +226,10 @@ export interface DynamicState {
   herders?: Float32Array;
   /** Switching (herders.ts): per cell, the ~switchMemory-year average of herding's relative advantage over farming, -1..1 */
   switchGap?: Float32Array;
+  /** Raids (herders.ts): per farmed cell, the share of its surplus herders next door take each year (set each field pass) */
+  raid?: Float32Array;
+  /** Raids: food per year each raiding cell takes, set each field pass (herders.ts) */
+  raidIncome?: Float32Array;
 }
 
 export interface SimContext {

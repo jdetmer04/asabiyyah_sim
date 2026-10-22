@@ -116,6 +116,10 @@ interface Sample {
   /** Herders' share of all people, and of the margins' people (0 with pastoralists off) */
   herderShare: number;
   marginHerderShare: number;
+  /** Raids: people-weighted mean raid share over farmers (0 without raids) */
+  raidLoad: number;
+  /** Urban people (tribute-fed and resident) as a share of highland people */
+  highlandUrban: number;
   /** Biggest city's people */
   largestCity: number;
   /** Rank-size (Zipf) slope of cities with >= RANK_SIZE_MIN people, NaN with fewer than 5 */
@@ -290,6 +294,9 @@ export class RunRecorder {
     let hlTotal = 0;
     let hlForeign = 0;
     let marginPeople = 0;
+    let raidSum = 0;
+    let hlUrban = 0;
+    const raid = sim.state.raid;
     let herders = 0;
     let marginHerders = 0;
     const H = sim.state.herders;
@@ -298,6 +305,8 @@ export class RunRecorder {
       total += P[i];
       const h = H ? H[i] : 0;
       herders += h;
+      if (raid) raidSum += raid[i] * P[i];
+      if (highland[i] && map.land[i]) hlUrban += sim.state.urban[i] + sim.state.residents[i];
       if (margin[i] && riverAccess[i] === 0 && !(map.oasis?.[i] ?? 0)) {
         marginPeople += P[i] + h;
         marginHerders += h;
@@ -374,6 +383,9 @@ export class RunRecorder {
       marginShare: total + herders > 0 ? marginPeople / (total + herders) : 0,
       herderShare: total + herders > 0 ? herders / (total + herders) : 0,
       marginHerderShare: marginPeople > 0 ? marginHerders / marginPeople : 0,
+      raidLoad: total > 0 ? raidSum / total : 0,
+      // Residents are already in P; tribute-fed people aren't.
+      highlandUrban: hlTotal > 0 ? hlUrban / (hlTotal + hlUrban) : 0,
     });
 
     if (sim.year >= SYNCHRONY_FROM) {
@@ -502,6 +514,9 @@ export interface OutsiderScore {
   /** Mean herders' share of all people, and of the margins' people, from SYNCHRONY_FROM */
   herderShare: number;
   marginHerderShare: number;
+  /** Means over samples from SYNCHRONY_FROM: farmers' raid load, and highland urban share */
+  raidLoad: number;
+  highlandUrban: number;
   /**
    * Margins cycle: median over tiles (with margin people at every sample) of the
    * correlation between herders' share of the margins' people and the slow rain
@@ -717,6 +732,8 @@ function outsiderScore(s: Sample[], rec: RunRecorder): OutsiderScore {
     marginShare: mid.length ? share / mid.length : 0,
     marginFall: largestFall(mid.map((x) => x.marginPeople)),
     herderShare: mid.length ? herders / mid.length : 0,
+    raidLoad: mid.length ? mid.reduce((a, x) => a + x.raidLoad, 0) / mid.length : 0,
+    highlandUrban: mid.length ? mid.reduce((a, x) => a + x.highlandUrban, 0) / mid.length : 0,
     marginHerderShare: mid.length ? marginHerders / mid.length : 0,
     marginCycle: marginCycle(rec),
   };
