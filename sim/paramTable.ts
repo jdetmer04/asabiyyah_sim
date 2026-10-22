@@ -676,6 +676,18 @@ export const PARAMS = {
     doc: "People compare livelihoods over about this many years, not one season",
     def: 10, min: 1, max: 50, step: 1,
   }),
+  outerFrontier: bool({
+    group: "pastoralists",
+    label: "outer frontier (herders are others)",
+    doc: "Rule 5: unfarmed land with herders counts as a frontier, and a pastoral cell facing a farming one adds livelihoodDistance to cultural distance (the steppe-sown edge is a border between peoples; needs herders on)",
+    def: false,
+  }),
+  livelihoodDistance: num({
+    group: "pastoralists",
+    label: "livelihood distance",
+    doc: "Cultural distance added between a pastoral cell (most people herd) and a farming one; at cultureFrontierDist it is a full frontier",
+    def: 0.6, min: 0, max: 1.5, step: 0.05,
+  }),
   // ---- Timeline ----
   snapshotInterval: num({
     group: "timeline",

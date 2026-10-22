@@ -17,7 +17,7 @@ Phases 0–2 and a map cleanup are built. On the Near East (seeds 13–36, 2,000
 
 Jack's direction (Oct 21): proceed down the phases. Each phase ends when its targets pass on held-out seeds and the ablation table is updated. A design doc goes to Jack before building anything big, as culture-design.md and cities-design.md did.
 
-1. **Phase 3: outsiders** (pastoralists). Design approved Oct 22 ([pastoralists-design.md](pastoralists-design.md)). Steps 0 (measures), 1 (herders; `pastoralists`) and 2 (switching; `switching`) done Oct 22 ([history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md)); next: step 3, the outer frontier (Rule 5).
+1. **Phase 3: outsiders** (pastoralists). Design approved Oct 22 ([pastoralists-design.md](pastoralists-design.md)). Steps 0 (measures), 1 (herders; `pastoralists`), 2 (switching; `switching`) and 3 (outer frontier; `outerFrontier`) done Oct 22 ([history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md)); next: step 4, raids. Finding: no Egypt cell faces herders on this map.
 2. Then take stock (Jack), and Phases 4–7 in order (below).
 
 Alongside the phases (unscheduled; pick up when a phase touches them):

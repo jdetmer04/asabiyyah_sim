@@ -313,6 +313,8 @@ Fission: an owned cell revolts when its owner can no longer overawe it, that is 
 > - **Why f_min:** with f_min = 0 as first designed, same-culture borders decayed cohesion to the floor, power collapsed everywhere, and polity births went from ~60 to ~480 per century as states fell apart into single cells. History has cohesive same-culture rivals (the Sumerian city-states), so rivalry alone breeds some cohesion.
 > - `cultureFrontier: false` restores the old rule exactly.
 >
+> *Variant (Oct 22, Phase 3 step 3; `outerFrontier`, off by default, not yet adopted):* unfarmed land with herders counts as a neighbour, and a pastoral cell facing a farming one adds `livelihoodDistance` to d. [pastoralists-design.md](pastoralists-design.md), section 6.1.
+>
 > **Culture dynamics** (every field pass; `sim/rules/culture.ts`):
 > - **Start:** culture seeds spread over farmed land by terrain cost, blending near boundaries. Two kinds of seeds:
 >   - historical: ~20 coarse seeds in 10 families, in `tools/pipeline/corrections/cultures.json`;

@@ -92,7 +92,7 @@ One rule moves people between the two in both directions, by comparing what a pe
 Two changes to frontier strength f:
 
 - **"Peopled" replaces "farmed".** A neighbour counts if it has people (farmers or herders), not only if it is farmed. Empty desert still never makes a frontier; desert with herders does.
-- **A livelihood term.** Between a herder cell and a farmer cell, cultural distance gets a fixed extra `livelihoodDistance` (the Sumerians' Martu "who know no grain", the Egyptians' "sand-dwellers"), so the steppe–sown edge is a full frontier even where both speak related languages. Each cell's livelihood is its herder share H / (P + H), so the term is that share's difference times `livelihoodDistance`.
+- **A livelihood term.** Between a herder cell and a farmer cell, cultural distance gets a fixed extra `livelihoodDistance` (the Sumerians' Martu "who know no grain", the Egyptians' "sand-dwellers"), so the steppe–sown edge is a full frontier even where both speak related languages. A cell is pastoral when most of its people herd. *(First built as the herders'-share difference times `livelihoodDistance`; that bumped every farmer border a little, so it was replaced, Oct 22.)*
 
 Effects, with no new equation for A:
 
@@ -205,7 +205,7 @@ Each step ends with the 24-seed batch and, from step 2, the quick ablation. With
 0. **Measures only:** takeovers, herders' share, margins cycle, Akkad moment. No behavior change. *Done Oct 22: hegemony (≥ 75% of a region) and the dry margins' share and fall; takeovers and herders' share come with the steps that create them. Baseline: Egypt never held ≥ 75%, the alluvium 100+ y on 2/24 seeds, margins 3.4% of people with a 56% fall. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 1. **Herders, read by nothing:** pasture potential, H, growth, migration, overlays and explain lines. Check densities and where they live against the record (Syrian steppe, Jezira margins, Zagros, Negev and Sinai, Libyan coast, Red Sea hills). *Done Oct 22 (`pastoralists`, off by default): herders 7.3% of people, 60% of the dry margins; Egypt's desert edges nearly empty; ~15–20% slower. Changes from section 5: pastureYield 0.04, pasture proportional to rain (after Jack's overlay check), crowding 0.9 scaled by field room, no herder slope factor, no migration onto bare land. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 2. **Switching** (Rowton): check margins cycle with the harvest field. *Done Oct 22 (`switching`, off by default): margins cycle −0.33; herders 10% of people; rivers as frontiers +0.27 and swing up (significant), stasis −2 points (still passes), Egypt 18 → 20/24; robust over rates 0.02–0.1. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
-3. **Outer frontier** (Rule 5). Egypt and the Akkad measure.
+3. **Outer frontier** (Rule 5). Egypt and the Akkad measure. *Done Oct 22 (`outerFrontier`, off by default): the livelihood term applies only between a pastoral cell (most people herd) and a farming one (a scaled share difference was a diffuse cohesion bonus); births −6%, lifetimes longer (significant), nothing else significant; no Egypt cell faces herders on this map, and no Akkad moment. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 4. **Raids.** Watch stasis, highland urbanization, walls.
 5. **Takeovers.** Watch births and lifetimes.
 6. **Decide with Jack.** Defaults, pins, retire switches, "Revised" notes and decisions.md.

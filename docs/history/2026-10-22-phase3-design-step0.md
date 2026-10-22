@@ -1,4 +1,4 @@
-# Phase 3: design approval, steps 0–2 (measures, herders, switching) (Oct 22, 2026)
+# Phase 3: design approval, steps 0–3 (measures, herders, switching, outer frontier) (Oct 22, 2026)
 
 > History file. Written Oct 22, 2026, the session that drafted [pastoralists-design.md](../pastoralists-design.md) and added Phase 3's measures. Current numbers: [STATUS.md](../STATUS.md).
 
@@ -127,3 +127,41 @@ Paired against step 1 (herders on, no switching), seeds 13–36, three rates:
 - **Egypt is still never held ≥ 75%** by one polity, and the alluvium for ≥ 100 years still on only 2/24 seeds. Switching alone doesn't touch gap 3, which is expected: the outer frontier is step 3.
 - **Where herders gain** (seed 13, years 700–800): the dry 200–300 mm belt goes from 29% to 39% herders, the Zagros above 1,000 m from 7% to 13%, the Anatolian plateau from 3% to 7%. Farmers fall only 0.97 → 0.94 per km². The net flow is toward herding: insecure land (devastation) and harvest variation lower farming's average return.
 - **Speed:** ~8–9% on top of herders (alternating runs on 600 years: 86 → 78 and 75 → 69 years/s; the machine was busy).
+
+### What Jack's overlays showed (step 2)
+
+- **Mesopotamia is nearly always red on "Herding vs farming".** In this palette red is the low end, meaning farming pays more and herders settle. On seed 13 in year 550 the alluvium's mean gap is −0.20, positive in only 2% of cells. Its farmers sit below carrying capacity (P/L 0.73 against 1.03 at K) because of devastation and harvest swings, so a farmer's marginal product is high, and herders who drift in settle. That is roughly the Amorites settling in Babylonia. The legend now says what red and blue mean.
+- **Egypt is neutral** because almost nothing beside the valley grazes (under 100 mm), so nobody can switch.
+- **The rain-fed 200–300 mm belt** averages about 0 (+0.03), with half its cells positive: this is the flicker on the margins and in Iran's mountains.
+
+## Step 3: the outer frontier (Rule 5)
+
+`frontierStrength` (`sim/rules/culture.ts`), switch `outerFrontier` (off by default). Unfarmed land with at least one herder counts as a neighbour, so a desert edge that people graze is a frontier and empty desert still isn't. Between a *pastoral* cell (most of its people herd) and a farming one, cultural distance gains `livelihoodDistance` (0.6, a full frontier).
+
+**First version, replaced the same day.** The distance gained `livelihoodDistance` × the difference in herders' share, as the design wrote it. Measured on seeds 13–15 (four samples each), it raised frontier strength in 57% of Anatolia's owned cells and 30% of the alluvium's, but by only 0.04–0.08. That was a diffuse cohesion bonus on every border between farmers whose herders' shares differ a little: a hidden cut in cohesion decay, not a steppe edge. The pastoral-vs-farming edge is targeted:
+
+| Owned cells whose frontier herders raise | Share version | Edge version (adopted) | Mean gain, edge version |
+| --- | --- | --- | --- |
+| Alluvium | 30% | 3% | 0.71 |
+| Levant | 51% | 13% | 0.55 |
+| Jezira and Assyria | 43% | 12% | 0.73 |
+| Zagros above 700 m | 59% | 2% | 0.50 |
+| Anatolia | 57% | 0.2% | 0.68 |
+| Iranian plateau | 62% | 30% | 0.62 |
+| Egypt | 1% | **0** | — |
+
+Paired against step 2 (seeds 13–36):
+
+| | Share version (0.6) | Share version (0.3) | **Edge version** |
+| --- | --- | --- | --- |
+| Births per century (145) | 132 | 134 | 136 |
+| Median lifetime (373 y) | 391 | 392 | 391 |
+| State lifetimes score (1.22) | 1.16 (**↓17 ↑5**) | 1.15 (**↓17 ↑3**) | 1.15 (**↓18 ↑5**) |
+| Alluvial concentration (1.13) | 1.15 (**↓6 ↑18**) | 1.12 | 1.14 |
+| Rivers as frontiers (1.68) | 1.70 | 1.56 | 1.51 |
+| Egypt (20/24) | 20 | 19 | 18 |
+| Alluvium held ≥ 75% (25 y mean) | 4 | 13 | 7 |
+
+- **The one robust effect:** states that face herders keep their cohesion, so births fall 6–9% and lives lengthen. The lifetime score falls because the median moves toward the top of its 150–450 y range. It still passes.
+- **Egypt can't gain from this on this map.** No owned cell in Egypt faces herders. Its desert edges get under 100 mm, the line below which pre-camel herds can't live. Libyans (the Marmarica, ~0.07 herders per km²) and the Medjay of the Eastern Desert are thin or absent. Historically Egypt's outsiders were weak while Egypt was unified, so herders may simply not be Egypt's answer.
+- **No Akkad moment.** Hegemony over the alluvium falls slightly in every version (few seeds reach it, so this is noisy). More cohesive margin states (Mari, the Jezira) may resist an alluvial unifier.

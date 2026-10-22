@@ -248,6 +248,17 @@ export function cultureDistance(C: readonly Float32Array[], i: number, j: number
  * (With f_min = 0, same-culture borders decayed cohesion to the floor and
  * polities fell apart into one-cell states.) Without the cultural frontier
  * (config.cultureFrontier off), 1 if there is any such neighbour.
+ *
+ * The outer frontier (config.outerFrontier, with herders: Phase 3,
+ * docs/pastoralists-design.md, section 6.1): unfarmed land with herders on it
+ * (at least one person) counts like farmed land, so a desert edge that people
+ * graze is a frontier and empty desert still isn't. Between a pastoral cell
+ * (most of its people herd) and a farming one, the distance gains
+ * livelihoodDistance: the steppe-sown edge is a border between peoples even
+ * where both speak related languages (the Sumerians' Martu "who know no
+ * grain"). Only that edge counts: a scaled share difference (as first built)
+ * added a little cohesion to every border between farmers, a hidden cut in
+ * cohesion decay.
  */
 export function frontierStrength(
   map: WorldMap,
@@ -257,14 +268,21 @@ export function frontierStrength(
   C: readonly Float32Array[],
   config: SimConfig,
   i: number,
+  herd?: { P: Float32Array; H: Float32Array },
 ): number {
+  const outer = config.outerFrontier && herd ? herd : null;
+  // A cell is pastoral when most of its people herd.
+  const pastoral = (k: number) => outer!.H[k] > outer!.P[k];
   let f = 0;
   for (let d = 0; d < 6; d++) {
     const j = grid.neighbors[i * 6 + d];
-    if (j < 0 || !map.land[j] || owner[j] === owner[i] || (owner[j] === 0 && Ymax[j] <= 0)) continue;
+    if (j < 0 || !map.land[j] || owner[j] === owner[i]) continue;
+    if (owner[j] === 0 && Ymax[j] <= 0 && !(outer && outer.H[j] >= 1)) continue;
     if (!config.cultureFrontier) return 1;
     const fMin = config.cultureFrontierMin;
-    f = Math.max(f, fMin + (1 - fMin) * Math.min(1, cultureDistance(C, i, j) / config.cultureFrontierDist));
+    let dist = cultureDistance(C, i, j);
+    if (outer && pastoral(i) !== pastoral(j)) dist += config.livelihoodDistance;
+    f = Math.max(f, fMin + (1 - fMin) * Math.min(1, dist / config.cultureFrontierDist));
     if (f >= 1) return 1;
   }
   return f;

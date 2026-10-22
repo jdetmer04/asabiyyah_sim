@@ -13,20 +13,22 @@ import type { SimContext } from "../state";
  * otherwise: the original rule.
  * Applies to unclaimed land too (unclaimed cells bordering a polity are a
  * frontier). Unfarmed land (Ymax = 0) has nobody on it, so it never makes a
- * frontier: facing empty desert is not facing "others". A never drops below
- * asabiyyaMin, so logistic growth can restart.
+ * frontier: facing empty desert is not facing "others". With the outer
+ * frontier, unfarmed land with herders does (see frontierStrength). A never
+ * drops below asabiyyaMin, so logistic growth can restart.
  * Computed from this year's owners in one pass; cell order doesn't matter.
  */
 export function asabiyya(ctx: SimContext, config: SimConfig): void {
   const { grid, map } = ctx;
-  const { owner, A, culture } = ctx.state;
+  const { owner, A, culture, P, herders } = ctx.state;
+  const herd = config.outerFrontier && herders ? { P, H: herders } : undefined;
   const { Ymax } = ctx.statics;
   const rA = config.asabiyyaGrowth;
   const delta = config.asabiyyaDecay;
   const floor = config.asabiyyaMin;
   for (let i = 0; i < A.length; i++) {
     if (!map.land[i]) continue;
-    const f = frontierStrength(map, grid, Ymax, owner, culture, config, i);
+    const f = frontierStrength(map, grid, Ymax, owner, culture, config, i, herd);
     const a = A[i];
     A[i] = Math.max(floor, a + rA * a * (1 - a) * f - delta * a * (1 - f));
   }

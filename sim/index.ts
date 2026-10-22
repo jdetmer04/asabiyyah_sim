@@ -221,7 +221,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         owner: s.owner[cell],
         proj: s.proj[cell],
         culture: s.culture.map((c) => c[cell]),
-        frontier: frontierStrength(map, grid, ctx.statics.Ymax, s.owner, s.culture, cfg, cell),
+        frontier: frontierStrength(map, grid, ctx.statics.Ymax, s.owner, s.culture, cfg, cell, s.herders ? { P: s.P, H: s.herders } : undefined),
         cultureToCapital: s.owner[cell] ? cultureDistance(s.culture, cell, s.polities[s.owner[cell] - 1].center) : 0,
         polity: polityInfo(s, s.owner[cell], cfg),
         change: cellChange(s, cell),

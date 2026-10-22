@@ -60,6 +60,31 @@ describe("culture", () => {
     expect(frontierStrength(map, grid, Y, owner, C, { ...cfg, cultureFrontier: false }, west)).toBe(1);
   });
 
+  it("outer frontier: herders on unfarmed land count, and livelihood adds distance", () => {
+    const { ctx, map, grid, cfg, west } = setup({ cultureFrontierMin: 0.3, cultureFrontierDist: 0.6 });
+    const { owner } = ctx.state;
+    const Y = ctx.statics.Ymax.slice();
+    const C = ctx.state.culture;
+    const n = owner.length;
+    owner.fill(1);
+    // An unclaimed, unfarmed neighbour of the west's culture.
+    const nb = grid.neighbors[west * 6];
+    owner[nb] = 0;
+    Y[nb] = 0;
+    for (let c = 0; c < 3; c++) C[c][nb] = C[c][west];
+    const P = new Float32Array(n).fill(100);
+    const H = new Float32Array(n);
+    P[nb] = 0;
+    const on = { ...cfg, outerFrontier: true, livelihoodDistance: 0.6 };
+    // Empty desert: no frontier, with or without the outer frontier.
+    expect(frontierStrength(map, grid, Y, owner, C, on, west, { P, H })).toBe(0);
+    // Herders there: a full frontier (all-herder vs all-farmer, livelihood distance = d_ref).
+    H[nb] = 50;
+    expect(frontierStrength(map, grid, Y, owner, C, on, west, { P, H })).toBe(1);
+    // Switched off: as before.
+    expect(frontierStrength(map, grid, Y, owner, C, { ...on, outerFrontier: false }, west, { P, H })).toBe(0);
+  });
+
   it("contact pulls neighbours together, and a state pulls its lands toward the capital", () => {
     const { ctx, cfg, map, row } = setup({ cultureDrift: 0, cultureAssimilation: 0 });
     const C = ctx.state.culture;

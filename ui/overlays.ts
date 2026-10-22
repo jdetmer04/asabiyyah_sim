@@ -274,7 +274,7 @@ export const overlays: Overlay[] = [
   {
     id: "switchGap",
     label: "Herding vs farming (switching)",
-    unit: "herding's ~10-year advantage, −1..1 (needs switching on)",
+    unit: "herding's ~10-year relative advantage; red: farming pays more (herders settle), blue: herding pays more (needs switching on)",
     dynamic: true,
     values: ({ map, fields }) => fields?.switchGap ?? new Float32Array(map.land.length),
     style: () => ({ palette: Palette.Diverging, min: -0.5, max: 0.5, log: false }),
@@ -429,7 +429,7 @@ function culturalFrontier(map: WorldMap, grid: HexGrid, statics: DerivedStatics,
   const out = new Float32Array(map.land.length);
   if (!fields) return out;
   for (let i = 0; i < out.length; i++) {
-    if (map.land[i]) out[i] = frontierStrength(map, grid, statics.Ymax, fields.owner, fields.culture, config, i);
+    if (map.land[i]) out[i] = frontierStrength(map, grid, statics.Ymax, fields.owner, fields.culture, config, i, { P: fields.P, H: fields.herders });
   }
   return out;
 }
