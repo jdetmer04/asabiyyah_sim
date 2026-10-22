@@ -3,7 +3,7 @@ import { EventLog, type SimEvent } from "./events";
 import { gridFor, validateMap, type WorldMap } from "./map";
 import { Rng } from "./rng";
 import { computeStatics } from "./statics";
-import { resistance } from "./rules/asabiyya";
+import { pressureAt, pressureScale, resistance } from "./rules/asabiyya";
 import { conquestBar } from "./rules/allegiance";
 import { computeHarvest, floodAt, rainFactor } from "./rules/climate";
 import { cultureDistance, frontierStrength, seedCulture } from "./rules/culture";
@@ -98,6 +98,8 @@ export interface CellInfo {
   feeds: CityInfo | null;
   /** This year's harvest (Ymax over normal) and its rain and flood parts; null with harvests off */
   harvest: { total: number; rain: number; flood: number } | null;
+  /** Demographic pressure pi, 0..1; null with pressure off */
+  pressure: number | null;
   /** Devastation's output factor, 1 - epsilon I; null with devastation off */
   devastation: number | null;
   /** What it would take to change hands now: the strongest neighbour's Pi here and the bar it must beat (R if unclaimed, (1 + h) Pi_owner if owned); null before the first field pass */
@@ -222,6 +224,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         now: challenge(ctx, cfg, cell),
         harvest: harvestInfo(ctx, cfg, cell),
         devastation: cfg.devastation && map.land[cell] ? 1 - cfg.devastationLoss * s.insecurity[cell] : null,
+        pressure: cfg.pressure && map.land[cell] ? pressureAt(pressureScale(cfg), s.P[cell], ctx.statics.L[cell]) : null,
       };
     },
   };

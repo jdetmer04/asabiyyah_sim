@@ -608,6 +608,18 @@ export const PARAMS = {
     doc: "epsilon: share of output lost where insecurity is 1 (a cell or neighbour lost every pass for ~50 years)",
     def: 0.5, min: 0, max: 1, step: 0.05,
   }),
+  pressure: bool({
+    group: "shocks",
+    label: "demographic pressure (Rule 5)",
+    doc: "Pressure: interior cohesion decays faster where people crowd past the surplus peak, delta (1 + kappa pi)",
+    def: false,
+  }),
+  pressureDecay: num({
+    group: "shocks",
+    label: "κ extra decay at full pressure (× δ)",
+    doc: "kappa: at carrying capacity, interior cohesion decays (1 + kappa) times as fast",
+    def: 1, min: 0, max: 5, step: 0.1,
+  }),
   floodResponse: num({
     group: "shocks",
     label: "γ irrigation response to floods",

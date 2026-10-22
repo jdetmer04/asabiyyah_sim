@@ -2,6 +2,7 @@ import type { SimConfig } from "../sim/config";
 import type { HexGrid } from "../sim/grid";
 import { cultureDistance, frontierStrength } from "../sim/rules/culture";
 import { hinterlandSurplus } from "../sim/rules/hinterland";
+import { pressureAt, pressureScale } from "../sim/rules/asabiyya";
 import type { WorldMap } from "../sim/map";
 import type { DerivedStatics } from "../sim/state";
 import type { Fields } from "./protocol";
@@ -225,6 +226,20 @@ export const overlays: Overlay[] = [
     dynamic: true,
     values: ({ map, fields }) => fields?.harvest ?? new Float32Array(map.land.length).fill(1),
     style: () => ({ palette: Palette.Diverging, min: 0, max: 2, log: false }),
+  },
+  {
+    id: "pressure",
+    label: "Demographic pressure",
+    unit: "0 below the surplus peak, 1 at carrying capacity",
+    dynamic: true,
+    values: ({ map, statics, fields, config }) => {
+      const out = new Float32Array(map.land.length);
+      if (!fields) return out;
+      const scale = pressureScale(config);
+      for (let i = 0; i < out.length; i++) out[i] = pressureAt(scale, fields.P[i], statics.L[i]);
+      return out;
+    },
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
   {
     id: "catchment",

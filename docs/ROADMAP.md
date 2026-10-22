@@ -17,7 +17,7 @@ Phases 0 and 1 are built, and the consolidation session is done. On the Near Eas
 
 Jack's direction (Oct 21): proceed down the phases. Each phase ends when its targets pass on held-out seeds and the ablation table is updated. A design doc goes to Jack before building anything big, as culture-design.md and cities-design.md did.
 
-1. **Phase 2: shocks and population dynamics** (below). Next. Design approved Oct 21 ([shocks-design.md](shocks-design.md)); steps 0 (measures) and 1 (climate input, read by nothing) done Oct 21 ([step 0](history/2026-10-21-phase2-step0-measures.md), [step 1](history/2026-10-21-phase2-step1-climate.md)); step 2 (harvests feed Rule 1, famine) done Oct 21 ([step 2](history/2026-10-21-phase2-step2-harvests.md)): harvests alone pass the swing target; step 3 (devastation) done Oct 21 ([step 3](history/2026-10-21-phase2-step3-devastation.md)); next is step 4 (pressure, plus the decay re-sweep), on a base of harvests and devastation.
+1. **Phase 2: shocks and population dynamics** (below). Next. Design approved Oct 21 ([shocks-design.md](shocks-design.md)); steps 0 (measures) and 1 (climate input, read by nothing) done Oct 21 ([step 0](history/2026-10-21-phase2-step0-measures.md), [step 1](history/2026-10-21-phase2-step1-climate.md)); step 2 (harvests feed Rule 1, famine) done Oct 21 ([step 2](history/2026-10-21-phase2-step2-harvests.md)): harvests alone pass the swing target; step 3 (devastation) done Oct 21 ([step 3](history/2026-10-21-phase2-step3-devastation.md)); step 4 (pressure, decay re-sweep) done Oct 21 ([step 4](history/2026-10-21-phase2-step4-pressure.md)); next is step 5, deciding defaults with Jack.
 2. **Phase 3: outsiders** (pastoralists). Needs a design doc for Jack first.
 3. Phases 4–7 in order (below).
 
@@ -25,7 +25,6 @@ Alongside the phases (unscheduled; pick up when a phase touches them):
 
 - **Gap 9: states radiate evenly in open terrain.** Jack's main concern for the later phases (see the gaps below). Check whether Phase 3 (pastoralists), Phase 4 (trade) or Phase 6 (technology) curb it before adding a rule.
 - **Uruk-class city.** The biggest city ever seen is ~30,000; Uruk had ~40,000. Probably needs most farmers within a day's walk to live in town under constant war, or trade and centrality (Phase 4). From cities-design.md, "Still missing".
-- **Re-sweep `asabiyyaDecay`** (0.0075, 0.01, 0.015) now that walls and war costs exist. No sweep is recorded since Oct 20.
 - **Delta marsh and Egypt.** Marsh's refuge cost in the northern Nile delta holds Egypt back (14 → 22/24 without marsh, Oct 20 ablation). The delta polygon, or marsh's refuge cost on a sailed river, is worth a look. [history/2026-10-20-phase0-ablation.md](history/2026-10-20-phase0-ablation.md).
 - **Egypt exit test:** wait until Phases 1–3 settle (decision 3, Oct 19).
 

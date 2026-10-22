@@ -70,6 +70,8 @@ export interface DerivedStatics {
 export interface Scratch {
   /** Output this tick */
   Y: Float32Array;
+  /** This year's Ymax over normal (harvest x devastation), written by production when either is on */
+  yieldScale: Float32Array;
   /** Population pressure for migration */
   u: Float64Array;
   /** Migration deltas */
@@ -93,6 +95,7 @@ export interface Scratch {
 export function createScratch(cellCount: number, nodeCount: number): Scratch {
   return {
     Y: new Float32Array(cellCount),
+    yieldScale: new Float32Array(cellCount).fill(1),
     u: new Float64Array(cellCount),
     dP: new Float64Array(cellCount),
     dist: new Float64Array(nodeCount).fill(Infinity),
