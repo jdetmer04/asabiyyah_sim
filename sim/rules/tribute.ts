@@ -34,6 +34,8 @@ export interface Dest {
   cells: number;
   /** Farmers within a commute of it; nucleation.ts turns this into the share living in it */
   residents: number;
+  /** Farmers within a commute (before nucleation's share) */
+  farmers: number;
 }
 
 /**
@@ -50,8 +52,8 @@ export function collectTribute(ctx: SimContext, config: SimConfig, p: Polity, he
   const { label } = ctx.scratch;
   const k = p.id;
   const capitalCity = cityAt[p.center];
-  const dests: Dest[] = [{ cityId: capitalCity, cell: p.center, tribute: 0, threat: 0, cells: 0, residents: 0 }];
-  for (const id of heldCities) if (id !== capitalCity) dests.push({ cityId: id, cell: s.cities[id - 1].cell, tribute: 0, threat: 0, cells: 0, residents: 0 });
+  const dests: Dest[] = [{ cityId: capitalCity, cell: p.center, tribute: 0, threat: 0, cells: 0, residents: 0, farmers: 0 }];
+  for (const id of heldCities) if (id !== capitalCity) dests.push({ cityId: id, cell: s.cities[id - 1].cell, tribute: 0, threat: 0, cells: 0, residents: 0, farmers: 0 });
 
   // Gravity: a cell pays the destination maximizing size^alpha exp(-d / lambda), i.e. minimizing
   // d + lambda alpha ln(sizeMax / size). Sizes are floored at cityAbandonMin, so a seat or a new city

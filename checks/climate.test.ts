@@ -73,6 +73,13 @@ describe("climate input (Near East)", () => {
     expect(sum[1] / w[1]).toBeCloseTo(1, 2);
   });
 
+  it("devastation tracks insecurity without walls, but nobody moves into town", { timeout: 120_000 }, () => {
+    const sim = init(map, { walls: false, devastation: true }, 5);
+    sim.step(300);
+    expect(sim.state.insecurity.some((x) => x > 0)).toBe(true);
+    expect(sim.state.residents.every((x) => x === 0)).toBe(true);
+  });
+
   it("replays exactly from a snapshot", { timeout: 120_000 }, () => {
     const sim = init(map, { harvests: true }, 3);
     sim.step(30);

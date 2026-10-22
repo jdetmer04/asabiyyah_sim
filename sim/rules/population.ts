@@ -1,7 +1,7 @@
 import type { SimConfig } from "../config";
 import type { HexGrid } from "../grid";
 import type { SimContext } from "../state";
-import { output } from "./production";
+import { output, yieldFactor } from "./production";
 
 /**
  * Rule 2, growth: dP = r (Y (1 - sigma) - c P) / c.
@@ -43,7 +43,8 @@ export function migration(ctx: SimContext, config: SimConfig): void {
 
   // Empty cells (all sea, most desert) have u = 0; skip their output's exp. With harvests, this year's.
   const harvest = config.harvests ? ctx.state.climate?.harvest : undefined;
-  for (let i = 0; i < n; i++) u[i] = P[i] > 0 ? (c * P[i]) / ((harvest ? harvest[i] : 1) * output(Ymax[i], L[i], P[i]) + eps) : 0;
+  const varies = !!harvest || config.devastation;
+  for (let i = 0; i < n; i++) u[i] = P[i] > 0 ? (c * P[i]) / ((varies ? yieldFactor(ctx, config, harvest, i) : 1) * output(Ymax[i], L[i], P[i]) + eps) : 0;
   dP.fill(0);
 
   const out = new Float64Array(6);

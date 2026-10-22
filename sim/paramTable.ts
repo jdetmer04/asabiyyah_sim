@@ -547,6 +547,12 @@ export const PARAMS = {
     doc: "Wall lost when a city is taken by conquest",
     def: 0.2, min: 0, max: 1, step: 0.05,
   }),
+  townLeaveYears: num({
+    group: "cities",
+    label: "years for townsfolk to leave",
+    doc: "Farmers who moved into town when war came leave over about this many years once it passes (0: at once); they move in at once",
+    def: 0, min: 0, max: 100, step: 5,
+  }),
   // ---- Shocks and pressure (sim/rules/climate.ts, docs/shocks-design.md) ----
   harvests: bool({
     group: "shocks",
@@ -589,6 +595,18 @@ export const PARAMS = {
     label: "s_F off-map inflow spread",
     doc: "s_F: spread of rivers entering from off the map (the Nile's yearly flow varies ~20%)",
     def: 0.2, min: 0, max: 0.6, step: 0.01,
+  }),
+  devastation: bool({
+    group: "shocks",
+    label: "devastation (insecurity cuts output)",
+    doc: "Devastation: land that keeps changing hands produces less, Ymax x (1 - epsilon I) with I the cell's insecurity (~50-year average)",
+    def: false,
+  }),
+  devastationLoss: num({
+    group: "shocks",
+    label: "ε output lost at full insecurity",
+    doc: "epsilon: share of output lost where insecurity is 1 (a cell or neighbour lost every pass for ~50 years)",
+    def: 0.5, min: 0, max: 1, step: 0.05,
   }),
   floodResponse: num({
     group: "shocks",

@@ -119,8 +119,8 @@ export function output(Ymax: number, L: number, p: number): number {
 }
 
 /**
- * Rule 1, per tick: Y = Ymax (1 - e^(-P/L)), S = Y - c P. With harvests,
- * Ymax is this year's (Ymax times the cell's harvest, climate.ts); L stays.
+ * Rule 1, per tick: Y = Ymax (1 - e^(-P/L)), S = Y - c P. With harvests or
+ * devastation, Ymax is this year's (times yieldFactor); L stays.
  * Writes S into state and Y into scratch.
  */
 export function production(ctx: SimContext, config: SimConfig): void {
@@ -129,10 +129,28 @@ export function production(ctx: SimContext, config: SimConfig): void {
   const Y = ctx.scratch.Y;
   const c = config.foodPerPerson;
   const harvest = config.harvests ? ctx.state.climate?.harvest : undefined;
+  if (!harvest && !config.devastation) {
+    for (let i = 0; i < P.length; i++) {
+      Y[i] = output(Ymax[i], L[i], P[i]);
+      S[i] = Y[i] - c * P[i];
+    }
+    return;
+  }
   for (let i = 0; i < P.length; i++) {
-    Y[i] = harvest ? harvest[i] * output(Ymax[i], L[i], P[i]) : output(Ymax[i], L[i], P[i]);
+    Y[i] = yieldFactor(ctx, config, harvest, i) * output(Ymax[i], L[i], P[i]);
     S[i] = Y[i] - c * P[i];
   }
+}
+
+/**
+ * This year's Ymax over the normal one: the harvest (climate.ts) times
+ * devastation, 1 - epsilon I, where I is the cell's insecurity: land that
+ * keeps changing hands loses fields, canals and people's time to war
+ * (docs/shocks-design.md, D1; Turchin and Korotayev's strife lowering K).
+ */
+export function yieldFactor(ctx: SimContext, config: SimConfig, harvest: Float32Array | undefined, i: number): number {
+  const h = harvest ? harvest[i] : 1;
+  return config.devastation ? h * (1 - config.devastationLoss * ctx.state.insecurity[i]) : h;
 }
 
 /**

@@ -62,6 +62,7 @@ export const ABLATIONS: { name: string; what: string; tier: "hypothesis" | "give
   { name: "no persistence", what: "capitals don't move to cities, revolts don't center on them, no re-founding", tier: "hypothesis", config: { cityPersistence: false } },
   { name: "no nucleation", what: "no farmers living in town", tier: "hypothesis", config: { nucleation: false } },
   { name: "no harvest variability", what: "every year a normal harvest", tier: "hypothesis", config: { harvests: false } },
+  { name: "no devastation", what: "insecure land produces as much as peaceful land", tier: "hypothesis", config: { devastation: false } },
   { name: "no marsh", what: "marsh cells farm and travel like dry land", tier: "given", config: { marsh: false } },
   { name: "no oases", what: "spring-fed land gets only rain and rivers", tier: "given", config: { oasis: false } },
   { name: "no wind rule", what: "every river is towed upstream (windAssistRef 0)", tier: "given", config: { windAssistRef: 0 } },

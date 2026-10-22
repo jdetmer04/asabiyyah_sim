@@ -79,6 +79,10 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
     out.push(`<p>This year's harvest: <b>×${hv.total.toFixed(2)}</b> of a normal year <span class="muted">(rain ×${hv.rain.toFixed(2)}${flood})</span>.</p>`);
   }
 
+  if (c.devastation !== null && c.Ymax > 0 && c.devastation < 0.995) {
+    out.push(`<p>Devastated by recent wars: output ×${c.devastation.toFixed(2)} <span class="muted">(1 − ε × insecurity)</span>.</p>`);
+  }
+
   const now = c.now;
   if (now && c.Ymax > 0) {
     if (c.owner) {

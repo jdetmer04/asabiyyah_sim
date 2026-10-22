@@ -98,6 +98,8 @@ export interface CellInfo {
   feeds: CityInfo | null;
   /** This year's harvest (Ymax over normal) and its rain and flood parts; null with harvests off */
   harvest: { total: number; rain: number; flood: number } | null;
+  /** Devastation's output factor, 1 - epsilon I; null with devastation off */
+  devastation: number | null;
   /** What it would take to change hands now: the strongest neighbour's Pi here and the bar it must beat (R if unclaimed, (1 + h) Pi_owner if owned); null before the first field pass */
   now: { challenger: number; challengerPi: number; bar: number; R: number } | null;
 }
@@ -219,6 +221,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         feeds: cityInfo(s, s.catchment[cell]),
         now: challenge(ctx, cfg, cell),
         harvest: harvestInfo(ctx, cfg, cell),
+        devastation: cfg.devastation && map.land[cell] ? 1 - cfg.devastationLoss * s.insecurity[cell] : null,
       };
     },
   };

@@ -52,7 +52,11 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
     const { dests, seatCells } = collectTribute(ctx, config, p, held[p.id] ?? []);
 
     // Nucleation: the share of commuting farmers living in town follows the catchment's insecurity now.
-    for (const d of dests) d.residents *= nucleationShare(config, d.cells ? d.threat / d.cells : 0);
+    // Without walls nobody moves into town (Jack, Oct 21), even where devastation keeps insecurity tracked.
+    for (const d of dests) {
+      d.farmers = d.residents;
+      d.residents *= config.walls ? nucleationShare(config, d.cells ? d.threat / d.cells : 0) : 0;
+    }
 
     // A capital becomes a city once its tribute could feed cityFoundMin people.
     const seat = dests[0];
@@ -68,6 +72,9 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
 
   // Urban people relax toward T / c; walls follow tribute and insecurity.
   const relax = 1 - Math.exp(-config.urbanGrowth * config.fieldInterval);
+  // Farmers move into town at once when war comes, but leave over ~townLeaveYears (0: at once).
+  const before = config.townLeaveYears > 0 ? residents.slice() : null;
+  const leave = before ? 1 - Math.exp(-config.fieldInterval / config.townLeaveYears) : 1;
   residents.fill(0);
   const byCity = new Map<number, Dest>();
   for (const d of fed) byCity.set(d.cityId, d);
@@ -77,7 +84,11 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
     city.tribute = d?.tribute ?? 0;
     const target = city.tribute / c;
     urban[city.cell] += (target - urban[city.cell]) * relax;
-    residents[city.cell] = d?.residents ?? 0;
+    const want = d?.residents ?? 0;
+    const had = before ? before[city.cell] : 0;
+    const left = had + (want - had) * leave;
+    // Never more than the farmers nearby; an unclaimed town (no tribute destination) keeps leaving slowly.
+    residents[city.cell] = want >= had ? want : d ? Math.min(left, d.farmers) : left;
     // A city that has shrunk below cityAbandonMin and can't grow back is abandoned: its people farm again.
     if (citySize(s, city.cell) < config.cityAbandonMin && target < config.cityAbandonMin) {
       residents[city.cell] = 0;
