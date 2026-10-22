@@ -227,14 +227,6 @@ export const overlays: Overlay[] = [
     style: () => ({ palette: Palette.Diverging, min: 0, max: 2, log: false }),
   },
   {
-    id: "famine",
-    label: "Famine (people lost, ~25 y)",
-    unit: "share of people (needs famine on)",
-    dynamic: true,
-    values: ({ map, fields }) => fields?.famine ?? new Float32Array(map.land.length),
-    style: () => ({ palette: Palette.Sequential, min: 0, max: 0.2, log: false }),
-  },
-  {
     id: "catchment",
     label: "Tribute catchments",
     unit: "city",

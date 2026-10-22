@@ -590,18 +590,6 @@ export const PARAMS = {
     doc: "s_F: spread of rivers entering from off the map (the Nile's yearly flow varies ~20%)",
     def: 0.2, min: 0, max: 0.6, step: 0.01,
   }),
-  famine: bool({
-    group: "shocks",
-    label: "famine (Rule 2)",
-    doc: "Famine: once the set-aside is eaten, a share mu of the people the harvest can't feed die",
-    def: false,
-  }),
-  famineLethality: num({
-    group: "shocks",
-    label: "μ share of the unfed who die",
-    doc: "mu: share of the people the year's whole harvest can't feed (at c each) who die of famine",
-    def: 0.2, min: 0, max: 1, step: 0.05,
-  }),
   floodResponse: num({
     group: "shocks",
     label: "γ irrigation response to floods",

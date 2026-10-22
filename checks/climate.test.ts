@@ -40,9 +40,9 @@ describe("climate input (Near East)", () => {
     expect(biggest).toBeLessThan(2900);
   });
 
-  it("feeds Rule 1 and famine, and its weather doesn't depend on politics", { timeout: 120_000 }, () => {
+  it("feeds Rule 1, and its weather doesn't depend on politics", { timeout: 120_000 }, () => {
     const off = init(map, {}, 7);
-    const on = init(map, { harvests: true, famine: true }, 7);
+    const on = init(map, { harvests: true }, 7);
     const other = init(map, { harvests: true, hysteresis: 0.4 }, 7);
     off.step(100);
     on.step(100);
@@ -50,8 +50,6 @@ describe("climate input (Near East)", () => {
     expect(Array.from(on.state.P)).not.toEqual(Array.from(off.state.P));
     expect(Array.from(other.state.climate!.z)).toEqual(Array.from(on.state.climate!.z));
     expect(off.state.climate).toBeUndefined();
-    expect(off.state.famine).toBeUndefined();
-    expect(on.state.famine!.recent.some((x) => x > 0)).toBe(true);
   });
 
   it("is mean-preserving: output-weighted harvest averages a normal year", { timeout: 120_000 }, () => {

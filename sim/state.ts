@@ -213,8 +213,6 @@ export interface DynamicState {
   climate?: ClimateState;
   /** With harvests: each cell's surplus averaged over ~surplusMemory years; the field pass reads it (tick.ts) */
   surplusMean?: Float32Array;
-  /** With famine: people lost to famine, as a share over the last ~25 years (overlay) and in people since the last field pass (events) */
-  famine?: { recent: Float32Array; sincePass: Float32Array };
 }
 
 export interface SimContext {

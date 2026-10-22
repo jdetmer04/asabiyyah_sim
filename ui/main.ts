@@ -398,7 +398,6 @@ const EVENT_TYPES: { type: SimEvent["type"]; label: string; on: boolean }[] = [
   { type: "died", label: "died", on: true },
   { type: "centerMoved", label: "capital moved", on: false },
   { type: "sacked", label: "city sacked", on: true },
-  { type: "famine", label: "famine", on: true },
 ];
 const eventsEl = $<HTMLOListElement>("#events");
 const MAX_SHOWN = 300;
@@ -432,8 +431,6 @@ function eventText(e: SimEvent): string {
       return `${swatch(e.polity)} moved its capital`;
     case "sacked":
       return `${swatch(e.polity)} sacked city #${e.city} of ${swatch(e.from)} (${fmtBig(e.lost)} people lost)`;
-    case "famine":
-      return `famine in ${swatch(e.polity)}: ${fmtBig(e.lost)} died (${(100 * e.share).toFixed(1)}%)`;
   }
 }
 

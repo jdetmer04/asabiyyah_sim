@@ -30,7 +30,6 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
   ctx.state.year = year;
   if (year % config.fieldInterval === 0) {
     if (config.harvests) ctx.state.S.set(ctx.state.surplusMean!); // the field pass reads the average surplus
-    if (config.famine) famineEvents(ctx, log);
     computePower(ctx, config); //  5. Power (Rule 3) ...
     projectFields(ctx, config); //    ... and cost-distance fields (Rule 3)
     const takenBy = allegiance(ctx, config, log); // 6. Allegiance (Rule 4),
@@ -58,7 +57,7 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
  */
 function averageSurplus(ctx: SimContext, config: SimConfig): void {
   const { S } = ctx.state;
-  let avg = ctx.state.surplusMean;
+  const avg = ctx.state.surplusMean;
   if (!avg || avg.length !== S.length) {
     ctx.state.surplusMean = S.slice();
     return;
@@ -67,26 +66,3 @@ function averageSurplus(ctx: SimContext, config: SimConfig): void {
   for (let i = 0; i < S.length; i++) avg[i] += (S[i] - avg[i]) * a;
 }
 
-/** A polity that lost at least this share of its people to famine since the last pass gets a famine event. */
-const FAMINE_EVENT_SHARE = 0.02;
-
-/** Famine events for the interval, by owner at this pass, polities in id order; then resets the count. */
-function famineEvents(ctx: SimContext, log: EventLog): void {
-  const fam = ctx.state.famine;
-  if (!fam) return;
-  const { owner, P, polities, year } = ctx.state;
-  const lost = new Float64Array(polities.length + 1);
-  const people = new Float64Array(polities.length + 1);
-  for (let i = 0; i < owner.length; i++) {
-    const k = owner[i];
-    if (!k) continue;
-    lost[k] += fam.sincePass[i];
-    people[k] += P[i];
-  }
-  for (let k = 1; k < lost.length; k++) {
-    if (!lost[k]) continue;
-    const share = lost[k] / (people[k] + lost[k]);
-    if (share >= FAMINE_EVENT_SHARE && polities[k - 1].deathYear === null) log.emit({ year, type: "famine", polity: k, center: polities[k - 1].center, lost: lost[k], share });
-  }
-  fam.sincePass.fill(0);
-}

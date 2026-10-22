@@ -1,6 +1,6 @@
 # Phase 2, step 2: harvests feed Rule 1, the surplus memory, famine (Oct 21, 2026)
 
-> Session log. Design: [../shocks-design.md](../shocks-design.md), sections 6.2–6.3. Open this for the step 2 batches and ablation, why power reads a 30-year surplus average instead of the 5-year mean, and why famine is left off. Defaults are unchanged (`harvests`, `famine` off), so the pinned hashes hold.
+> Session log. Design: [../shocks-design.md](../shocks-design.md), sections 6.2–6.3. Open this for the step 2 batches and ablation, why power reads a 30-year surplus average instead of the 5-year mean, and why famine is left off. Defaults are unchanged (`harvests` off), so the pinned hashes hold. **Famine was removed after this log** (Jack: overkill for now); its code is in commit d6253f5.
 
 ## What was built
 
@@ -76,3 +76,18 @@ The other rows (cities, walls, war losses, persistence, nucleation) move nothing
 | harvests + famine | 98, 98, 99 |
 
 The climate step itself is ~4% (step 1). The rest is behavior: harvests alone has ~75% more polity births than the baseline (202 vs 114 per century), and every living polity costs cost searches. With famine, births fall back to ~140 per century and the speed with them.
+
+## Urbanization by region (Jack's look at a run, Oct 21)
+
+Jack saw boom-and-bust in Anatolia and Fars, cities emptying and refilling with the weather, bigger cities, Egypt more urban and insecure, and heavily urbanized highlands (Azerbaijan, which was already so before Phase 2, and Godin Tepe to Lake Urmia). Measured on seeds 13–16, mean over samples from year 300 (urban people over all people; city sizes include nucleated farmers):
+
+| Region | Harvests off | Harvests on |
+| --- | --- | --- |
+| Alluvium | 23.7% | 26.4% |
+| Egypt | 19.3% | 22.1% |
+| Kura / Azerbaijan (lat ≥ 38.5°, 44–50.5°E) | 13.0% | 14.8% |
+| Zagros / Urmia above 1,000 m (33.5–38.5°N, 44.5–49°E) | 4.4% | 7.8% |
+| Anatolia (west of 40°E, north of 36.8°N) | 8.5% | 10.2% |
+| Levant (34–37°E, 31–36.5°N) | 9.8% | 14.2% |
+
+Cities of 3,000+ that halve within 25 years: 4.4% of city-samples without harvests, 7.3% with. Likely cause: nucleation follows current catchment insecurity, and harvests nearly double polity births, so towns fill when wars come and empty when they pass. Not changed yet; step 3 (devastation) acts on the same insecurity.

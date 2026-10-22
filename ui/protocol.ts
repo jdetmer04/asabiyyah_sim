@@ -36,8 +36,6 @@ export interface Fields {
   insecurity: Float32Array;
   /** This year's harvest per cell, Ymax over normal (all 1 with harvests off) */
   harvest: Float32Array;
-  /** Share of people lost to famine over the last ~25 years (0 with famine off) */
-  famine: Float32Array;
   /** Capital cell of every living polity */
   capitals: Int32Array;
   /** The year these fields describe */
