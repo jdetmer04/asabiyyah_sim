@@ -17,7 +17,8 @@ Chronicle v2 is a zero-player history sim of the Bronze Age Near East. Agents sh
 | [core-rules.md](core-rules.md) | The design spec (Jack wrote the original), with "Revised" notes where a rule changed | Before changing sim behavior |
 | [decisions.md](decisions.md) | Why parameters have their values, grouped by rule; what was tried and rejected | Before changing rule X (read section X); when making a new decision (add to it) |
 | [cities-design.md](cities-design.md) | Design of cities, walls, war losses, persistence and nucleation, plus "As built" | Touching `sim/rules/cities.ts` and its parts, or Phase 4 (trade) |
-| [shocks-design.md](shocks-design.md) | Phase 2 design (draft for Jack, not built): harvests as a climate input, famine, devastation, demographic pressure, and the measures that judge them | Working on Phase 2, or Phase 5 (climate data feeds the same input) |
+| [shocks-design.md](shocks-design.md) | Design of Phase 2 (harvests, devastation; famine and pressure rejected) and the measures that judge it, plus "As built" | Touching `sim/rules/climate.ts` or devastation, or Phase 5 (climate data feeds the same input) |
+| [map-cleanup-notes.md](map-cleanup-notes.md) | What Phase 2 found wrong in the Near East map (Kavir, Kur and Anshan, the Iranian coast), ideas, what moves on a rebuild | Doing the map cleanup, or any map correction |
 | [culture-design.md](culture-design.md) | Design of the culture vector and cultural frontiers, plus "As built" | Touching `sim/rules/culture.ts`, or Phase 3 (pastoralists) |
 | [architecture.md](architecture.md) | Rendering, timeline, milestone checks, validation and batch tooling | Working on the UI, snapshots, `sim/validation.ts` or the batch scripts |
 | [worldgen.md](worldgen.md) | The map pipeline walkthrough, `.chmap` format, corrections, Near East checklist; section 10 is the short conventions | Rebuilding or extending a map, or changing a correction file |
@@ -38,6 +39,7 @@ Written during the sessions named in the filenames. They are not current: run le
 | [history/2026-10-21-consolidation.md](history/2026-10-21-consolidation.md) | Retired switches, ablation tiers, pinned hashes, robust targets, the speed pass |
 | [history/2026-10-21-phase2-step0-measures.md](history/2026-10-21-phase2-step0-measures.md) | Phase 2 measures (swing, collapse synchrony, guards) and their baseline; collapse timing by distance |
 | [history/2026-10-21-phase2-step1-climate.md](history/2026-10-21-phase2-step1-climate.md) | Phase 2 climate input: off-map inflows, the speed passes, harvest statistics by zone, the mean-yield finding |
+| [history/2026-10-21-phase2-step5-adopted.md](history/2026-10-21-phase2-step5-adopted.md) | Phase 2 adoption: the full ablation after Phase 2, test changes for the new defaults, the replay bug, Mesopotamia stasis |
 | [history/2026-10-21-phase2-step4-pressure.md](history/2026-10-21-phase2-step4-pressure.md) | Phase 2 step 4: the δ × κ sweep, why pressure is recommended for rejection, δ 0.0075, where the run time goes |
 | [history/2026-10-21-phase2-step3-devastation.md](history/2026-10-21-phase2-step3-devastation.md) | Phase 2 step 3: devastation's batches and ablation, regional urbanization, why cities empty and refill, the townsfolk variant |
 | [history/2026-10-21-phase2-step2-harvests.md](history/2026-10-21-phase2-step2-harvests.md) | Phase 2 step 2: harvests in Rule 1, why power reads a 30-year surplus average, famine's trade-off, the quick ablation |

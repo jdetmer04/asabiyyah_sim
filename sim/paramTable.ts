@@ -35,7 +35,7 @@ export const PARAM_GROUPS: readonly ParamGroup[] = [
   { id: "asabiyya", title: "Rule 5 · Asabiyya", open: true },
   { id: "culture", title: "Culture" },
   { id: "cities", title: "Cities" },
-  { id: "shocks", title: "Shocks and pressure" },
+  { id: "shocks", title: "Harvests and devastation" },
   { id: "timeline", title: "Timeline" },
 ];
 
@@ -333,7 +333,7 @@ export const PARAMS = {
     group: "asabiyya",
     label: "δ interior decay",
     doc: "delta: asabiyya decay rate in the interior",
-    def: 0.01, min: 0, max: 0.05, step: 0.001,
+    def: 0.0075, min: 0, max: 0.05, step: 0.001,
   }),
   asabiyyaMin: num({
     group: "asabiyya",
@@ -553,12 +553,12 @@ export const PARAMS = {
     doc: "Farmers who moved into town when war came leave over about this many years once it passes (0: at once); they move in at once",
     def: 0, min: 0, max: 100, step: 5,
   }),
-  // ---- Shocks and pressure (sim/rules/climate.ts, docs/shocks-design.md) ----
+  // ---- Harvests and devastation (sim/rules/climate.ts, production.ts; docs/shocks-design.md) ----
   harvests: bool({
     group: "shocks",
     label: "harvests vary (rain and floods)",
     doc: "Yearly rain and flood variability feeds Rule 1 (mean-preserving), and the field pass reads surplus averaged over surplusMemory years",
-    def: false,
+    def: true,
   }),
   surplusMemory: num({
     group: "shocks",
@@ -600,25 +600,13 @@ export const PARAMS = {
     group: "shocks",
     label: "devastation (insecurity cuts output)",
     doc: "Devastation: land that keeps changing hands produces less, Ymax x (1 - epsilon I) with I the cell's insecurity (~50-year average)",
-    def: false,
+    def: true,
   }),
   devastationLoss: num({
     group: "shocks",
     label: "ε output lost at full insecurity",
     doc: "epsilon: share of output lost where insecurity is 1 (a cell or neighbour lost every pass for ~50 years)",
     def: 0.5, min: 0, max: 1, step: 0.05,
-  }),
-  pressure: bool({
-    group: "shocks",
-    label: "demographic pressure (Rule 5)",
-    doc: "Pressure: interior cohesion decays faster where people crowd past the surplus peak, delta (1 + kappa pi)",
-    def: false,
-  }),
-  pressureDecay: num({
-    group: "shocks",
-    label: "κ extra decay at full pressure (× δ)",
-    doc: "kappa: at carrying capacity, interior cohesion decays (1 + kappa) times as fast",
-    def: 1, min: 0, max: 5, step: 0.1,
   }),
   floodResponse: num({
     group: "shocks",

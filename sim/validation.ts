@@ -35,6 +35,8 @@ export const COLLAPSE_SYNC_BAR = 1.5;
 const COLLAPSE_FALL = 0.5;
 /** State lifetimes: the median of significant polities must lie in this range (years). */
 export const LIFETIME_RANGE: readonly [number, number] = [150, 450];
+/** Alluvial density (guard): the alluvium's mean people over its carrying capacity, from SYNCHRONY_FROM, at least this. */
+export const DENSITY_BAR = 0.6;
 /** Stasis: at least this share of polity windows without border change. */
 export const STASIS_BAR = 0.6;
 
@@ -99,6 +101,8 @@ interface Sample {
   /** Urban people as a share of all people in the alluvium, and in Egypt */
   coreUrban: number;
   egyptUrban: number;
+  /** The alluvium's people over its static carrying capacity */
+  coreDensity: number;
 }
 
 /** Cities this big or bigger enter the rank-size fit. */
@@ -143,6 +147,8 @@ export class RunRecorder {
   readonly tileA: Float64Array[] = [];
   /** Per sample (from SYNCHRONY_FROM): people per tile. */
   readonly tileP: Float64Array[] = [];
+  /** The alluvium's static carrying capacity (set at the first sample). */
+  private coreK = 0;
   /** Tiles holding >= HEAVY_TILE of the map's carrying capacity (set at the first sample). */
   heavyTiles: number[] = [];
   /** Per polity id: most people it held at any sample. */
@@ -179,6 +185,7 @@ export class RunRecorder {
     const K = new Float64Array(this.tileCount);
     let total = 0;
     for (let i = 0; i < L.length; i++) {
+      if (this.regions.core[i]) this.coreK += x * L[i];
       K[this.tileOf[i]] += x * L[i];
       total += x * L[i];
     }
@@ -280,6 +287,7 @@ export class RunRecorder {
       egyptUrban: egyptUrban / Math.max(1, egyptFed + egyptTotal),
       year: sim.year,
       coreLargest,
+      coreDensity: this.coreK > 0 ? coreTotal / this.coreK : 0,
       coreSignificant,
       largest,
       highlandForeign: hlTotal > 0 ? hlForeign / hlTotal : 0,
@@ -491,6 +499,8 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
   const life = lifetimes(sim, rec);
   const stasis = rec.stasisStill / Math.max(1, rec.stasisWindows);
   const [lifeMin, lifeMax] = LIFETIME_RANGE;
+  const fromMid = after(SYNCHRONY_FROM);
+  const density = fromMid.length ? fromMid.reduce((a, x) => a + x.coreDensity, 0) / fromMid.length : 0;
   const egyptTarget: TargetResult[] = egyptCells
     ? [
         {
@@ -556,6 +566,12 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
         pass: life.median >= lifeMin && life.median <= lifeMax,
         score: life.median > 0 ? Math.min(life.median / lifeMin, lifeMax / life.median) : 0,
         value: `median ${life.median} y over ${life.count} significant polities (range ${lifeMin}-${lifeMax})`,
+      },
+      {
+        name: "Alluvial density",
+        pass: density >= DENSITY_BAR,
+        score: density / DENSITY_BAR,
+        value: `the alluvium holds ${(100 * density).toFixed(0)}% of its carrying capacity on average from year ${SYNCHRONY_FROM}`,
       },
       {
         name: "Stasis",

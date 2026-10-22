@@ -4,10 +4,13 @@ import { init } from "../index";
 import { makeTestMap } from "../testMap";
 import { capacityPerLabor } from "./production";
 
+/** Rule 2 in a static world: no yearly harvests or devastation. */
+const STATIC = { harvests: false, devastation: false };
+
 describe("Rule 2 population", () => {
   it("never goes negative and stays off the sea", () => {
     const map = makeTestMap(32, 24);
-    const sim = init(map, {}, 1);
+    const sim = init(map, STATIC, 1);
     sim.step(300);
     for (let i = 0; i < sim.state.P.length; i++) {
       expect(sim.state.P[i]).toBeGreaterThanOrEqual(0);
@@ -17,7 +20,7 @@ describe("Rule 2 population", () => {
 
   it("settles near total carrying capacity", () => {
     const map = makeTestMap(32, 24);
-    const sim = init(map, { migrationRate: 0 }, 1);
+    const sim = init(map, { ...STATIC, migrationRate: 0 }, 1);
     sim.step(2000);
     const x = capacityPerLabor(defaultConfig);
     let K = 0;
@@ -29,7 +32,7 @@ describe("Rule 2 population", () => {
   it("conserves people during migration", () => {
     const map = makeTestMap(32, 24);
     // No growth: only migration changes P.
-    const sim = init(map, { growthRate: 0, migrationRate: 0.2 }, 1);
+    const sim = init(map, { ...STATIC, growthRate: 0, migrationRate: 0.2 }, 1);
     const before = sim.stats().totalPopulation;
     sim.step(50);
     expect(sim.stats().totalPopulation).toBeCloseTo(before, 0);

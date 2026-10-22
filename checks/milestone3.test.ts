@@ -16,7 +16,8 @@ const grid = createGrid(map.width, map.height);
 
 describe("milestone 3 on the Mesopotamia map", () => {
   // Milestone 3's rules: no Rule 5, no cities or war losses (founding is the hinterland rule since Oct 21).
-  const M3 = { rule5: false, cities: false, warCost: false };
+  // Milestone 3's rules: no Rule 5, cities or war losses, and a static world (no harvests or devastation).
+  const M3 = { rule5: false, cities: false, warCost: false, harvests: false, devastation: false };
   const sim = init(map, M3, 1);
   sim.step(600);
 

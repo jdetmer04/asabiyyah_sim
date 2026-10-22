@@ -1,6 +1,6 @@
 # Chronicle v2: working notes
 
-Start at `docs/README.md`: it says which doc to read when. Every session: `docs/STATUS.md` (current state) and `docs/ROADMAP.md` (what's next; rules for adding mechanisms). Before changing sim behavior: `docs/core-rules.md` (long, so use its index and read one section) and, for rule X, section X of `docs/decisions.md` (why values are what they are; what was tried and rejected). Ask Jack before changing a spec equation; log every decision in decisions.md. Push only when Jack says so.
+Start at `docs/README.md`: it says which doc to read when. Before adding or tuning a mechanism, read core-rules.md "Sensitivities". Every session: `docs/STATUS.md` (current state) and `docs/ROADMAP.md` (what's next; rules for adding mechanisms). Before changing sim behavior: `docs/core-rules.md` (long, so use its index and read one section) and, for rule X, section X of `docs/decisions.md` (why values are what they are; what was tried and rejected). Ask Jack before changing a spec equation; log every decision in decisions.md. Push only when Jack says so.
 
 ## Hard rules
 - `sim/` is pure TypeScript with no DOM. `tsconfig.sim.json` has no DOM lib, so `npm run typecheck` enforces it.
@@ -31,7 +31,7 @@ Odd-r offset hexes; directions, edge ids and vertex ids are documented in `sim/g
 - Pipeline: `cd tools && pip install -e '.[dev]' && pytest`
 
 ## Mechanism switches
-- Hypotheses (always ablated): `culture`, `cultureFrontier`, `cities`, `walls`, `warCost`, `cityPersistence`, `nucleation` (and `rule5`, used by checks/milestone3). Phase 2 rows (`harvests`, `devastation`, `pressure`) run only when `--config` turns them on: rows that change nothing are skipped.
+- Hypotheses (always ablated): `culture`, `cultureFrontier`, `cities`, `walls`, `warCost`, `cityPersistence`, `nucleation`, `harvests`, `devastation` (and `rule5`, used by checks/milestone3). Rows that change nothing on the base config are skipped.
 - Givens (ablated with `--givens`): `marsh`, `oasis`, `windAssistRef: 0`, plus the settled rows "no culture" and "nearest-city tribute" (`cityAttraction: 0`).
 - Every new mechanism gets a switch and a row in `ABLATIONS` (scripts/batch.ts), a named historical hypothesis, an overlay and a validation target (docs/ROADMAP.md, "Rules for adding a mechanism").
 - **Retire decided switches.** Once a variant is adopted or rejected, delete its switch and old code path, and note "switch removed <date>" in core-rules.md.

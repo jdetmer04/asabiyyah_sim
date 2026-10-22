@@ -1,6 +1,6 @@
 # Design: shocks and population dynamics (draft for review)
 
-> **Status: approved by Jack Oct 21, 2026 (every recommendation in section 15 accepted); not built yet.** ROADMAP Phase 2 (gaps 2 and 4). Start at section 13 (build order), step 0. The **(Q)** marks show where a choice was made; section 15 records the answers. The equation changes stay behind switches until step 5.
+> **Status: built and adopted Oct 21, 2026.** Sections 1–15 are the design as approved; "As built" at the end says what changed. Current behavior: [core-rules.md](core-rules.md) (Rules 1 and 3 "Revised", "Sensitivities"); decisions: [decisions.md](decisions.md), "Shocks and population (Phase 2)"; session logs: [history/](history/) (Phase 2 steps 0–5).
 
 ## 1. Why
 
@@ -326,3 +326,11 @@ The questions as asked:
    - Rule 5: a pressure term in decay;
    - the principle "conquest changes who extracts, not who lives there" gets a qualifier: disorder now costs output.
    *Recommended: approve as switchable variants, decided at step 5.*
+
+## As built (Oct 21, 2026)
+
+- **Adopted:** harvests (section 6.1) as designed, made **mean-preserving** (each cell's long-run average is its calibrated Ymax); devastation D1 at ε 0.5 (6.4); δ 0.0075 from the re-sweep.
+- **Changed:** the field pass reads surplus averaged over ~30 years (`surplusMemory`), not the 5-year mean of 6.2, which tripled polity births.
+- **Rejected:** famine F1 (6.3), which overshot the swing and failed the stasis guard; pressure option A (6.5), which raised churn at every δ and added no swing. Their code is in commits d6253f5 and 4acf556.
+- **Found along the way:** off-map inflows come from the map's own flow (no pipeline change); collapse synchrony already passed at step 0, so it is a guard (gap 2 closed); Rule 1 amplifies yield ~2.4× into carrying capacity, which is where the swing comes from.
+- **Result** (Near East, seeds 13–36): every target holds; population swing 34% (from 2%); births ~150 per century (from 114); alluvial concentration's margin is thin (median 1.09, 16/24 seeds). Numbers: [STATUS.md](STATUS.md).

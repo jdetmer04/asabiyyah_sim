@@ -39,6 +39,8 @@ describe("milestone 5 on the Mesopotamia map", () => {
 
   // Every snapshot holds 14 per-cell Float32/Int32 arrays (culture is 3) and the
   // change record (21 bytes): 77 bytes per cell, plus the polity and city lists.
+  // Phase 2 adds the harvest and the surplus average (8 bytes; decided Oct 21):
+  // 85 bytes per cell, ~120 MB for 6,000 years.
   // On the Near East map (32,494 cells) that is ~2.7 MB per snapshot. The
   // timeline keeps one per 50 years for the last 500 years and one per 200
   // before that: 40 snapshots, ~110 MB, for 6,000 years (one per 50 years
@@ -65,7 +67,7 @@ describe("milestone 5 on the Mesopotamia map", () => {
     const count = DENSE_SNAPSHOT_YEARS / 50 + 6000 / (50 * SPARSE_SNAPSHOT_FACTOR);
     const total = perSnapshot * count;
     console.log(`${perCell.toFixed(0)} bytes per cell; ${(perSnapshot / 1e6).toFixed(2)} MB per Near East snapshot; ${(total / 1e6).toFixed(0)} MB for 6,000 years (${count} snapshots)`);
-    expect(perCell).toBeLessThanOrEqual(80);
+    expect(perCell).toBeLessThanOrEqual(88);
     expect(total).toBeLessThan(150e6);
   });
 });

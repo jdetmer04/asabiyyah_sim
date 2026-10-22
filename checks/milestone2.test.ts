@@ -10,6 +10,9 @@ import { init, type Sim } from "../sim/index";
 import { capacityPerLabor } from "../sim/rules/production";
 import { parseChmap } from "../ui/mapFile";
 
+/** Milestone 2 tests Rules 1-2 in a static world: no yearly harvests or devastation. */
+const STATIC = { harvests: false, devastation: false };
+
 const buf = readFileSync(new URL("../public/maps/mesopotamia.chmap", import.meta.url));
 const map = parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
 
@@ -33,7 +36,7 @@ function meanLat(sim: Sim): number {
 
 describe("milestone 2 on the Mesopotamia map", () => {
   const years = 1500;
-  const base = init(map, {}, 1);
+  const base = init(map, STATIC, 1);
   base.step(years);
 
   it("settles near total carrying capacity", () => {
@@ -44,7 +47,7 @@ describe("milestone 2 on the Mesopotamia map", () => {
   });
 
   it("is stable: little change over the last century", () => {
-    const sim = init(map, {}, 1);
+    const sim = init(map, STATIC, 1);
     sim.step(years - 100);
     const before = sim.stats().totalPopulation;
     sim.step(100);
@@ -81,8 +84,8 @@ describe("milestone 2 on the Mesopotamia map", () => {
   });
 
   it("moves when beta changes", () => {
-    const lo = init(map, { irrigationBonus: 0.5 }, 1);
-    const hi = init(map, { irrigationBonus: 4 }, 1);
+    const lo = init(map, { ...STATIC, irrigationBonus: 0.5 }, 1);
+    const hi = init(map, { ...STATIC, irrigationBonus: 4 }, 1);
     lo.step(years);
     hi.step(years);
     const [sLo, sHi] = [lo.stats().riverShare, hi.stats().riverShare];

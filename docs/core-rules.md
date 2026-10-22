@@ -19,6 +19,7 @@ This file is long. Read only the section for the rule you are changing, plus its
 | Cohesion, fission, capital loss | [Rule 5](#rule-5--asabiyya-and-fission) | decisions: Asabiyya and fission |
 | Culture vector, cultural frontiers | [Culture and cultural frontiers](#culture-and-cultural-frontiers) | decisions: Culture; culture-design.md |
 | Why states rise and fall | [Why this should cycle](#why-this-should-cycle) | |
+| Adding or tuning any mechanism: how the model amplifies | [Sensitivities](#sensitivities-read-before-adding-a-mechanism) | |
 | Which parameters exist | [Parameters](#parameters) | `sim/paramTable.ts` |
 | Order of rules in a year, determinism, snapshots | [Tick order, determinism and snapshots](#tick-order-determinism-and-snapshots) | architecture.md: Timeline |
 | Cell and polity variables | [State variables](#state-variables) | `sim/state.ts` |
@@ -31,7 +32,7 @@ This file is long. Read only the section for the rule you are changing, plus its
 
 Chronicle v2 is a zero-player history sim in which states, borders and collapses emerge from a few local rules on a map of cells. The first target is a legible, watchable Bronze Age Near East on real terrain; procedural worlds come later.
 
-- **Cells are the substrate; polities are labels.** A polity is a set of cells sharing an allegiance. Conquest changes who extracts surplus from a cell, not who lives there.
+- **Cells are the substrate; polities are labels.** A polity is a set of cells sharing an allegiance. Conquest changes who extracts surplus from a cell, not who lives there. *(Qualified Oct 21, 2026: with devastation, land that keeps changing hands produces less; see Rule 1.)*
 - **Few rules, added one at a time.** No rule enters until the previous ones behave in ways we can explain from the overlays.
 - **Geography decides borders.** Borders emerge where power-projection fields meet. Rivers and ridges sit on cell edges, so borders can and will follow them.
 - **If you can't see it, it doesn't exist.** Every state variable ships with a map overlay before it influences anything else.
@@ -151,6 +152,12 @@ Y_i = Y_{max,i}\left(1 - e^{-P_i / L_i}\right) \qquad S_i = Y_i - c\,P_i
 
 Surplus S is hump-shaped in population: low with too few workers, negative past carrying capacity. Carrying capacity K is simply where Y = cP, so it is never a separate parameter.
 
+> **Revised (Oct 21, 2026, Phase 2; Jack approved [shocks-design.md](shocks-design.md)).** Ymax varies by year: Y_i = Ymax_i · H_i(t) · (1 − ε I_i) · (1 − e^(−P/L)), with L unchanged.
+> - **Harvest H** (`harvests`, `sim/rules/climate.ts`): this year's rain and flood through the formula above, over a normal year. Rain varies on a ~400 km lattice (yearly, decadal and centennial parts, its own Rng); floods follow from runoff upstream plus off-map inflows found from the map's own flow. H is mean-preserving: each cell's long-run average is its calibrated Ymax.
+> - **Devastation** (`devastation`): ε = 0.5 times the cell's insecurity (the ~50-year average of it or a neighbour changing hands). Strife lowers carrying capacity (Turchin and Korotayev).
+> - Why: population sat at 0.92–0.99 of K with ~1% variation from year 600 on. With both, regional populations swing by about a third over centuries, and churn falls compared with harvests alone.
+> - Tried and rejected: famine (deaths once the set-aside is eaten), which overshot and failed the stasis guard. History: [history/2026-10-21-phase2-step2-harvests.md](history/2026-10-21-phase2-step2-harvests.md), [step 3](history/2026-10-21-phase2-step3-devastation.md).
+
 ### Rule 2 — Population growth and migration
 
 Growth follows surplus, so logistic behavior falls out of Rule 1. A fixed share σ of output (granaries, temples, elites) never turns into population growth. Migration flows down pressure gradients, slowed by edge cost.
@@ -187,6 +194,8 @@ Each cell connects to its 6 neighbors and to the 6 second-ring cells between the
 > **Revised.** Originally the Dijkstra ran over the 6 hex neighbors only. Distances on that graph are hex-shaped (up to ~15% off Euclidean), so every polity expanding over flat land grew as a hexagon. With 12 neighbors the error is under 6% and reach is near-circular.
 
 τ is set to 1, so power is the full cohesion-weighted surplus. With a small τ, a single founding cell can never out-project its neighbors' resistance once population has settled, so polities could only form in the first centuries.
+
+> **Revised (Oct 21, 2026, Phase 2).** With harvests on, the field pass (power, tribute, founding, fission) reads each cell's surplus averaged over ~`surplusMemory` (30) years instead of this year's: stores, treasuries and loyalty built over a generation. Surplus is a thin margin, so one season's would make power swing wildly; a 5-year mean tripled polity births. Details: [history/2026-10-21-phase2-step2-harvests.md](history/2026-10-21-phase2-step2-harvests.md).
 
 ### Movement costs: rivers as barriers and highways
 
@@ -319,6 +328,15 @@ A successful polity turns frontier into interior, so its cohesion decays and its
 
 Observed (Oct 18; Mesopotamia, held-out seeds): one polity holds more than half the alluvium and then breaks up in about 75–80% of 3,000-year runs. The cost is churn, about 52 polity births per century (47 before the marsh layer), many of them small breakaways. There were no persistent entities such as cities that outlast the polities ruling them; urban centers, diplomacy, tech and culture were expected to reduce churn later. *(Update Oct 21: cities, walls and culture are built; births are ~100 per century on the Near East map. See [STATUS.md](STATUS.md).)*
 
+### Sensitivities (read before adding a mechanism)
+
+Learned in Phase 2 (Oct 21, 2026); they decide how any new mechanism will play out.
+
+1. **Rule 1 amplifies yield.** Carrying capacity moves about 2.4 times as much as yield (L is fixed, so a 10% better yield raises K ~23%). Anything that changes yield (climate data, technology, trade) moves populations a lot; change yield gently.
+2. **Surplus is a thin margin.** At equilibrium S = σY with σ = 0.2, so a 15% shortfall cuts surplus by three quarters. Anything reading raw yearly surplus swings hard; read it smoothed, as the field pass does.
+3. **Insecurity is a hub.** Walls, nucleation and devastation all read it, so a change to how it's measured moves all three.
+4. **Asabiyya decay δ is the churn lever,** and polity births per century is the best single health number (114 before Phase 2; ~150 after). Mechanisms that act on cohesion add churn: demographic pressure did, at every δ.
+
 ### Parameters
 
 | Symbol | Meaning |
@@ -359,7 +377,7 @@ One tick is one year; cheap rules run every tick and the expensive power fields 
 
 **Snapshots.** Store the full dynamic state every 50 simulated years. At about 10,000 cells it is roughly 200 KB per snapshot, so 6,000 years fits in memory. Scrubbing to any year = load the nearest earlier snapshot and replay forward. (Measured: ~230 KB per snapshot on the 11,730-cell Mesopotamia map. The event history is kept by the timeline rather than in snapshots, so jumping forward past snapshots doesn't lose events.)
 
-*Update (Oct 21):* with the later state (culture, cities, change record) a snapshot is 77 bytes per cell, ~2.7 MB on the Near East map. The timeline keeps one every 50 years for the last 500 years and one every 200 before that. See [architecture.md](architecture.md) ("Timeline").
+*Update (Oct 21):* with the later state (culture, cities, change record) a snapshot is 85 bytes per cell with Phase 2 (77 before), ~2.8 MB on the Near East map. The timeline keeps one every 50 years for the last 500 years and one every 200 before that. See [architecture.md](architecture.md) ("Timeline").
 
 ## Instrumentation and UI
 

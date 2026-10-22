@@ -11,15 +11,15 @@ An **ancient-world history sim**: zero-player, on real terrain, where states, ci
 
 ## Where we are (Oct 21)
 
-Phases 0 and 1 are built, and the consolidation session is done. On the Near East (seeds 13–36, 2,000 years) every target holds at median ≥ 1; Egypt passes 22/24 but still tends not to stay united. What exists and the numbers: [STATUS.md](STATUS.md).
+Phases 0–2 are built. On the Near East (seeds 13–36, 2,000 years) every target holds at median ≥ 1, including Phase 2's population swing; alluvial concentration's margin is thin, and Egypt (20/24) still tends not to stay united. What exists and the numbers: [STATUS.md](STATUS.md).
 
 ## Next up, in order
 
 Jack's direction (Oct 21): proceed down the phases. Each phase ends when its targets pass on held-out seeds and the ablation table is updated. A design doc goes to Jack before building anything big, as culture-design.md and cities-design.md did.
 
-1. **Phase 2: shocks and population dynamics** (below). Next. Design approved Oct 21 ([shocks-design.md](shocks-design.md)); steps 0 (measures) and 1 (climate input, read by nothing) done Oct 21 ([step 0](history/2026-10-21-phase2-step0-measures.md), [step 1](history/2026-10-21-phase2-step1-climate.md)); step 2 (harvests feed Rule 1, famine) done Oct 21 ([step 2](history/2026-10-21-phase2-step2-harvests.md)): harvests alone pass the swing target; step 3 (devastation) done Oct 21 ([step 3](history/2026-10-21-phase2-step3-devastation.md)); step 4 (pressure, decay re-sweep) done Oct 21 ([step 4](history/2026-10-21-phase2-step4-pressure.md)); next is step 5, deciding defaults with Jack.
+1. **Map cleanup** (Jack, Oct 21): arid closed basins (the Kavir's irrigated salt playa, the missing Kur and empty Anshan, rain on the southern Iranian coast). Advice and evidence: [map-cleanup-notes.md](map-cleanup-notes.md).
 2. **Phase 3: outsiders** (pastoralists). Needs a design doc for Jack first.
-3. Phases 4–7 in order (below).
+3. Then take stock (Jack), and Phases 4–7 in order (below).
 
 Alongside the phases (unscheduled; pick up when a phase touches them):
 
@@ -31,6 +31,8 @@ Alongside the phases (unscheduled; pick up when a phase touches them):
 ## Open questions for Jack
 
 - **Urbanization** still has no bar.
+- **No unified Egypt or "Akkad" moment yet** (Jack, Oct 21): Egypt passes its target but rarely stays united, and no polity unifies the alluvium the way Akkad did. Phase 3's outer frontier is the first candidate; then take stock.
+- **An earlier start, c. 4000–4500 BCE** (Jack, Oct 21), to model the birth of urban life rather than start with farming everywhere. Related to backlog 12 (settlement spreading from Eridu and Abydos). A big question for after Phase 3.
 - **Cities-design leftovers marked (Q):** do walls slow migration; should urban people add to power; should founding at a ruin also need S > θ. Built with the proposed defaults; not confirmed.
 
 ## Observed gaps
@@ -42,7 +44,7 @@ Jack's notes from watching runs (Oct 18–21), with their status.
 | 1 | **No stasis.** Every border was contested every 5 years and conquest cost nothing, so polities were always at war and broke up as soon as they settled. | Phase 1 (walls, war costs) was the answer. Stasis is now measured (78% of polity-years in the round-2 baseline, 3,000 years); no threshold yet. | Phase 1 |
 | 2 | **States fall in step.** Halving asabiyya decay gives longer peaceful stretches, but polities then rise and fall on nearly the same cycle. | Closed (Jack, Oct 21): not seen in collapse timing since Phase 1 (0.99× chance beyond 600 km). Collapse synchrony stays as a guard. | Phase 1 |
 | 3 | **Egypt is culturally but not politically unified.** The delta stays one unit but doesn't dominate the valley. | Egypt passes 22/24, but still tends not to be united (Jack, Oct 21); less walled and warlike than Mesopotamia. | Phase 3 |
-| 4 | **Population just reaches capacity and stays there** from about year 600. | Open. | Phase 2 |
+| 4 | **Population just reaches capacity and stays there** from about year 600. | Done (Phase 2, Oct 21): yearly harvests and devastation give regional swings of ~34% (from 2%). | Phase 2 |
 | 5 | **No cities or walls.** Every rich cell is equally easy to take, and nothing persists when a polity dies. | Built (Phase 1). Uruk-class outlier still missing. | Phase 1 |
 | 6 | **Places that depended on springs were empty:** Jericho, the Damascus Ghouta, the oases. | Done Oct 20 (oasis layer). | Phase 0 |
 | 7 | **Opacity.** With many interacting rules, it's hard to say why anything happened. | Explain panel done Oct 20; overlays for everything. | Phase 0 |
@@ -67,20 +69,10 @@ Not allowed: mechanisms that exist to force an outcome (a bonus for "Egypt" poli
 - **Phase 1: cities, walls and the cost of conquest** (Oct 20–21). All five steps built: tribute-fed cities, walls, conquest costs and sacks, war losses, persistence, nucleation, abandonment and gravity tribute. Design: [cities-design.md](cities-design.md); decisions: [decisions.md](decisions.md); results: [history/2026-10-20-phase1-steps-1-3.md](history/2026-10-20-phase1-steps-1-3.md), [history/2026-10-21-phase1-round2-ablation.md](history/2026-10-21-phase1-round2-ablation.md), [history/2026-10-21-urban-fix.md](history/2026-10-21-urban-fix.md). The hypothesis that insecurity drives urbanization is built as nucleation: the alluvium is 21.6% urban against Egypt's 16.9%.
 - **Consolidation** (Oct 21). Switches retired, ablation tiered, pinned hashes, ~40% speed-up, median-score targets. [history/2026-10-21-consolidation.md](history/2026-10-21-consolidation.md).
 - **Docs cleanup** (Oct 21): this reorganization.
+- **Phase 2: harvests and devastation** (Oct 21). Yearly rain and floods (mean-preserving, own Rng), power from a 30-year surplus average, devastation, δ 0.0075; famine and pressure tried and rejected. Design: [shocks-design.md](shocks-design.md) ("As built"); logs: Phase 2 steps 0–5 in [history/](history/), the adoption in [history/2026-10-21-phase2-step5-adopted.md](history/2026-10-21-phase2-step5-adopted.md).
 - **Parameter table** (Oct 21): every parameter (name, label, doc, default, slider range, group) is defined once in `sim/paramTable.ts`; `SimConfig`, `defaultConfig` and the slider panel (with docs as tooltips) are derived from it. A test checks that each entry has a group, label, doc and a default inside its range. Left out: a separate `unit` field, because units are already in labels and docs and a second copy would drift.
 
 ## Phases still to do
-
-### Phase 2: Shocks and population dynamics
-
-Addresses gaps 2 and 4. Turchin and Nefedov's secular cycles; Goldstone.
-
-Design: [shocks-design.md](shocks-design.md) (approved Oct 21). It measured the plateau: after year 600 every 300 km tile sits at 0.92–0.99 of carrying capacity with ~1% variation, because nothing but the conqueror's war losses removes people.
-
-- **War losses:** cells that change hands lose people, more when sacked (walled). The conqueror's side (the cost of a polity's wars falls on its core culture, Jack's suggestion) was built in Phase 1 as `warCost`; sacks already cost a city people.
-- **Harvest variability:** yearly yield shocks, correlated in space. Flood-fed land gets river-wide shocks rather than larger ones (Jack, Oct 21: follow the record). The Nile's flood was its fortune.
-- **Demographic pressure:** as population nears capacity, surplus per person shrinks and internal instability (fission) rises. The plateau becomes the trigger of a cycle, not an endpoint.
-- Expected: states desynchronize (each polity's cycle depends on its own population history and shocks); population fluctuates by tens of percent over centuries.
 
 ### Phase 3: Outsiders
 
@@ -95,6 +87,7 @@ Addresses gap 3, and the Bronze Age's defining pattern. Spec backlog 5; Turchin 
 - Mesopotamia had no metal, timber or good stone. Long-distance exchange (the Uruk "colonies"; Dilmun and Meluhha by sea) shaped where cities grew and why states cared about distant places.
 - First step: market potential, a gravity measure of how many people a cell can reach cheaply. It's a second source of city growth besides being a capital (river confluences, crossings, gateways).
 - Later: coastal and sea travel (spec backlog 3).
+- **Revisit `townLeaveYears`** (Jack, Oct 21): farmers who moved into town in war leave over N years (0 now). At 50 it stops towns emptying and refilling but raises urbanization everywhere; trade gives cities another reason to persist, so try it again here. [history/2026-10-21-phase2-step3-devastation.md](history/2026-10-21-phase2-step3-devastation.md).
 - Candidates from Phase 2 (shocks-design.md, section 14): epidemics spreading along connections (Mursili II's plague prayers), grain relief between states (Merneptah's grain to Hatti), and deportation of conquered people to the conqueror's core (Hittite NAM.RA).
 
 ### Phase 5: Climate events and the Bronze Age collapse (data, not rules)
@@ -129,7 +122,8 @@ Targets stay patterns across seeds, checked on held-out seeds 13–36 over 2,000
 | **State lifetimes**: a spread of short and long-lived polities, with some lasting centuries | guard: median 150–450 y (now 352) | historical king lists, coarse |
 | **Stasis**: a measurable share of polity-years without border change | guard: ≥ 60% (now 73%) | none (judgment) |
 | **Desynchronized cycles**: rises and falls not in step across regions | guard: collapse synchrony ≤ 1.5× chance (now 0.99×); φ_A, φ_P reported | none |
-| **Population fluctuation**: regional population swings of tens of percent over centuries | target: median tile's largest fall ≥ 25% (now 2%) | Adams' Mesopotamian surveys, broadly |
+| **Population fluctuation**: regional population swings of tens of percent over centuries | target: median tile's largest fall ≥ 25% (now 34%, passing) | Adams' Mesopotamian surveys, broadly |
+| **Alluvial density** (guard, Oct 21): the alluvium stays well populated while populations swing | guard: mean ≥ 0.6 of carrying capacity from year 500 (now 0.74) | none (judgment) |
 | **Urbanization**: a few big cities and many small ones (rank-size), top cities of tens of thousands, Sumer more urban than Egypt | measured (Phase 1): rank-size slope −0.69, largest ~22,000 (up to ~30,000), alluvium 21.6% vs Egypt 16.9%; no threshold yet | Reba et al. 2016 (city populations over 6,000 years), Adams |
 
 Reba et al. is the main quantitative source for now: it fits our span and region, and city populations are what Phase 1 produces. Seshat is a later option. Its regions are few and coarse for this map, and its CC BY-NC-SA licence would carry over to derived data in the repo.

@@ -41,9 +41,9 @@ describe("climate input (Near East)", () => {
   });
 
   it("feeds Rule 1, and its weather doesn't depend on politics", { timeout: 120_000 }, () => {
-    const off = init(map, {}, 7);
-    const on = init(map, { harvests: true }, 7);
-    const other = init(map, { harvests: true, hysteresis: 0.4 }, 7);
+    const off = init(map, { harvests: false }, 7);
+    const on = init(map, {}, 7);
+    const other = init(map, { hysteresis: 0.4 }, 7);
     off.step(100);
     on.step(100);
     other.step(100);

@@ -83,10 +83,6 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
     out.push(`<p>Devastated by recent wars: output ×${c.devastation.toFixed(2)} <span class="muted">(1 − ε × insecurity)</span>.</p>`);
   }
 
-  if (c.pressure !== null && c.pressure > 0.005) {
-    out.push(`<p>Crowded past the surplus peak: pressure ${c.pressure.toFixed(2)}, so cohesion here decays faster when nothing threatens it.</p>`);
-  }
-
   const now = c.now;
   if (now && c.Ymax > 0) {
     if (c.owner) {
