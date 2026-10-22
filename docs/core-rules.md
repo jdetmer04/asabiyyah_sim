@@ -111,7 +111,7 @@ v0 tracks about ten numbers per cell, one per edge, and a small table of politie
 
 All per-cell variables are stored as one typed array each (struct of arrays), indexed by cell number.
 
-*Added since (Oct 20–21):* cities add per-cell `cityAt`, `urban`, `walls`, `insecurity` and `catchment`, a `City` record table, and a per-polity `warDebt`; the explain panel adds `change`. See [cities-design.md](cities-design.md) and `sim/state.ts`.
+*Added since (Oct 20–21):* cities add per-cell `cityAt`, `urban`, `walls`, `insecurity` and `catchment`, a `City` record table, and a per-polity `warDebt`; the explain panel adds `change`. See [cities-design.md](cities-design.md) and `sim/state.ts`. Phase 3 (Oct 22, off by default and read by no rule yet) adds per-cell `herders` and their pasture potential: [pastoralists-design.md](pastoralists-design.md).
 
 ## The five core rules
 

@@ -5,6 +5,7 @@ import type { Rng } from "./rng";
 import type { MoveGraph } from "./rules/movement";
 import type { MigrationLinks } from "./rules/population";
 import type { ClimateState, ClimateStatics } from "./rules/climate";
+import type { PastureStatics } from "./rules/herders";
 import { CULTURE_DIMS, type ContactPairs } from "./rules/culture";
 
 /**
@@ -64,6 +65,8 @@ export interface DerivedStatics {
   moveGraph: MoveGraph;
   /** Culture contact network (cells, weights) */
   contacts: ContactPairs;
+  /** Pasture potential (herders.ts); only while pastoralists are on */
+  pasture?: PastureStatics;
 }
 
 /** Per-tick working buffers; never part of a snapshot. */
@@ -90,6 +93,8 @@ export interface Scratch {
   /** Culture contact deltas (cell * CULTURE_DIMS + dim) and per-cell total rate */
   dC: Float64Array;
   cRate: Float64Array;
+  /** This year's pasture per cell (herders.ts) */
+  pasture: Float64Array;
 }
 
 export function createScratch(cellCount: number, nodeCount: number): Scratch {
@@ -107,6 +112,7 @@ export function createScratch(cellCount: number, nodeCount: number): Scratch {
     ownerAtField: new Int32Array(cellCount),
     dC: new Float64Array(cellCount * CULTURE_DIMS),
     cRate: new Float64Array(cellCount),
+    pasture: new Float64Array(cellCount),
   };
 }
 
@@ -216,6 +222,8 @@ export interface DynamicState {
   climate?: ClimateState;
   /** With harvests: each cell's surplus averaged over ~surplusMemory years; the field pass reads it (tick.ts) */
   surplusMean?: Float32Array;
+  /** Herders per cell (herders.ts): present only once pastoralists have been on, so a run without them hashes as before */
+  herders?: Float32Array;
 }
 
 export interface SimContext {

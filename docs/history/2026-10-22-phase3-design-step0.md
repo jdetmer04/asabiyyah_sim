@@ -1,4 +1,4 @@
-# Phase 3: design approval and step 0 measures (Oct 22, 2026)
+# Phase 3: design approval, step 0 measures and step 1 herders (Oct 22, 2026)
 
 > History file. Written Oct 22, 2026, the session that drafted [pastoralists-design.md](../pastoralists-design.md) and added Phase 3's measures. Current numbers: [STATUS.md](../STATUS.md).
 
@@ -36,3 +36,46 @@ What this says:
 - **The margins already empty and refill hard** under Phase 2's harvests. Switching (step 2) should turn some of that loss into herders rather than deaths and moves.
 
 The takeover count and herders' share need herders to exist, so they come with steps 1 and 5.
+
+## Step 1: herders, read by no rule
+
+`sim/rules/herders.ts`, switch `pastoralists` (off by default; with it off the pinned hashes are unchanged, and with it on, farmers and owners are bit-identical, which a test checks). Overlays: herders per km², herders' share of people, pasture potential; one explain-panel line.
+
+As built, against the design (section 5):
+
+- **pastureYield 0.04** of ideal rain-fed farmland. The design said "~0.1", which was the ratio to farmers. 0.04 gives that ratio.
+- **Crowding by fields** scales with how much of the cell could be fields at all (Ymax over ideal flat rain-fed land, capped at 1). With fields alone it would push herders off steep mountain farmland as hard as off the plains.
+- **No separate slope cost for herders.** They use farmers' migration links at 4× the rate, so `herderSlopeFactor` was dropped.
+- **Herders never migrate onto land without pasture.** Without this, their faster migration leaked people into the desert every year.
+- **Pasture follows rain only** (`rainFactor`), with no flood term.
+
+Where they live (Near East, seed 13, mean of years 400–500; herders and farmers per km²):
+
+| Area | Herders | Farmers | Herders' share |
+| --- | --- | --- | --- |
+| All land | 0.064 | 0.91 | 6.6% |
+| < 100 mm | 0 | 0.20 | 0 |
+| 100–200 mm, no river or oasis | 0.046 | 0.01 | 90% |
+| 200–300 mm, no river or oasis | 0.152 | 0.29 | 34% |
+| 300–400 mm | 0.137 | 1.72 | 7% |
+| > 400 mm | 0.112 | 2.24 | 5% |
+| Above 1,500 m | 0.123 | 0.85 | 13% |
+| Zagros above 1,000 m (32–36°N, 46–50°E) | 0.146 | 1.54 | 9% |
+| Syrian steppe (33–36°N, 37–41°E) | 0.046 | 0.69 | 6% |
+| Iranian plateau (30–36°N, 51–58°E) | 0.045 | 0.15 | 23% |
+| Negev and Sinai | 0.023 | 0.07 | 24% |
+| Marmarica (the Libyan coast) | 0.017 | 0 | 100% |
+| Red Sea hills | 0 | 0.03 | 0 |
+| The alluvium; Egypt's valley | 0.021; 0 | 4.98; 5.65 | 0.4%; 0 |
+
+- **Herders sit at about 1/15 of farmers' density** on rain-fed land, inside the historical 1/10–1/30.
+- **Egypt's desert edges are empty or nearly so,** as section 5.1 predicted: the Red Sea hills are under 100 mm on this map, and the Marmarica holds a few hundred herders. Egypt's outer frontier will be thin.
+- **The Syrian steppe looks low** (0.05 per km²), because most of the box is under 200 mm, where the ramp has hardly begun.
+
+Batch (seeds 13–36, `pastoralists: true`, `reports/phase3-step1.md`):
+
+- Every target and births per century are identical to step 0, as expected.
+- Herders are 6.2% of all people and 48% of the dry margins' people.
+- The margins' largest fall drops from 56% to 40%, because herders don't swing with harvests the way farmers do.
+
+**Speed:** 103 → 82 years/s on the Near East (alternating runs, 600 years). A profile puts herders at ~14% of run time, about the same as farmers' migration. That is the inherent cost of a second population that moves every year. A behavior-changing option, not taken: step herders every 2 years at twice the rate.

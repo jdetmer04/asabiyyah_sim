@@ -110,9 +110,12 @@ interface Sample {
   /** Largest single polity's share of Egypt's population (0 off the near_east map), and its id */
   egyptLargest: number;
   egyptLeader: number;
-  /** People on the rain-fed dry margins (Regions.margin, no river or oasis water), and their share of all people */
+  /** People (farmers and herders) on the rain-fed dry margins (Regions.margin, no river or oasis water), and their share of all people */
   marginPeople: number;
   marginShare: number;
+  /** Herders' share of all people, and of the margins' people (0 with pastoralists off) */
+  herderShare: number;
+  marginHerderShare: number;
   /** Biggest city's people */
   largestCity: number;
   /** Rank-size (Zipf) slope of cities with >= RANK_SIZE_MIN people, NaN with fewer than 5 */
@@ -250,10 +253,18 @@ export class RunRecorder {
     let hlTotal = 0;
     let hlForeign = 0;
     let marginPeople = 0;
+    let herders = 0;
+    let marginHerders = 0;
+    const H = sim.state.herders;
     for (let i = 0; i < P.length; i++) {
       const k = owner[i];
       total += P[i];
-      if (margin[i] && riverAccess[i] === 0 && !(map.oasis?.[i] ?? 0)) marginPeople += P[i];
+      const h = H ? H[i] : 0;
+      herders += h;
+      if (margin[i] && riverAccess[i] === 0 && !(map.oasis?.[i] ?? 0)) {
+        marginPeople += P[i] + h;
+        marginHerders += h;
+      }
       pop[k] += P[i];
       if (core[i]) {
         coreTotal += P[i];
@@ -323,7 +334,9 @@ export class RunRecorder {
       egyptLargest,
       egyptLeader,
       marginPeople,
-      marginShare: total > 0 ? marginPeople / total : 0,
+      marginShare: total + herders > 0 ? marginPeople / (total + herders) : 0,
+      herderShare: total + herders > 0 ? herders / (total + herders) : 0,
+      marginHerderShare: marginPeople > 0 ? marginHerders / marginPeople : 0,
     });
 
     if (sim.year >= SYNCHRONY_FROM) {
@@ -448,6 +461,9 @@ export interface OutsiderScore {
   marginShare: number;
   /** Largest fall of the margins' people from a running peak, from SYNCHRONY_FROM (0..1) */
   marginFall: number;
+  /** Mean herders' share of all people, and of the margins' people, from SYNCHRONY_FROM */
+  herderShare: number;
+  marginHerderShare: number;
 }
 
 export interface UrbanScore {
@@ -643,12 +659,20 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
 function outsiderScore(s: Sample[]): OutsiderScore {
   const mid = s.filter((x) => x.year >= SYNCHRONY_FROM);
   let share = 0;
-  for (const x of mid) share += x.marginShare;
+  let herders = 0;
+  let marginHerders = 0;
+  for (const x of mid) {
+    share += x.marginShare;
+    herders += x.herderShare;
+    marginHerders += x.marginHerderShare;
+  }
   return {
     coreHegemony: hegemony(s, (x) => x.coreLargest, (x) => x.coreLeader),
     egyptHegemony: hegemony(s, (x) => x.egyptLargest, (x) => x.egyptLeader),
     marginShare: mid.length ? share / mid.length : 0,
     marginFall: largestFall(mid.map((x) => x.marginPeople)),
+    herderShare: mid.length ? herders / mid.length : 0,
+    marginHerderShare: mid.length ? marginHerders / mid.length : 0,
   };
 }
 

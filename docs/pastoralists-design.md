@@ -144,11 +144,10 @@ The step that makes Gutians, Amorites, Kassites and Hyksos possible. It reuses f
 
 | Parameter | Meaning | Proposal |
 | --- | --- | --- |
-| `pastureYield` | Pasture food per km² at full pasture rain, relative to rain-fed farmland | ~0.1 (section 5.1) |
+| `pastureYield` | Pasture food per km² at full pasture rain, relative to rain-fed farmland | 0.04 (gives ~1/15 of farmers' density; built Oct 22) |
 | `pastureRainMin`, `pastureRainFull` | Pasture ramps between these (mm) | 100, 300 |
 | `pastureFarmShare` (a) | How much farmland crowds out grazing | 0.7 |
 | `herderMigration` | Herders' migration rate, multiple of m | 4 |
-| `herderSlopeFactor` | Slope cost for herders, multiple of farmers' | 0.3 |
 | `switchRate` (s) | Livelihood switching rate | tuned so margins switch over decades |
 | `livelihoodDistance` | Extra cultural distance across the steppe–sown edge | d_ref (a full frontier) |
 | `raidMax` | Most surplus a raid takes per year | 0.3 |
@@ -203,7 +202,7 @@ The questions as asked:
 Each step ends with the 24-seed batch and, from step 2, the quick ablation. With `pastoralists` off the pinned hashes hold throughout.
 
 0. **Measures only:** takeovers, herders' share, margins cycle, Akkad moment. No behavior change. *Done Oct 22: hegemony (≥ 75% of a region) and the dry margins' share and fall; takeovers and herders' share come with the steps that create them. Baseline: Egypt never held ≥ 75%, the alluvium 100+ y on 2/24 seeds, margins 3.4% of people with a 56% fall. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
-1. **Herders, read by nothing:** pasture potential, H, growth, migration, overlays and explain lines. Check densities and where they live against the record (Syrian steppe, Jezira margins, Zagros, Negev and Sinai, Libyan coast, Red Sea hills).
+1. **Herders, read by nothing:** pasture potential, H, growth, migration, overlays and explain lines. Check densities and where they live against the record (Syrian steppe, Jezira margins, Zagros, Negev and Sinai, Libyan coast, Red Sea hills). *Done Oct 22 (`pastoralists`, off by default): herders 6.2% of people, 1/15 of farmers' density, 48% of the dry margins; Egypt's desert edges nearly empty; ~20% slower. Changes from section 5: pastureYield 0.04, crowding scaled by field room, no herder slope factor, no migration onto bare land. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 2. **Switching** (Rowton): check margins cycle with the harvest field.
 3. **Outer frontier** (Rule 5). Egypt and the Akkad measure.
 4. **Raids.** Watch stasis, highland urbanization, walls.

@@ -299,7 +299,8 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     `Outsiders (Phase 3, means over seeds): one polity held >= 75% of the alluvium for at most ${mean((r) => r.outsiders.coreHegemony).toFixed(0)} y ` +
       `(${results.filter((r) => r.outsiders.coreHegemony >= 100).length}/${results.length} seeds reach 100 y), Egypt ${mean((r) => r.outsiders.egyptHegemony).toFixed(0)} y ` +
       `(${results.filter((r) => r.outsiders.egyptHegemony >= 100).length}/${results.length}); dry margins (100–300 mm) hold ${(100 * mean((r) => r.outsiders.marginShare)).toFixed(1)}% of people, ` +
-      `largest fall ${(100 * mean((r) => r.outsiders.marginFall)).toFixed(1)}% (from year 500).`,
+      `largest fall ${(100 * mean((r) => r.outsiders.marginFall)).toFixed(1)}% (from year 500); herders ${(100 * mean((r) => r.outsiders.herderShare)).toFixed(1)}% of all people, ` +
+      `${(100 * mean((r) => r.outsiders.marginHerderShare)).toFixed(1)}% on the margins.`,
     "",
     "## Per seed",
     "",

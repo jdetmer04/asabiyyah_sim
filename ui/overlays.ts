@@ -244,6 +244,44 @@ export const overlays: Overlay[] = [
     style: () => ({ palette: Palette.Diverging, min: 0, max: 2, log: false }),
   },
   {
+    id: "herders",
+    label: "Herders per km²",
+    unit: "people/km² (needs pastoralists on)",
+    dynamic: true,
+    values: ({ map, fields }) => {
+      const area = (Math.sqrt(3) / 2) * map.hexKm * map.hexKm;
+      const v = new Float32Array(map.land.length);
+      if (fields) for (let i = 0; i < v.length; i++) v[i] = fields.herders[i] / area;
+      return v;
+    },
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 0.3, log: false }),
+  },
+  {
+    id: "herderShare",
+    label: "Herders' share of people",
+    unit: "herders ÷ (farmers + herders)",
+    dynamic: true,
+    values: ({ map, fields }) => {
+      const v = new Float32Array(map.land.length);
+      if (fields) for (let i = 0; i < v.length; i++) {
+        const t = fields.P[i] + fields.herders[i];
+        v[i] = t > 0 ? fields.herders[i] / t : 0;
+      }
+      return v;
+    },
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
+  },
+  {
+    id: "pasture",
+    label: "Pasture potential",
+    unit: "food/yr (needs pastoralists on)",
+    values: ({ map, statics }) => statics.pasture?.Gmax ?? new Float32Array(map.land.length),
+    style: (v, m) => {
+      const [, hi] = landRange(v, m);
+      return { palette: Palette.Sequential, min: 0, max: Math.max(hi, 1), log: false };
+    },
+  },
+  {
     id: "catchment",
     label: "Tribute catchments",
     unit: "city",

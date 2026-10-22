@@ -16,7 +16,7 @@
  * sliders in the panel.
  */
 
-export type GroupId = "production" | "population" | "movement" | "polities" | "asabiyya" | "culture" | "cities" | "shocks" | "timeline";
+export type GroupId = "production" | "population" | "movement" | "polities" | "asabiyya" | "culture" | "cities" | "shocks" | "pastoralists" | "timeline";
 
 export interface ParamGroup {
   id: GroupId;
@@ -36,6 +36,7 @@ export const PARAM_GROUPS: readonly ParamGroup[] = [
   { id: "culture", title: "Culture" },
   { id: "cities", title: "Cities" },
   { id: "shocks", title: "Harvests and devastation" },
+  { id: "pastoralists", title: "Pastoralists (Phase 3)" },
   { id: "timeline", title: "Timeline" },
 ];
 
@@ -619,6 +620,43 @@ export const PARAMS = {
     label: "γ irrigation response to floods",
     doc: "gamma: irrigated access scales with the flood index F^gamma (1 = in proportion)",
     def: 1, min: 0, max: 3, step: 0.1,
+  }),
+  // ---- Pastoralists (sim/rules/herders.ts; docs/pastoralists-design.md) ----
+  pastoralists: bool({
+    group: "pastoralists",
+    label: "herders (read by no rule yet)",
+    doc: "Herders: a second population per cell living on pasture (steppe, desert edges, mountains); Phase 3 step 1, so no other rule reads them yet",
+    def: false,
+  }),
+  pastureYield: num({
+    group: "pastoralists",
+    label: "pasture yield (× rain-fed farmland)",
+    doc: "Food from full pasture per km^2, as a share of ideal rain-fed farmland: herders live at ~1/10–1/30 of farmers' density (Lewis 1987; Barth 1961)",
+    def: 0.04, min: 0, max: 0.3, step: 0.005,
+  }),
+  pastureRainMin: num({
+    group: "pastoralists",
+    label: "pasture rain min (mm)",
+    doc: "No pasture below this rain: before the camel, herds had to drink every one to three days",
+    def: 100, min: 0, max: 300, step: 10,
+  }),
+  pastureRainFull: num({
+    group: "pastoralists",
+    label: "pasture rain full (mm)",
+    doc: "Pasture ramps up to its full yield at this rain (forage grows ~in proportion to rain; Le Houerou and Hoste 1977)",
+    def: 300, min: 100, max: 600, step: 10,
+  }),
+  pastureFarmShare: num({
+    group: "pastoralists",
+    label: "a pasture lost to fields",
+    doc: "a: share of a cell's pasture that full farmland takes (fields first; stubble and fallow are left), scaled by how much of the cell can be fields",
+    def: 0.7, min: 0, max: 1, step: 0.05,
+  }),
+  herderMigration: num({
+    group: "pastoralists",
+    label: "herders' migration (× m)",
+    doc: "Herders migrate this many times faster than farmers: flocks move",
+    def: 4, min: 1, max: 20, step: 0.5,
   }),
   // ---- Timeline ----
   snapshotInterval: num({

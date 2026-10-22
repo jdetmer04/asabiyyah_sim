@@ -7,6 +7,7 @@ import { cities } from "./rules/cities";
 import { updateInsecurity } from "./rules/walls";
 import { culture } from "./rules/culture";
 import { fission } from "./rules/fission";
+import { herders } from "./rules/herders";
 import { growth, migration } from "./rules/population";
 import { computePower, founding, projectFields } from "./rules/power";
 import { production } from "./rules/production";
@@ -26,6 +27,7 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
   if (config.harvests) averageSurplus(ctx, config); // ... and its moving average, which the field pass reads
   growth(ctx, config); //     2. Population growth (Rule 2)
   migration(ctx, config); //  3. Migration via scratch buffer (Rule 2)
+  if (config.pastoralists) herders(ctx, config); // ... and herders' growth and migration (read by no rule yet)
   if (config.rule5) asabiyya(ctx, config); // 4. Asabiyya update (Rule 5)
   ctx.state.year = year;
   if (year % config.fieldInterval === 0) {

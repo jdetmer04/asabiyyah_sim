@@ -79,6 +79,14 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
     out.push(`<p>This year's harvest: <b>×${hv.total.toFixed(2)}</b> of a normal year <span class="muted">(rain ×${hv.rain.toFixed(2)}${flood})</span>.</p>`);
   }
 
+  const hd = c.herders;
+  if (hd && hd.Gmax > 0) {
+    out.push(
+      `<p>Herders: <b>${fmtBig(hd.H)}</b> on pasture of ${fmt(hd.pasture)} food a year ` +
+        `<span class="muted">(${fmt(hd.Gmax)} with no fields and normal rain; read by no rule yet)</span>.</p>`,
+    );
+  }
+
   if (c.devastation !== null && c.Ymax > 0 && c.devastation < 0.995) {
     out.push(`<p>Devastated by recent wars: output ×${c.devastation.toFixed(2)} <span class="muted">(1 − ε × insecurity)</span>.</p>`);
   }

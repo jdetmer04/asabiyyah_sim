@@ -2,6 +2,7 @@ import type { SimConfig } from "./config";
 import type { HexGrid } from "./grid";
 import type { WorldMap } from "./map";
 import { computeClimateStatics } from "./rules/climate";
+import { computePastureStatics } from "./rules/herders";
 import { contactPairs } from "./rules/culture";
 import { buildMoveGraph, computeCrossCost } from "./rules/movement";
 import { migrationLinks } from "./rules/population";
@@ -20,5 +21,6 @@ export function computeStatics(map: WorldMap, grid: HexGrid, config: SimConfig):
     migrationLinks: migrationLinks(grid, crossCost),
     moveGraph,
     contacts: contactPairs(map, grid, moveGraph),
+    pasture: config.pastoralists ? computePastureStatics(map, grid, config, production.Ymax) : undefined,
   };
 }
