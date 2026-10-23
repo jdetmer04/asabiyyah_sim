@@ -102,14 +102,22 @@ renderer.onDraw = () => {
   for (const { lm, el } of siteEls) place(el, lm.x, lm.y);
   for (const { x, y, el } of cataractEls) place(el, x, y);
   for (const { x, y, el } of windEls) place(el, x, y);
-  for (const { x, y, el } of cityEls.values()) place(el, x, y);
+  for (const m of cityEls.values()) {
+    place(m.el, m.x, m.y);
+    // Names of big cities first; smaller ones appear as you zoom in.
+    const shown = m.people * cam.zoom * cam.zoom >= CITY_LABEL_SCALE;
+    m.label.style.display = shown ? "" : "none";
+    if (shown) place(m.label, m.x, m.y);
+  }
 };
 citiesBox.onchange = () => {
   citiesLayer.style.display = citiesBox.checked ? "" : "none";
 };
 
-// City markers: a dot per standing city, area proportional to its people; capitals in gold.
-const cityEls = new Map<number, { x: number; y: number; el: HTMLDivElement }>();
+// City markers: a dot per standing city, area proportional to its people; capitals in gold; named (ui/names.ts).
+const cityEls = new Map<number, { x: number; y: number; el: HTMLDivElement; label: HTMLDivElement; people: number }>();
+/** A city's name shows when people × zoom² reaches this (zoom in screen px per hex): ~2,500 people at the fitted Near East view, ~400 at zoom 10. */
+const CITY_LABEL_SCALE = 40_000;
 function showCities(f: Fields): void {
   const capitals = new Set(f.capitals);
   const seen = new Set<number>();
@@ -122,13 +130,19 @@ function showCities(f: Fields): void {
       const [x, y] = cellCenter(grid, c);
       const el = document.createElement("div");
       el.className = "city";
-      citiesLayer.append(el);
-      m = { x, y, el };
+      const label = document.createElement("div");
+      label.className = "city-label";
+      citiesLayer.append(el, label);
+      m = { x, y, el, label, people: 0 };
       cityEls.set(c, m);
     }
     const size = Math.max(4, Math.min(30, 3 * Math.sqrt(u / 300)));
     m.el.style.width = m.el.style.height = `${size.toFixed(1)}px`;
     m.el.classList.toggle("capital", capitals.has(c));
+    m.people = u;
+    m.label.textContent = names.cell(c);
+    m.label.style.marginLeft = `${(size / 2 + 3).toFixed(1)}px`; // just right of the dot
+    m.label.classList.toggle("capital", capitals.has(c));
     // Walls as a dark ring, thicker with stronger walls.
     const w = f.walls[c];
     m.el.style.boxShadow = w > 0.05 ? `0 0 0 ${(1.5 + 2.5 * w).toFixed(1)}px #3a2a1a, 0 0 0 ${(2.5 + 2.5 * w).toFixed(1)}px #000` : "";
@@ -136,6 +150,7 @@ function showCities(f: Fields): void {
   for (const [c, m] of cityEls) {
     if (seen.has(c)) continue;
     m.el.remove();
+    m.label.remove();
     cityEls.delete(c);
   }
   renderer.requestDraw();
