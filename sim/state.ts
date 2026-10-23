@@ -157,7 +157,7 @@ export interface ChangeRecord {
   wall: Float32Array;
 }
 
-export function createChangeRecord(cellCount: number): ChangeRecord {
+function createChangeRecord(cellCount: number): ChangeRecord {
   return {
     year: new Int32Array(cellCount),
     kind: new Uint8Array(cellCount),

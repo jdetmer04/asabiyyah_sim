@@ -4,7 +4,7 @@ import { COST_UNIT_KM } from "./movement";
 import { costSearch } from "./search";
 import { hinterlandAt, kernel } from "./hinterland";
 import type { EventLog } from "../events";
-import { ChangeKind, recordChange, type Polity, type SimContext } from "../state";
+import { ChangeKind, recordChange, type SimContext } from "../state";
 import { CITY_REFOUND_REF, EXTRACTION_RATE, PROJECTION_FLOOR } from "../constants";
 
 /**
@@ -14,12 +14,8 @@ import { CITY_REFOUND_REF, EXTRACTION_RATE, PROJECTION_FLOOR } from "../constant
  * for polity k is always polities[k - 1] (dead polities stay in the list).
  */
 
-export function polityById(ctx: SimContext, id: number): Polity {
-  return ctx.state.polities[id - 1];
-}
-
 /** Power_k = tau * sum over k's cells of S+ * A. */
-export function computePower(ctx: SimContext, config: SimConfig): void {
+export function computePower(ctx: SimContext): void {
   const { owner, S, A, polities } = ctx.state;
   const sums = new Float64Array(polities.length + 1);
   for (let i = 0; i < owner.length; i++) {
@@ -58,7 +54,7 @@ export function projectFields(ctx: SimContext, config: SimConfig): void {
     const k = p.id;
     source[0] = p.center;
     let left = pending[k];
-    costSearch(ctx, config, k, source, lambda * Math.log(p.power / floor), (u, d) => {
+    costSearch(ctx, k, source, lambda * Math.log(p.power / floor), (u, d) => {
       const pi = p.power * Math.exp(-d / lambda);
       if (owner[u] === k) proj[u] = pi;
       else if (touchesPolity(ctx, u, k)) {
@@ -93,7 +89,7 @@ function cellsNear(ctx: SimContext): Int32Array {
 }
 
 /** Does polity k own a neighbor of cell j? */
-export function touchesPolity(ctx: SimContext, j: number, k: number): boolean {
+function touchesPolity(ctx: SimContext, j: number, k: number): boolean {
   const { grid } = ctx;
   const { owner } = ctx.state;
   for (let d = 0; d < 6; d++) {

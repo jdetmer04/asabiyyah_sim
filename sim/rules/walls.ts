@@ -14,7 +14,7 @@ import type { City, SimContext } from "../state";
  */
 
 /** Insecurity averages losses over about this many years. */
-export const INSECURITY_YEARS = 50;
+const INSECURITY_YEARS = 50;
 
 /**
  * Insecurity: per cell, a moving average over ~INSECURITY_YEARS of "this cell

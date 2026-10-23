@@ -7,13 +7,15 @@ import type { EventLog } from "../events";
 import { ChangeKind, recordChange } from "../state";
 import { conquestBar } from "./allegiance";
 import { kernel, type Kernel } from "./hinterland";
+import { groupCenter } from "./persistence";
+import { migrate } from "./population";
 import { capacityPerLabor, output } from "./production";
-import { FOOD_PER_PERSON, HERDER_MIGRATION, MAX_OUTFLOW_FRACTION, OUTSIDER_YEARS, SWITCH_MEMORY, SWITCH_RATE } from "../constants";
+import { FOOD_PER_PERSON, HERDER_MIGRATION, OUTSIDER_YEARS, SWITCH_MEMORY, SWITCH_RATE } from "../constants";
 
 /**
  * Herders (docs/pastoralists-design.md, sections 4–5): a second population per
- * cell, living on pasture rather than fields. Step 1: they grow and move, and
- * no other rule reads them yet.
+ * cell, living on pasture rather than fields. They grow and move; raids,
+ * switching and takeovers read them.
  *
  * Pasture potential, a second product of Rule 1:
  *   Gmax = yieldPerKm2 * area * pastureYield * q(rain) * (1 - marsh) * (1 - playa)
@@ -97,7 +99,7 @@ export function herders(ctx: SimContext, config: SimConfig): void {
     for (let i = 0; i < n; i++) H[i] = config.initialPopFraction * ps.Lh[i];
     ctx.state.herders = H;
   }
-  const { u, dP } = ctx.scratch;
+  const { u } = ctx.scratch;
   const G = ctx.scratch.pasture;
   pasture(ctx, config, G);
   const { Lh } = ps;
@@ -116,31 +118,8 @@ export function herders(ctx: SimContext, config: SimConfig): void {
   // Migration (as population.ts, on H and pasture).
   const eps = 1e-3;
   for (let i = 0; i < n; i++) u[i] = H[i] > 0 ? (c * H[i]) / (output(G[i], Lh[i], H[i]) + eps) : 0;
-  dP.fill(0);
-  const { start, to, cost } = ctx.statics.migrationLinks;
-  const m = config.migrationRate * HERDER_MIGRATION;
-  const out = new Float64Array(6);
-  for (let i = 0; i < n; i++) {
-    if (H[i] <= 0 || !ctx.map.land[i]) continue;
-    const q0 = start[i];
-    const q1 = start[i + 1];
-    let total = 0;
-    for (let q = q0; q < q1; q++) {
-      // Herders don't drive their flocks where nothing grows.
-      const diff = G[to[q]] > 0 ? u[i] - u[to[q]] : 0;
-      const f = diff > 0 ? (m * diff * H[i]) / cost[q] : 0;
-      out[q - q0] = f;
-      total += f;
-    }
-    if (total <= 0) continue;
-    const s = Math.min(1, (MAX_OUTFLOW_FRACTION * H[i]) / total);
-    for (let q = q0; q < q1; q++) {
-      if (out[q - q0] <= 0) continue;
-      dP[i] -= out[q - q0] * s;
-      dP[to[q]] += out[q - q0] * s;
-    }
-  }
-  for (let i = 0; i < n; i++) H[i] = Math.max(0, H[i] + dP[i]);
+  // Herders don't drive their flocks where nothing grows.
+  migrate(ctx, H, config.migrationRate * HERDER_MIGRATION, G);
 }
 
 /**
@@ -319,10 +298,10 @@ export const RAID_EVERY = 2;
  * cost ~35% of run time at 3 (Oct 22). The tail beyond carries ~a quarter of
  * an even field's weight, so raids are that much weaker than at 3.
  */
-export const TRIBAL_CUTOFF = 2;
+const TRIBAL_CUTOFF = 2;
 
 /** Per cell, H A where most people herd (a raider), else 0. */
-export function raiderWeights(ctx: SimContext): Float64Array {
+function raiderWeights(ctx: SimContext): Float64Array {
   const H = ctx.state.herders!;
   const { P, A } = ctx.state;
   const w = new Float64Array(H.length);
@@ -341,7 +320,7 @@ export function raiderWeights(ctx: SimContext): Float64Array {
  * too, at full cohesion, even inside the target: the Amorite and Kassite
  * settlers and mercenaries who seized power from within.
  */
-export function tribalStrength(ctx: SimContext, config: SimConfig, k: Kernel, w: Float64Array, i: number, target: number, inside?: Float32Array): number {
+function tribalStrength(ctx: SimContext, config: SimConfig, k: Kernel, w: Float64Array, i: number, target: number, inside?: Float32Array): number {
   const { width, height } = ctx.grid;
   const { owner } = ctx.state;
   const row = Math.floor(i / width);
@@ -475,14 +454,7 @@ export function takeovers(ctx: SimContext, config: SimConfig, log: EventLog): vo
     a /= group.length;
     const old = polities[parent - 1];
     const whole = group.includes(old.center);
-    let center = group[0];
-    for (const c of group) if (S[c] > S[center]) center = c;
-    if (config.cities && config.cityPersistence) {
-      let city = -1;
-      for (const c of group) if (ctx.state.cityAt[c] && (city < 0 || ctx.state.urban[c] > ctx.state.urban[city])) city = c;
-      if (city >= 0) center = city;
-    }
-    if (whole) center = old.center;
+    const center = whole ? old.center : groupCenter(ctx, config, group);
     const id = ctx.state.nextPolityId++;
     polities.push({ id, center, birthYear: year, parentId: parent, deathYear: null, power: 0 });
     const cells = whole ? [] : group;

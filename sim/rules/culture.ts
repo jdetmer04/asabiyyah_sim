@@ -31,7 +31,7 @@ export interface ContactPairs {
  * a culture) plus cells joined by a river link (2 / round-trip cost of the
  * link, so a river you can sail both ways mixes more than one you tow up).
  */
-export function contactPairs(map: WorldMap, grid: HexGrid, g: MoveGraph): ContactPairs {
+export function contactPairs(grid: HexGrid, g: MoveGraph): ContactPairs {
   const a: number[] = [];
   const b: number[] = [];
   const w: number[] = [];
@@ -85,7 +85,7 @@ export function seedCulture(ctx: SimContext, config: SimConfig): void {
   let seeds: Seed[] = map.cultureSeeds ?? [];
   if (seeds.length === 0) {
     if (!config.culture) return;
-    seeds = randomSeeds(ctx, config);
+    seeds = randomSeeds(ctx);
   }
   if (seeds.length === 0) return;
 
@@ -107,7 +107,7 @@ export function seedCulture(ctx: SimContext, config: SimConfig): void {
   for (let i = 0; i < n; i++) if (wsum[i] > 0) for (let c = 0; c < CULTURE_DIMS; c++) C[c][i] = acc[c][i] / wsum[i];
 }
 
-function randomSeeds(ctx: SimContext, config: SimConfig): Seed[] {
+function randomSeeds(ctx: SimContext): Seed[] {
   const { map, grid, rng } = ctx;
   const farmed: number[] = [];
   for (let i = 0; i < grid.cellCount; i++) if (map.land[i] && ctx.statics.Ymax[i] > 0) farmed.push(i);
@@ -177,7 +177,7 @@ function seedDistances(map: WorldMap, grid: HexGrid, g: MoveGraph, seed: Seed, s
  * rate, so empty land slowly takes its neighbours' culture.
  */
 export function culture(ctx: SimContext, config: SimConfig): void {
-  const { map, grid, rng } = ctx;
+  const { grid, rng } = ctx;
   const { P, owner, polities } = ctx.state;
   const C = ctx.state.culture;
   const pairs = ctx.statics.contacts;

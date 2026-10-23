@@ -1,4 +1,3 @@
-import type { SimConfig } from "../config";
 import type { SimContext } from "../state";
 import { DIAGONAL } from "./movement";
 import { OWNED_RIVER_FACTOR } from "../constants";
@@ -32,7 +31,6 @@ export interface SearchOptions {
 
 export function costSearch(
   ctx: SimContext,
-  config: SimConfig,
   k: number,
   sources: ArrayLike<number>,
   dMax: number,
@@ -59,6 +57,15 @@ export function costSearch(
     if (label) label[s] = sourceLabels![i];
     heap.push(d0, s);
   }
+
+  // Settles a better distance `nd` to `node` (from a source labelled `lu`) and queues it.
+  const relax = (node: number, nd: number, lu: number): void => {
+    if (nd >= dist[node]) return;
+    if (dist[node] === Infinity) touched[nTouched++] = node;
+    dist[node] = nd;
+    if (label) label[node] = lu;
+    heap.push(nd, node);
+  };
 
   // Cost to cross from cell `from` to its neighbor in direction `dir`; river crossings are cheap within k.
   const stepCost = (fromCell: number, dir: number): number => {
@@ -94,12 +101,7 @@ export function costSearch(
         if (c1[dir] !== Infinity) {
           node = neighbors[base + dir];
           nd = d + c1[dir];
-          if (nd <= dMax && nd < dist[node]) {
-            if (dist[node] === Infinity) touched[nTouched++] = node;
-            dist[node] = nd;
-            if (label) label[node] = lu;
-            heap.push(nd, node);
-          }
+          if (nd <= dMax) relax(node, nd, lu);
         }
         const t = diagTarget[base + dir];
         if (t < 0) continue;
@@ -113,24 +115,14 @@ export function costSearch(
         }
         if (c2 !== Infinity) {
           nd = d + c2;
-          if (nd <= dMax && nd < dist[t]) {
-            if (dist[t] === Infinity) touched[nTouched++] = t;
-            dist[t] = nd;
-            if (label) label[t] = lu;
-            heap.push(nd, t);
-          }
+          if (nd <= dMax) relax(t, nd, lu);
         }
       }
       nd = d + boardCost;
       if (nd > dMax) continue;
       for (let q = cellVertStart[u]; q < cellVertStart[u + 1]; q++) {
         node = cellVerts[q];
-        if (nd < dist[node]) {
-          if (dist[node] === Infinity) touched[nTouched++] = node;
-          dist[node] = nd;
-          if (label) label[node] = lu;
-          heap.push(nd, node);
-        }
+        relax(node, nd, lu);
       }
     } else {
       const v = u - n;
@@ -138,34 +130,19 @@ export function costSearch(
       if (nd <= dMax) {
         for (let q = vertCellStart[v]; q < vertCellStart[v + 1]; q++) {
           node = vertCells[q];
-          if (nd < dist[node]) {
-            if (dist[node] === Infinity) touched[nTouched++] = node;
-            dist[node] = nd;
-            if (label) label[node] = lu;
-            heap.push(nd, node);
-          }
+          relax(node, nd, lu);
         }
       }
       if (down[v] >= 0) {
         node = n + down[v];
         nd = d + downCost[v];
-        if (nd <= dMax && nd < dist[node]) {
-          if (dist[node] === Infinity) touched[nTouched++] = node;
-          dist[node] = nd;
-          if (label) label[node] = lu;
-          heap.push(nd, node);
-        }
+        if (nd <= dMax) relax(node, nd, lu);
       }
       for (let q = upStart[v]; q < upStart[v + 1]; q++) {
         const w = up[q];
         node = n + w;
         nd = d + upCost[w];
-        if (nd <= dMax && nd < dist[node]) {
-          if (dist[node] === Infinity) touched[nTouched++] = node;
-          dist[node] = nd;
-          if (label) label[node] = lu;
-          heap.push(nd, node);
-        }
+        if (nd <= dMax) relax(node, nd, lu);
       }
     }
   }

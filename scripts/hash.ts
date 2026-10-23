@@ -8,8 +8,9 @@ import { createHash } from "node:crypto";
 import type { Sim } from "../sim/index";
 import { parseChmap } from "../ui/mapFile";
 
+/** A map by name (public/maps/<name>.chmap) or by path to a .chmap file. */
 export function loadMap(name: string) {
-  const buf = readFileSync(new URL(`../public/maps/${name}.chmap`, import.meta.url));
+  const buf = readFileSync(name.endsWith(".chmap") ? name : new URL(`../public/maps/${name}.chmap`, import.meta.url));
   return parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
 }
 

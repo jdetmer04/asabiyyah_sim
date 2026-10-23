@@ -213,7 +213,7 @@ export const COURSE_KM = 40;
  * with their north-westerly wind behind the current, so they are towed.
  * Downstream travel ignores the wind.
  */
-export function upstreamFactor(map: WorldMap, grid: HexGrid, config: SimConfig, v: number, to: number): number {
+function upstreamFactor(map: WorldMap, grid: HexGrid, config: SimConfig, v: number, to: number): number {
   const towing = config.riverUpstreamFactor;
   if (!map.windX || !map.windY || config.windAssistRef <= 0) return towing;
   const [ax, ay] = vertexPosition(grid, v);

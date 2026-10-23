@@ -20,7 +20,7 @@ export function computeStatics(map: WorldMap, grid: HexGrid, config: SimConfig):
     crossCost,
     migrationLinks: migrationLinks(grid, crossCost),
     moveGraph,
-    contacts: contactPairs(map, grid, moveGraph),
+    contacts: contactPairs(grid, moveGraph),
     pasture: config.pastoralists ? computePastureStatics(map, grid, config, production.Ymax) : undefined,
   };
 }

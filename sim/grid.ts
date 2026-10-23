@@ -10,7 +10,7 @@
  * on the other side. Use `edgeOf` to look up the shared edge id.
  */
 
-export const DIRS = 6;
+const DIRS = 6;
 
 // [dCol, dRow] per direction, for even and odd rows.
 const EVEN_ROW: ReadonlyArray<readonly [number, number]> = [

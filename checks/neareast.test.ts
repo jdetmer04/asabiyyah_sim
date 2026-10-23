@@ -4,17 +4,15 @@
  * pass rate is reported by `npm run batch -- --map near_east` (docs/STATUS.md),
  * not asserted here: at the default config Egypt rarely unifies.
  */
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../sim/config";
 import { cellAt, createGrid, vertexPosition } from "../sim/grid";
 import { buildMoveGraph } from "../sim/rules/movement";
 import { init } from "../sim/index";
 import { RunRecorder, SAMPLE_EVERY, regions, scoreRun } from "../sim/validation";
-import { parseChmap } from "../ui/mapFile";
+import { loadMap } from "../scripts/hash";
 
-const buf = readFileSync(new URL("../public/maps/near_east.chmap", import.meta.url));
-const map = parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+const map = loadMap("near_east");
 const grid = createGrid(map.width, map.height);
 
 /** Lat of a cell touching a vertex (vertices have no lon/lat of their own). */
@@ -27,8 +25,7 @@ function vertexLat(v: number): number {
 describe("culture seeds", () => {
   // A seed on a sea or lake cell spreads nowhere (the Urmia-basin seed sat in the lake until Oct 20, 2026).
   it.each(["near_east", "mesopotamia"])("every seed on the %s grid is on land", (name) => {
-    const b = readFileSync(new URL(`../public/maps/${name}.chmap`, import.meta.url));
-    const m = parseChmap(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+    const m = loadMap(name);
     const g = createGrid(m.width, m.height);
     const onSea = (m.cultureSeeds ?? []).filter((s) => {
       const c = cellAt(g, s.x, s.y);

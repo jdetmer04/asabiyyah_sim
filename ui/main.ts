@@ -5,7 +5,7 @@ import { computeStatics } from "../sim/statics";
 import { makeTestMap } from "../sim/testMap";
 import { nextFrame } from "./frame";
 import { loadMap } from "./mapFile";
-import { overlays, type Overlay } from "./overlays";
+import { OVERLAY_GROUPS, overlays, type Overlay } from "./overlays";
 import { PaintTool } from "./paint";
 import type { PaintFile } from "./paintEdits";
 import { buildParamPanel } from "./params";
@@ -216,7 +216,15 @@ function showOverlay(): void {
     <div class="ends"><span>${fmt(style.min)}</span><span>${current.unit}${style.log ? " (log)" : ""}</span><span>${fmt(style.max)}</span></div>`;
 }
 
-for (const o of overlays) overlaySel.add(new Option(o.label, o.id));
+for (const g of OVERLAY_GROUPS) {
+  const group = document.createElement("optgroup");
+  group.label = g.title;
+  for (const id of g.ids) {
+    const o = overlays.find((x) => x.id === id)!;
+    group.append(new Option(o.label, o.id));
+  }
+  overlaySel.append(group);
+}
 function selectOverlay(id: string): void {
   overlaySel.value = id;
   current = overlays.find((o) => o.id === id)!;

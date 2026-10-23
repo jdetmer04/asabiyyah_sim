@@ -14,9 +14,9 @@ import { capacityPerLabor } from "./rules/production";
 
 export const SAMPLE_EVERY = 25;
 /** A polity is "significant" for lifetimes if it ever held this share of all people at a sample. */
-export const SIGNIFICANT_SHARE = 0.01;
+const SIGNIFICANT_SHARE = 0.01;
 /** Lifetimes at least this long (years) count as long-lived (about a dynasty or more). */
-export const LONG_LIVED = 300;
+const LONG_LIVED = 300;
 /** Synchrony is measured on tiles of about this size (km). */
 const TILE_KM = 300;
 /** Synchrony ignores the start, when every cell begins at the same asabiyya. Phase 2's measures start here too, after the initial growth. */
@@ -26,27 +26,27 @@ const SYNCHRONY_FROM = 500;
 /** Population swing and phi_P use tiles holding at least this share of the map's carrying capacity. */
 const HEAVY_TILE = 0.02;
 /** Population swing: the median tile's largest fall from a running peak must reach this. */
-export const SWING_BAR = 0.25;
+const SWING_BAR = 0.25;
 /** Collapse synchrony: collapses of polities this far apart (km, between capitals) are compared. */
 const COLLAPSE_KM = 600;
 /** Collapse synchrony: far-apart collapses within one sample of each other, relative to chance, at most this. */
-export const COLLAPSE_SYNC_BAR = 1.5;
+const COLLAPSE_SYNC_BAR = 1.5;
 /** A significant polity collapses when it dies or falls below this share of its peak people. */
 const COLLAPSE_FALL = 0.5;
 /** State lifetimes: the median of significant polities must lie in this range (years). */
-export const LIFETIME_RANGE: readonly [number, number] = [150, 450];
+const LIFETIME_RANGE: readonly [number, number] = [150, 450];
 /** Alluvial density (guard): the alluvium's mean people over its carrying capacity, from SYNCHRONY_FROM, at least this. */
-export const DENSITY_BAR = 0.6;
+const DENSITY_BAR = 0.6;
 /** Stasis: at least this share of polity windows without border change (polities of STASIS_MIN_CELLS+; baseline 16.6% on the Near East, bar ~0.8x it). */
-export const STASIS_BAR = 0.13;
+const STASIS_BAR = 0.13;
 /** Stasis counts polities of at least this many cells (a one- or two-cell polity never changes hands, so it only pads the share). */
-export const STASIS_MIN_CELLS = 3;
+const STASIS_MIN_CELLS = 3;
 
 // Phase 3 measures (docs/pastoralists-design.md, section 9). Reported only, no bars yet.
 /** "Akkad moment": one polity holds at least this share of a region's people. */
-export const HEGEMONY_SHARE = 0.75;
+const HEGEMONY_SHARE = 0.75;
 /** The dry margins: land with this much rain (mm/yr), the steppe and the zone of uncertainty, where herders will live. */
-export const MARGIN_RAIN: readonly [number, number] = [100, 300];
+const MARGIN_RAIN: readonly [number, number] = [100, 300];
 
 /** Regions the targets talk about, as cell masks. */
 export interface Regions {
@@ -69,7 +69,7 @@ export interface Regions {
 /** Minimum land cells for the map to count as containing Egypt. */
 const MIN_EGYPT_CELLS = 50;
 /** Years Egypt must stay unified at a stretch for "Egypt unifies easily" (about a dynasty). */
-export const EGYPT_MIN_SPELL = 100;
+const EGYPT_MIN_SPELL = 100;
 
 export function regions(map: WorldMap): Regions {
   const n = map.land.length;
@@ -137,7 +137,7 @@ interface Sample {
 }
 
 /** Cities this big or bigger enter the rank-size fit. */
-export const RANK_SIZE_MIN = 1000;
+const RANK_SIZE_MIN = 1000;
 
 /** Slope of ln(size) on ln(rank) by least squares (Zipf's law: about -1). NaN for fewer than 5 sizes. */
 export function rankSizeSlope(sizes: number[]): number {
@@ -484,7 +484,7 @@ export interface TargetResult {
 }
 
 /** Scores of "at most" targets are capped here, so a near-zero value doesn't swamp a median. */
-export const SCORE_CAP = 10;
+const SCORE_CAP = 10;
 
 export interface RunScore {
   seed: number;

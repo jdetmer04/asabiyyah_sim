@@ -11,6 +11,22 @@ import { CAPITAL_MOVE_FOREIGN } from "../constants";
  * fission.ts, re-founding around unclaimed cities in power.ts (founding).
  */
 
+/**
+ * The center for a group of cells breaking away (a revolt in fission.ts, a takeover in herders.ts):
+ * its highest-surplus cell, or with cityPersistence its largest city.
+ */
+export function groupCenter(ctx: SimContext, config: SimConfig, group: readonly number[]): number {
+  const { S, cityAt, urban } = ctx.state;
+  let center = group[0];
+  for (const c of group) if (S[c] > S[center]) center = c;
+  if (config.cities && config.cityPersistence) {
+    let city = -1;
+    for (const c of group) if (cityAt[c] && (city < 0 || urban[c] > urban[city])) city = c;
+    if (city >= 0) center = city;
+  }
+  return center;
+}
+
 /** A capital moves to a city at least this many times its size, even within one culture (against flip-flopping). */
 const CAPITAL_MOVE_MARGIN = 1.25;
 

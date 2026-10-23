@@ -13,8 +13,6 @@ export type SimEvent =
   /** Herders took cells of `parent` (all of it if `whole`) and founded `polity` there (pastoralists-design.md, 6.3) */
   | { year: number; type: "takeover"; polity: number; parent: number; center: number; cells: number; whole: boolean };
 
-export type SimEventType = SimEvent["type"];
-
 export class EventLog {
   readonly events: SimEvent[] = [];
 

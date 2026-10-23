@@ -8,7 +8,7 @@ import type { WorldMap } from "../sim/map";
  */
 
 export type PaintLayer = "land" | "marsh" | "river" | "cataract" | "rain";
-export const PAINT_LAYERS: readonly PaintLayer[] = ["land", "marsh", "river", "cataract", "rain"];
+const PAINT_LAYERS: readonly PaintLayer[] = ["land", "marsh", "river", "cataract", "rain"];
 
 /**
  * Every value is absolute (what the cell, edge or vertex should be), so
@@ -49,7 +49,7 @@ export class PaintEdits {
 }
 
 /** The two vertices at the ends of an edge. */
-export function edgeVertices(grid: HexGrid, edge: number): [number, number] {
+function edgeVertices(grid: HexGrid, edge: number): [number, number] {
   const cell = Math.floor(edge / 3);
   const [ka, kb] = edgeCorners(edge % 3);
   return [vertexId(grid, cell, ka), vertexId(grid, cell, kb)];
@@ -146,7 +146,7 @@ export function nearestVertex(grid: HexGrid, cell: number, x: number, y: number)
 }
 
 /** The on-map cells sharing a vertex (up to 3). */
-export function vertexCells(grid: HexGrid, v: number): number[] {
+function vertexCells(grid: HexGrid, v: number): number[] {
   const [x, y] = vertexPosition(grid, v);
   // A top corner (type 0) has one cell below it and two above; a bottom corner the reverse.
   const s = v & 1 ? -1 : 1;

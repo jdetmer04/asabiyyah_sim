@@ -16,13 +16,16 @@ interface Group {
  * The panel's sections, built from the parameter table (sim/paramTable.ts).
  * To add or change a parameter, edit the table, not this file.
  */
-export const GROUPS: Group[] = PARAM_GROUPS.map((g) => ({
+const GROUPS: Group[] = PARAM_GROUPS.map((g) => ({
   title: g.title,
   open: g.open,
   params: (Object.entries(PARAMS) as [Key, NumDef | BoolDef][])
     .filter(([, p]) => p.group === g.id && !p.fixed)
     .map(([key, p]) => ({ key, ...p })),
 }));
+
+/** A slider drag applies its change after this long without movement. */
+const SLIDER_DEBOUNCE_MS = 150;
 
 const isBool = (p: NumParam | BoolParam): p is BoolParam => p.kind === "boolean";
 
@@ -36,6 +39,24 @@ export function buildParamPanel(
   onChange: (changes: Partial<SimConfig>) => void,
 ): (cfg: SimConfig) => void {
   const setters: ((cfg: SimConfig) => void)[] = [];
+
+  // Every change recomputes statics here and in the worker and drops the timeline's future, so a drag
+  // sends one change when the slider pauses (merged with any others), not one per input event.
+  let pending: Partial<SimConfig> = {};
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const flush = () => {
+    clearTimeout(timer);
+    timer = undefined;
+    const changes = pending;
+    pending = {};
+    onChange(changes);
+  };
+  const send = (changes: Partial<SimConfig>, now = false) => {
+    Object.assign(pending, changes);
+    clearTimeout(timer);
+    if (now) flush();
+    else timer = setTimeout(flush, SLIDER_DEBOUNCE_MS);
+  };
 
   for (const g of GROUPS) {
     const details = document.createElement("details");
@@ -55,7 +76,7 @@ export function buildParamPanel(
         const box = document.createElement("input");
         box.type = "checkbox";
         box.setAttribute("aria-label", p.label);
-        box.onchange = () => onChange({ [p.key]: box.checked } as Partial<SimConfig>);
+        box.onchange = () => send({ [p.key]: box.checked } as Partial<SimConfig>, true);
         setters.push((cfg) => (box.checked = cfg[p.key] as boolean));
         row.append(box, name);
       } else {
@@ -73,7 +94,7 @@ export function buildParamPanel(
         input.oninput = () => {
           value.textContent = input.value;
           row.classList.toggle("changed", Number(input.value) !== defaultConfig[p.key]);
-          onChange({ [p.key]: Number(input.value) } as Partial<SimConfig>);
+          send({ [p.key]: Number(input.value) } as Partial<SimConfig>);
         };
         setters.push((cfg) => {
           input.value = `${cfg[p.key]}`;

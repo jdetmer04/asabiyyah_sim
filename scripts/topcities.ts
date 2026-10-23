@@ -3,12 +3,10 @@
  * nearest landmark, holder and catchment: a quick check of where cities grow.
  *   npx tsx scripts/topcities.ts near_east 13 2000
  */
-import { readFileSync } from "node:fs";
 import { init } from "../sim/index";
-import { parseChmap } from "../ui/mapFile";
+import { loadMap } from "./hash";
 const [name = "mesopotamia", seed = "13", years = "1000"] = process.argv.slice(2);
-const buf = readFileSync(`public/maps/${name}.chmap`);
-const m = parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+const m = loadMap(name);
 const sim = init(m, {}, Number(seed));
 const lms = (m.landmarks ?? []) as { name: string; lon?: number; lat?: number }[];
 for (const y of [200, 500, Number(years)]) {

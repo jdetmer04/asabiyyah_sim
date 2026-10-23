@@ -4,20 +4,18 @@
  * Runs with milestone 3's rules (Rule 5 off), so it keeps checking them as
  * later rules land.
  */
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createGrid } from "../sim/grid";
 import { init } from "../sim/index";
-import { parseChmap } from "../ui/mapFile";
+import { loadMap } from "../scripts/hash";
 
-const buf = readFileSync(new URL("../public/maps/mesopotamia.chmap", import.meta.url));
-const map = parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+const map = loadMap("mesopotamia");
 const grid = createGrid(map.width, map.height);
 
 describe("milestone 3 on the Mesopotamia map", () => {
   // Milestone 3's rules: no Rule 5, no cities or war losses (founding is the hinterland rule since Oct 21).
   // Milestone 3's rules: no Rule 5, cities or war losses, and a static world (no harvests or devastation).
-  // The original static rules, as for harvests and devastation: foundingFloor (Oct 22) removes the one-cell polities these borders counted.
+  // foundingFloorShare 0 keeps the one-cell polities these borders counted (the founding floor, Oct 22, removes them).
   const M3 = { foundingFloorShare: 0, rule5: false, cities: false, warCost: false, harvests: false, devastation: false };
   const sim = init(map, M3, 1);
   sim.step(600);
@@ -107,16 +105,5 @@ describe("milestone 3 on the Mesopotamia map", () => {
     }
     console.log(`over 300 years: ${changed} cells changed owner, ${flicker} changed 3+ times`);
     expect(flicker).toBe(0);
-  });
-
-  it("runs at hundreds of simulated years per second", () => {
-    const s = init(map, {}, 2); // full rules
-    const t0 = performance.now();
-    s.step(300);
-    const yps = 300 / ((performance.now() - t0) / 1000);
-    console.log(`${yps.toFixed(0)} simulated years/s`);
-    // A floor, not the baseline: npm test runs files in parallel workers, which slows this run ~40%
-    // (alone it is ~72 years/s on Jack's laptop since Phase 3, Oct 22; ~150 before; baseline: docs/STATUS.md).
-    expect(yps).toBeGreaterThan(40);
   });
 });

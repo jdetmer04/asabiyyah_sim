@@ -32,13 +32,10 @@ export function growth(ctx: SimContext, config: SimConfig): void {
  * doesn't matter.
  */
 export function migration(ctx: SimContext, config: SimConfig): void {
-  const { map } = ctx;
   const { Ymax, L } = ctx.statics;
-  const { start, to, cost } = ctx.statics.migrationLinks;
   const { P } = ctx.state;
-  const { u, dP } = ctx.scratch;
+  const { u } = ctx.scratch;
   const c = FOOD_PER_PERSON;
-  const m = config.migrationRate;
   const eps = 1e-3;
   const n = P.length;
 
@@ -46,22 +43,34 @@ export function migration(ctx: SimContext, config: SimConfig): void {
   // With harvests or devastation, this year's Ymax scale (written by production).
   const scale = (config.harvests && ctx.state.climate) || config.devastation ? ctx.scratch.yieldScale : null;
   for (let i = 0; i < n; i++) u[i] = P[i] > 0 ? (c * P[i]) / ((scale ? scale[i] : 1) * output(Ymax[i], L[i], P[i]) + eps) : 0;
+  migrate(ctx, P, config.migrationRate);
+}
+
+/**
+ * Moves people (`pop`: farmers or herders) down the pressure gradient `ctx.scratch.u`, at rate `m`:
+ * the flux and outflow cap of migration() above. With `enter` (herders: the cell's pasture), people
+ * only move onto cells where `enter` is positive. Flows are summed into scratch.dP and applied at once.
+ */
+export function migrate(ctx: SimContext, pop: Float32Array, m: number, enter?: Float64Array): void {
+  const { start, to, cost } = ctx.statics.migrationLinks;
+  const { u, dP } = ctx.scratch;
+  const n = pop.length;
   dP.fill(0);
 
   const out = new Float64Array(6);
   for (let i = 0; i < n; i++) {
-    if (P[i] <= 0 || !map.land[i]) continue;
+    if (pop[i] <= 0 || !ctx.map.land[i]) continue;
     const q0 = start[i];
     const q1 = start[i + 1];
     let total = 0;
     for (let q = q0; q < q1; q++) {
-      const diff = u[i] - u[to[q]];
-      const f = diff > 0 ? (m * diff * P[i]) / cost[q] : 0;
+      const diff = !enter || enter[to[q]] > 0 ? u[i] - u[to[q]] : 0;
+      const f = diff > 0 ? (m * diff * pop[i]) / cost[q] : 0;
       out[q - q0] = f;
       total += f;
     }
     if (total <= 0) continue;
-    const scale = Math.min(1, (MAX_OUTFLOW_FRACTION * P[i]) / total);
+    const scale = Math.min(1, (MAX_OUTFLOW_FRACTION * pop[i]) / total);
     for (let q = q0; q < q1; q++) {
       if (out[q - q0] <= 0) continue;
       const f = out[q - q0] * scale;
@@ -70,7 +79,7 @@ export function migration(ctx: SimContext, config: SimConfig): void {
     }
   }
 
-  for (let i = 0; i < n; i++) P[i] = Math.max(0, P[i] + dP[i]);
+  for (let i = 0; i < n; i++) pop[i] = Math.max(0, pop[i] + dP[i]);
 }
 
 /** Migration links: per cell, its neighbors with a finite crossing cost, in direction order (CSR: start, to, cost). */

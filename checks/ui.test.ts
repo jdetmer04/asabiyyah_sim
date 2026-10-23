@@ -10,7 +10,7 @@ import { init } from "../sim/index";
 import { computeStatics } from "../sim/statics";
 import { explainHtml } from "../ui/explain";
 import { fieldsOf } from "../ui/fields";
-import { overlays } from "../ui/overlays";
+import { OVERLAY_GROUPS, overlays } from "../ui/overlays";
 import { loadMap } from "../scripts/hash";
 import { FOOD_PER_PERSON } from "../sim/constants";
 
@@ -24,6 +24,11 @@ describe("UI overlays and explain panel on the Near East map", () => {
   const fields = fieldsOf(sim);
   const land = Array.from({ length: grid.cellCount }, (_, i) => i).filter((i) => map.land[i]);
   const reference = land[land.length >> 1];
+
+  it("lists every map mode once in the picker", () => {
+    const listed = OVERLAY_GROUPS.flatMap((g) => g.ids);
+    expect([...listed].sort()).toEqual(overlays.map((o) => o.id).sort());
+  });
 
   for (const o of overlays) {
     it(`overlay "${o.label}"`, () => {

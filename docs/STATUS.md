@@ -38,7 +38,7 @@ Years per second, sim only, 2,000 years, seed 13, Jack's laptop class (alternate
 | Near East (32,494 cells) | ~100 | ~55 | 70 |
 | Mesopotamia (11,730 cells) | ~200 | ~72 | 92 |
 
-Where the time goes (Near East, before the audit changes): Phase 3 is ~46% (raids 20, herder growth and migration 14, takeovers 8, switching 4), Dijkstra projection 14, farmer migration 10, founding 6, cities 6, asabiyya 6. Raids now run every 2nd field pass (−10%). Further, all behavior-changing and not done: takeovers on every 2nd pass (−4%, but 16% fewer takeovers), skipping near-empty cells in the yearly loops, a coarser tribal-strength field. Details and the profile: [history/2026-10-22-audit.md](history/2026-10-22-audit.md). `npm test` takes ~2 min; a 24-seed batch ~2 min; the milestone 3 speed floor is 40 years/s.
+Where the time goes (Near East, before the audit changes): Phase 3 is ~46% (raids 20, herder growth and migration 14, takeovers 8, switching 4), Dijkstra projection 14, farmer migration 10, founding 6, cities 6, asabiyya 6. Raids now run every 2nd field pass (−10%). Further, all behavior-changing and not done: takeovers on every 2nd pass (−4%, but 16% fewer takeovers), skipping near-empty cells in the yearly loops, a coarser tribal-strength field. Details and the profile: [history/2026-10-22-audit.md](history/2026-10-22-audit.md). `npm test` takes ~80 s; a 24-seed batch ~2 min. The speed check left `npm test` (flaky under parallel load): run `npx tsx scripts/speed.ts near_east 13 2000 60` (exits 1 below 60 years/s) before and after a change that touches a hot loop.
 
 ## Known issues
 

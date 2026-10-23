@@ -65,7 +65,6 @@ export function collectTribute(ctx: SimContext, config: SimConfig, p: Polity, he
   const seatCells: number[] = [];
   costSearch(
     ctx,
-    config,
     k,
     dests.map((d) => d.cell),
     Math.max(...offset) + lambda * REACH_CUTOFF,
@@ -90,7 +89,6 @@ export function collectTribute(ctx: SimContext, config: SimConfig, p: Polity, he
     const distTo = new Map<number, number>();
     costSearch(
       ctx,
-      config,
       k,
       [p.center],
       lambda * REACH_CUTOFF,

@@ -2,6 +2,7 @@ import { hexScale, type SimConfig } from "../config";
 import type { EventLog } from "../events";
 import { ChangeKind, recordChange, type SimContext } from "../state";
 import { resistance } from "./asabiyya";
+import { groupCenter } from "./persistence";
 
 /**
  * Rule 5, fission: an owned cell revolts when its owner can no longer
@@ -57,17 +58,9 @@ export function fission(ctx: SimContext, config: SimConfig, log: EventLog): void
     if (group.includes(polities[parent - 1].center)) continue;
 
     let total = 0;
-    let center = group[0];
-    for (const c of group) {
-      total += Math.max(0, S[c]);
-      if (S[c] > S[center]) center = c;
-    }
+    for (const c of group) total += Math.max(0, S[c]);
     // Cities outlive states: a revolt centers on its largest city, if it has one.
-    if (config.cities && config.cityPersistence) {
-      let city = -1;
-      for (const c of group) if (ctx.state.cityAt[c] && (city < 0 || ctx.state.urban[c] > ctx.state.urban[city])) city = c;
-      if (city >= 0) center = city;
-    }
+    const center = groupCenter(ctx, config, group);
     if (total < config.foundingThreshold * hexScale(map.hexKm).area) {
       for (const c of group) {
         owner[c] = 0;

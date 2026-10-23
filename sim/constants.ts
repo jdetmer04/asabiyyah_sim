@@ -15,9 +15,6 @@ export const EXTRACTION_RATE = 1;
 /** Projected power below this is cut off, keeping each Dijkstra local. Keep it below the smallest local resistance (R0 x area, 10 at 10 km) so the cutoff never changes an outcome. */
 export const PROJECTION_FLOOR = 1;
 
-/** Irrigated access scales with the flood index F^gamma (1 = in proportion; wider floods, not larger ones: shocks-design.md). */
-export const FLOOD_RESPONSE = 1;
-
 /** U_ref: an unclaimed city of U people founds a polity with yearly probability p U / U_ref. */
 export const CITY_REFOUND_REF = 1000;
 

@@ -46,6 +46,19 @@ function landRange(values: Float32Array, map: WorldMap): [number, number] {
   return lo <= hi ? [lo, hi] : [0, 1];
 }
 
+/**
+ * The map-mode picker's sections, in order, with the overlay ids in each.
+ * Slope and river access are not modes: they are inputs of Ymax, and the
+ * inspector shows them per cell.
+ */
+export const OVERLAY_GROUPS: { title: string; ids: string[] }[] = [
+  { title: "Politics", ids: ["terrainPolitical", "political", "projection", "asabiyya", "polityAsabiyya", "stability", "culture", "culturalFrontier"] },
+  { title: "Cities", ids: ["urban", "residents", "walls", "catchment", "hinterland"] },
+  { title: "People and economy", ids: ["density", "surplus", "harvest", "insecurity"] },
+  { title: "Herders", ids: ["herders", "herderShare", "switchGap", "raid", "outsiders"] },
+  { title: "Land and climate (inputs)", ids: ["terrain", "rainfall", "runoff", "marsh", "oasis", "playa", "ymax", "pasture", "moveCost", "riverNet", "wind"] },
+];
+
 export const overlays: Overlay[] = [
   {
     id: "terrainPolitical",
@@ -70,16 +83,6 @@ export const overlays: Overlay[] = [
     label: "Rainfall",
     unit: "mm/yr",
     values: ({ map }) => map.rainfall,
-    style: (v, m) => {
-      const [lo, hi] = landRange(v, m);
-      return { palette: Palette.Sequential, min: lo, max: hi, log: false };
-    },
-  },
-  {
-    id: "slope",
-    label: "Slope",
-    unit: "",
-    values: ({ map }) => map.slope,
     style: (v, m) => {
       const [lo, hi] = landRange(v, m);
       return { palette: Palette.Sequential, min: lo, max: hi, log: false };
@@ -136,7 +139,7 @@ export const overlays: Overlay[] = [
     unit: "cultural distance from the inspected cell (or the view's center); 0 = same people",
     dynamic: true,
     values: ({ map, fields, reference }) => cultureFrom(map, fields, reference),
-    style: (_, m) => ({ palette: Palette.Sequential, min: 0, max: 1.2, log: false }),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1.2, log: false }),
   },
   {
     id: "culturalFrontier",
@@ -155,13 +158,6 @@ export const overlays: Overlay[] = [
       const [, hi] = landRange(v, m);
       return { palette: Palette.Sequential, min: 0, max: Math.max(hi, 1), log: false };
     },
-  },
-  {
-    id: "riverAccess",
-    label: "River access",
-    unit: "",
-    values: ({ statics }) => statics.riverAccess,
-    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
   {
     id: "moveCost",

@@ -224,7 +224,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         culture: s.culture.map((c) => c[cell]),
         frontier: frontierStrength(map, grid, ctx.statics.Ymax, s.owner, s.culture, cfg, cell, s.herders ? { P: s.P, H: s.herders } : undefined),
         cultureToCapital: s.owner[cell] ? cultureDistance(s.culture, cell, s.polities[s.owner[cell] - 1].center) : 0,
-        polity: polityInfo(s, s.owner[cell], cfg),
+        polity: polityInfo(s, s.owner[cell]),
         change: cellChange(s, cell),
         city: cityInfo(s, s.cityAt[cell]),
         feeds: cityInfo(s, s.catchment[cell]),
@@ -237,7 +237,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
   };
 }
 
-function polityInfo(s: DynamicState, id: number, cfg: SimConfig): CellInfo["polity"] {
+function polityInfo(s: DynamicState, id: number): CellInfo["polity"] {
   if (id === 0) return null;
   let cells = 0;
   let population = 0;

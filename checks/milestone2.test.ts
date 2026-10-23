@@ -4,17 +4,15 @@
  * visibly moves it. Also pins the calibration: a plausible total, with the
  * densest land on the southern alluvium (the spec's "alluvial concentration").
  */
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { init, type Sim } from "../sim/index";
 import { capacityPerLabor } from "../sim/rules/production";
-import { parseChmap } from "../ui/mapFile";
+import { loadMap } from "../scripts/hash";
 
 /** Milestone 2 tests Rules 1-2 in a static world: no yearly harvests or devastation. */
 const STATIC = { harvests: false, devastation: false };
 
-const buf = readFileSync(new URL("../public/maps/mesopotamia.chmap", import.meta.url));
-const map = parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+const map = loadMap("mesopotamia");
 
 function totalK(sim: Sim): number {
   const x = capacityPerLabor(sim.config);
@@ -37,7 +35,9 @@ function meanLat(sim: Sim): number {
 describe("milestone 2 on the Mesopotamia map", () => {
   const years = 1500;
   const base = init(map, STATIC, 1);
-  base.step(years);
+  base.step(years - 100);
+  const before = base.stats().totalPopulation;
+  base.step(100);
 
   it("settles near total carrying capacity", () => {
     const ratio = base.stats().totalPopulation / totalK(base);
@@ -47,11 +47,7 @@ describe("milestone 2 on the Mesopotamia map", () => {
   });
 
   it("is stable: little change over the last century", () => {
-    const sim = init(map, STATIC, 1);
-    sim.step(years - 100);
-    const before = sim.stats().totalPopulation;
-    sim.step(100);
-    expect(Math.abs(sim.stats().totalPopulation / before - 1)).toBeLessThan(0.01);
+    expect(Math.abs(base.stats().totalPopulation / before - 1)).toBeLessThan(0.01);
   });
 
   it("concentrates along the rivers", () => {

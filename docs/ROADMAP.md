@@ -15,7 +15,7 @@ Phases 0–3, the map cleanup and the Oct 22 audit's safe items are done. Jack's
 
 1. **Walls that matter militarily** (Jack, Oct 22). Idea: a walled city raises the conquest bar for its catchment, not just its own cell; tune ω down first. Expect a big effect on consolidation and city-states. [decisions.md](decisions.md), "Constants and the Oct 22 audit".
 2. **Takeovers that reach the cores.** Look at pasture on the alluvium (`pastureFarmShare`) and at the desert edge (`pastureRainMin`) before adding anything; Jack finds takeovers too rare. Judge with `--compare`.
-3. **Audit follow-ups** ([history/2026-10-22-audit.md](history/2026-10-22-audit.md), section 8): map modes 35 → ~21 and slider debounce (UI); dead code, the duplicated migration and kernel loops, `loadMap` consolidation; trim overlapping tests (`milestone4`/`milestone6`); fix the stale design-doc identifiers; decide switching and the culture dynamics (ablate the `doubt` rows).
+3. **Audit leftovers** ([history/2026-10-22-audit.md](history/2026-10-22-audit.md)): fold the map modes further with a variant picker (33 modes now, in five picker sections; needs a look in the browser); make the main-thread statics lazy and stop the paint tool recomputing them every frame; the kernel-window loop (pasted in 4 places, hot, left alone); `RunRecorder.sample` re-summing what `computeStats` computes; ablate the `doubt` rows when a decision needs it (Oct 22 result: nothing decisive, see decisions.md).
 4. **Take stock** with Jack, then Phases 4–7.
 
 Unscheduled (pick up when a phase touches them):

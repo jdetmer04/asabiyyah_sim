@@ -23,7 +23,7 @@ function setup(config: Partial<SimConfig> = {}) {
 }
 
 /** A pair of cells straddling a river edge in the middle row, and the polity center 3 cells west. */
-function riverPair(map: ReturnType<typeof makeTestMap>, grid: ReturnType<typeof createGrid>) {
+function riverPair(map: ReturnType<typeof makeTestMap>) {
   const row = Math.floor(map.height / 2);
   for (let col = 0; col < map.width - 1; col++) {
     const i = row * map.width + col;
@@ -34,8 +34,8 @@ function riverPair(map: ReturnType<typeof makeTestMap>, grid: ReturnType<typeof 
 
 describe("Rule 3 projection", () => {
   it("crossing a river costs less when the polity holds both banks", () => {
-    const { map, grid, ctx, cfg } = setup({ riverCrossKm: 80, riverCrossFlowRef: 1 });
-    const { west, east, center } = riverPair(map, grid);
+    const { map, ctx, cfg } = setup({ riverCrossKm: 80, riverCrossFlowRef: 1 });
+    const { west, east, center } = riverPair(map);
     ctx.state.polities[0].center = center;
     const owner = ctx.state.owner;
     for (let i = center; i <= west; i++) owner[i] = 1;

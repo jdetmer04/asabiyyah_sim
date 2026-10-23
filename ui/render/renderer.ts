@@ -33,7 +33,7 @@ export class Renderer {
     this.gl = gl;
     this.hexes = new HexLayer(gl, grid.width, grid.height, map.land, map.elevation);
     this.rivers = new EdgeLayer(gl, grid);
-    this.rivers.setLines(riverLines(grid, map.riverFlow));
+    this.rivers.setLines(riverLines(map.riverFlow));
     this.borders = new EdgeLayer(gl, grid, 1.5);
     this.highlight = new EdgeLayer(gl, grid, 2.5);
     this.paintMarks = new EdgeLayer(gl, grid, 1.5);
@@ -62,7 +62,7 @@ export class Renderer {
   }
 
   setRivers(riverFlow: Float32Array): void {
-    this.rivers.setLines(riverLines(this.grid, riverFlow));
+    this.rivers.setLines(riverLines(riverFlow));
     this.requestDraw();
   }
 

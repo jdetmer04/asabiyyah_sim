@@ -1,7 +1,7 @@
 /**
  * Prints a hash of the full sim state after a run, to confirm that a refactor
  * leaves results bit-identical:  npx tsx scripts/statehash.ts mesopotamia 7 600 '{"culture":false,"cultureFrontier":false}'
- * checks/statehash.test.ts pins two of these hashes.
+ * checks/statehash.test.ts pins four of these hashes.
  */
 import { init } from "../sim/index";
 import { hashSim, loadMap } from "./hash";

@@ -22,8 +22,7 @@ import type { SimContext } from "../state";
  * Nile, and rivers entering across the map's edge).
  *
  * The harvest of a cell is Rule 1's Ymax for this year's rain and flood over
- * its normal Ymax. Marsh food and oasis springs don't vary. Step 1: no rule
- * reads it yet.
+ * its normal Ymax. Marsh food and oasis springs don't vary.
  *
  * The draws come from their own Rng (seeded from the run seed), so a seed's
  * weather is the same whatever happens politically (Jack, Oct 21).
@@ -37,8 +36,7 @@ const CENTENNIAL_YEARS = 100;
 const SECONDS_PER_YEAR = 365.25 * 24 * 3600;
 
 export interface ClimateStatics {
-  /** Lattice: nodes per row, and node count (inflows' series follow the nodes in the state arrays) */
-  cols: number;
+  /** Lattice node count (inflows' series follow the nodes in the state arrays) */
   nodes: number;
   /** Per cell: its four nodes and their weights, divided by sqrt(sum w^2) (land cells only) */
   nodeOf: Int32Array;
@@ -216,7 +214,6 @@ export function computeClimateStatics(map: WorldMap, grid: HexGrid, config: SimC
 
   const areaM2 = (Math.sqrt(3) / 2) * (map.hexKm * 1000) ** 2;
   const st: ClimateStatics = {
-    cols,
     nodes: cols * rows,
     nodeOf,
     nodeWeight,
@@ -330,7 +327,7 @@ function meanNorm(map: WorldMap, config: SimConfig, st: ClimateStatics, cellCoun
  * anomaly series; smaller ones stay steady. Water that leaves the map at once
  * is ignored.
  */
-export function offMapWater(map: WorldMap, grid: HexGrid, runoff: Runoff, nv: number): { inflowVertex: Int32Array; inflowFlow: Float64Array; steadyInflow: Float64Array } {
+function offMapWater(map: WorldMap, grid: HexGrid, runoff: Runoff, nv: number): { inflowVertex: Int32Array; inflowFlow: Float64Array; steadyInflow: Float64Array } {
   const perCorner = ((runoff.coef / 1000) * ((Math.sqrt(3) / 2) * (map.hexKm * 1000) ** 2)) / 6 / SECONDS_PER_YEAR;
   const perCornerMm = perCorner / runoff.coef;
   const local = new Float64Array(nv);
@@ -401,7 +398,7 @@ function yearFlow(map: WorldMap, st: ClimateStatics, h: Float32Array | null, e: 
  * and centennial parts start from their long-run spread (unit normal), so
  * the weather is as variable in its first century as later.
  */
-export function createClimateState(st: ClimateStatics, cellCount: number, seed: number): ClimateState {
+function createClimateState(st: ClimateStatics, cellCount: number, seed: number): ClimateState {
   const m = st.nodes + st.inflowVertex.length;
   const rng = new Rng((seed ^ CLIMATE_SALT) >>> 0);
   const start = normals(rng, 2 * m);

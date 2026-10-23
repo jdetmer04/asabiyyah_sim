@@ -44,7 +44,7 @@ import { fileURLToPath } from "node:url";
 import { createGrid } from "../sim/grid";
 import { defaultConfig, init, type SimConfig } from "../sim/index";
 import { RunRecorder, SAMPLE_EVERY, scoreRun, type RunScore } from "../sim/validation";
-import { parseChmap } from "../ui/mapFile";
+import { loadMap } from "./hash";
 import { HIDDEN_TARGETS, SIGN_P, ablationCell, comparisonTable, hasScore, summarize } from "./targets";
 
 const root = new URL("..", import.meta.url);
@@ -99,11 +99,6 @@ function parseSeeds(spec: string): number[] {
     const [a, b] = part.split("-").map(Number);
     return b === undefined ? [a] : Array.from({ length: b - a + 1 }, (_, i) => a + i);
   });
-}
-
-function loadMap(name: string) {
-  const buf = readFileSync(new URL(`public/maps/${name}.chmap`, root));
-  return parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
 }
 
 /** One run for a worker: a seed under a config. */

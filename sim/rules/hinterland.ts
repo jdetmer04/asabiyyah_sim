@@ -3,7 +3,7 @@ import type { HexGrid } from "../grid";
 import type { WorldMap } from "../map";
 
 /**
- * Hinterland surplus (founding variant `foundingHinterland`): the surplus a
+ * Hinterland surplus (how founding works): the surplus a
  * would-be capital at cell i could draw on, pooled over unclaimed land around it,
  *
  *   S_pool(i) = sum_j S_j+ exp(-dist_ij / lambda),  j unclaimed, dist_ij <= 3 lambda,

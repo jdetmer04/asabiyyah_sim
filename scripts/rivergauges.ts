@@ -7,8 +7,7 @@
  * A gauge reads 0 when no river edge is near it (below the pipeline's
  * 15 m^3/s threshold, or routed elsewhere).
  */
-import { readFileSync } from "node:fs";
-import { parseChmap } from "../ui/mapFile";
+import { loadMap } from "./hash";
 import { createGrid } from "../sim/grid";
 
 const G: [string, number, number, number][] = [
@@ -24,9 +23,7 @@ const G: [string, number, number, number][] = [
   ["Mand (Fars)", 51.8, 28.2, 50], ["Halil (Jiroft)", 57.7, 28.6, 15],
 ];
 const arg = process.argv[2] ?? "near_east", R = +(process.argv[3] ?? 20);
-const path = arg.endsWith(".chmap") ? arg : new URL(`../public/maps/${arg}.chmap`, import.meta.url);
-const buf = readFileSync(path);
-const map = parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+const map = loadMap(arg);
 const grid = createGrid(map.width, map.height);
 for (const [name, lo, la, real] of G) {
   let f = 0;

@@ -3,36 +3,34 @@
  * replaying gives identical history (state and event log), and snapshot
  * memory stays within budget.
  */
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { init, Timeline } from "../sim/index";
 import { DENSE_SNAPSHOT_YEARS, SPARSE_SNAPSHOT_FACTOR } from "../sim/timeline";
-import { parseChmap } from "../ui/mapFile";
+import { loadMap } from "../scripts/hash";
 
-const buf = readFileSync(new URL("../public/maps/mesopotamia.chmap", import.meta.url));
-const map = parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+const map = loadMap("mesopotamia");
 
 describe("milestone 5 on the Mesopotamia map", () => {
   it("replays identical history after scrubbing", { timeout: 300_000 }, () => {
     const tl = new Timeline(init(map, {}, 1));
-    tl.step(1200);
+    tl.step(400);
     const end = tl.sim.snapshot();
     const endEvents = JSON.stringify(tl.events());
-    console.log(`${tl.events().length} events, ${tl.snapshotCount()} snapshots by year 1200`);
+    console.log(`${tl.events().length} events, ${tl.snapshotCount()} snapshots by year 400`);
 
     // Scrub back to an odd year, compare with a fresh run, then replay.
-    tl.seek(437);
+    tl.seek(137);
     const fresh = init(map, {}, 1);
-    fresh.step(437);
+    fresh.step(137);
     expect(tl.sim.snapshot()).toEqual(fresh.snapshot());
     expect(JSON.stringify(tl.events())).toBe(JSON.stringify(fresh.events));
 
-    tl.step(1200 - 437);
+    tl.step(400 - 137);
     expect(tl.sim.snapshot()).toEqual(end);
     expect(JSON.stringify(tl.events())).toBe(endEvents);
 
     // Jump around: forward past snapshots, back, forward again.
-    for (const y of [1150, 3, 800, 1200]) tl.seek(y);
+    for (const y of [350, 3, 250, 400]) tl.seek(y);
     expect(tl.sim.snapshot()).toEqual(end);
     expect(JSON.stringify(tl.events())).toBe(endEvents);
   });

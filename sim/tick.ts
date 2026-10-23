@@ -22,7 +22,7 @@ import type { SimContext } from "./state";
 export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
   const year = ctx.state.year + 1;
 
-  if (config.harvests) climate(ctx, config); // 0. This year's weather and harvests (read by no rule yet)
+  if (config.harvests) climate(ctx, config); // 0. This year's weather and harvests (read by production)
   production(ctx, config); // 1. Production and surplus (Rule 1)
   if (config.pastoralists && config.raids) raidHarvest(ctx, config); // ... less what raiders take
   if (config.harvests) averageSurplus(ctx, config); // ... and its moving average, which the field pass reads
@@ -34,7 +34,7 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
   ctx.state.year = year;
   if (year % config.fieldInterval === 0) {
     if (config.harvests) ctx.state.S.set(ctx.state.surplusMean!); // the field pass reads the average surplus
-    computePower(ctx, config); //  5. Power (Rule 3) ...
+    computePower(ctx); //  5. Power (Rule 3) ...
     projectFields(ctx, config); //    ... and cost-distance fields (Rule 3)
     const takenBy = allegiance(ctx, config, log); // 6. Allegiance (Rule 4),
     if (config.rule5) fission(ctx, config, log); // fission (Rule 5),
