@@ -74,7 +74,8 @@ Writing and administration lengthen λ and spread through connected population; 
 - Done (Oct 23): city name labels; leaderboards and records (`ui/leaderboard.ts`, sampled every 5 years in the worker).
 - Done (Oct 23): the chronicle (`ui/chronicle.ts`): regional kingship and unity over culture regions, first titles, obituaries, big sacks, revolts and takeovers; the default view of the event log.
 - Done (Oct 23): the place panel (`ui/story.ts`), a plain-English reading of a cell; the explain panel is collapsed under it. Culture-region map mode; parameter groups and plots collapsed by default.
-- Candidates for watchability: a hegemon ribbon under the scrubber, lineage colours, "firsts" (first kingdom, first city of 10,000). The LLM chronicle waits for these (Jack, Oct 23).
+- Done (Oct 23): firsts in the chronicle, a Kings tab (per-region king lists), "History of X" (a state's events), an app smoke test (`ui/app.test.ts`).
+- Next (Jack, Oct 23): simple diplomacy with tributary states, shown in shades of the overlord's colour; named wars wait for it. Maybe a per-region hegemon ribbon. Declined: auto-pause, lineage colours (decisions.md, "Story layer").
 - Later: a per-polity chronicle from lineage, events and city captures.
 - Later: an LLM-written chronicle over the chronicle and event log; save and load runs and shareable links; a ~5000 BCE start with settlement spreading from Eridu and Abydos.
 

@@ -249,6 +249,11 @@ aside {
 #events li:hover {
   background: #1f1f24;
 }
+#events li.history-head {
+  cursor: default;
+  background: #1f1f24;
+  margin-bottom: 0.2rem;
+}
 #events .yr {
   color: #888;
   margin-right: 0.35rem;
@@ -271,6 +276,10 @@ aside {
 #board-tabs button.on {
   background: #3a3a44;
   border-color: #888;
+}
+#king-region {
+  margin-bottom: 0.35rem;
+  max-width: 100%;
 }
 #board {
   width: 100%;

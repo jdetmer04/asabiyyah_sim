@@ -104,6 +104,10 @@ const statsEl = $<HTMLDListElement>("#stats");
 const inspectEl = $<HTMLDListElement>("#inspect");
 const explainEl = $<HTMLDivElement>("#explain");
 const storyEl = $<HTMLDivElement>("#story");
+storyEl.addEventListener("click", (ev) => {
+  const b = (ev.target as HTMLElement).closest("#history-btn") as HTMLButtonElement | null;
+  if (b) showHistory(Number(b.dataset.id));
+});
 
 const renderer = new Renderer(canvas, grid, map);
 
@@ -576,12 +580,17 @@ function headline(e: SimEvent): boolean {
 const land = (r: number) => `the land of ${regionNames[r] ?? `#${r}`}`;
 function chronicleText(c: ChronicleEntry): string {
   switch (c.kind) {
-    case "title":
-      return c.rising ? `${swatch(c.polity)} becomes ${c.rank === 2 ? "an empire" : "a kingdom"}` : `${swatch(c.polity)} shrinks to a kingdom`;
+    case "title": {
+      const what = c.first ? `the first ${c.rank === 2 ? "empire" : "kingdom"}` : c.rank === 2 ? "an empire" : "a kingdom";
+      const line = c.rising ? `${swatch(c.polity)} becomes ${what}` : `${swatch(c.polity)} shrinks to a kingdom`;
+      return c.first ? `<b>${line}</b>` : line;
+    }
+    case "city":
+      return `<b>${place(c.cell)} becomes the first city of ${fmtBig(c.mark)} people</b>${c.polity ? ` (held by ${swatch(c.polity)})` : ""}`;
     case "kingship":
       return c.from ? `Kingship of ${land(c.region)} passes from ${swatch(c.from)} to ${swatch(c.polity)}` : `${swatch(c.polity)} takes the kingship of ${land(c.region)}`;
     case "unite":
-      return `<b>${swatch(c.polity)} unites ${land(c.region)}</b>`;
+      return `<b>${swatch(c.polity)} unites ${land(c.region)}${c.first ? " for the first time" : ""}</b>`;
     case "disunite":
       return `The unity of ${land(c.region)} under ${swatch(c.polity)} ends`;
     case "obit": {
@@ -632,6 +641,35 @@ function eventCell(e: SimEvent): number {
 }
 
 /** Newest first, filtered, capped; each item jumps the map to its place. */
+/** A state whose history the event log shows instead (0 = none): every event and chronicle line it is part of. */
+let historyPolity = 0;
+function eventInvolves(e: SimEvent, id: number): boolean {
+  switch (e.type) {
+    case "split":
+    case "takeover":
+      return e.polity === id || e.parent === id;
+    case "absorbed":
+      return e.polity === id || e.by === id;
+    case "sacked":
+      return e.polity === id || e.from === id;
+    default:
+      return e.polity === id;
+  }
+}
+function entryInvolves(c: ChronicleEntry, id: number): boolean {
+  if (c.kind === "city") return false;
+  if (c.polity === id) return true;
+  if (c.kind === "kingship") return c.from === id;
+  if (c.kind === "obit") return c.ending.cause !== "collapsed" && c.ending.by === id;
+  return false;
+}
+/** Shows a state's history in the event log and scrolls to it. */
+function showHistory(id: number): void {
+  historyPolity = id;
+  renderEvents();
+  eventsEl.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 /** The cell each shown list item jumps to, by its data-k */
 let shownCells: number[] = [];
 
@@ -644,22 +682,29 @@ function renderEvents(): void {
     items.push(`<li data-k="${shownCells.length}"><span class="yr">${year}</span>${html}</li>`);
     shownCells.push(cell);
   };
+  const h = historyPolity;
+  if (h) items.push(`<li class="history-head">History of ${swatch(h)}: ${polityOrigin(names, h)}. <button id="history-clear">Show all</button></li>`);
   let i = events.length - 1;
-  let j = chronicleMode ? chronicle.length - 1 : -1;
+  let j = chronicleMode || h ? chronicle.length - 1 : -1;
   while ((i >= 0 || j >= 0) && items.length < MAX_SHOWN) {
     // Newest first; in a tie the chronicle entry (settled at the sample) goes above the events of that year.
     if (j >= 0 && (i < 0 || chronicle[j].year >= events[i].year)) {
       const c = chronicle[j--];
-      push(c.year, chronicleText(c), c.cell);
+      if (!h || entryInvolves(c, h)) push(c.year, chronicleText(c), c.cell);
     } else {
       const e = events[i--];
-      if (chronicleMode ? headline(e) : shown.has(e.type)) push(e.year, eventText(e), eventCell(e));
+      if (h ? eventInvolves(e, h) : chronicleMode ? headline(e) : shown.has(e.type)) push(e.year, eventText(e), eventCell(e));
     }
   }
   eventsEl.innerHTML = items.join("") || `<li class="muted">No events yet.</li>`;
 }
 
 eventsEl.addEventListener("click", (ev) => {
+  if ((ev.target as HTMLElement).id === "history-clear") {
+    historyPolity = 0;
+    renderEvents();
+    return;
+  }
   const li = (ev.target as HTMLElement).closest("li[data-k]") as HTMLLIElement | null;
   if (!li) return;
   const cell = shownCells[Number(li.dataset.k)];
@@ -673,11 +718,26 @@ eventsEl.addEventListener("click", (ev) => {
 // ---- Leaders (ui/leaderboard.ts) ----
 
 const boardEl = $<HTMLTableElement>("#board");
+const kingRegionSel = $<HTMLSelectElement>("#king-region");
+/** The region whose king list shows; -1 follows the clicked cell (or the region with the most kings) */
+let kingRegion = -1;
+kingRegionSel.onchange = () => {
+  kingRegion = Number(kingRegionSel.value);
+  renderBoard();
+};
+/** Fills the region picker (after the worker sends the regions). */
+function fillKingRegions(): void {
+  kingRegionSel.innerHTML = "";
+  kingRegionSel.add(new Option("Region of the clicked cell", "-1"));
+  regionNames.map((n, r) => [n, r] as const).sort((a, b) => a[0].localeCompare(b[0])).forEach(([n, r]) => kingRegionSel.add(new Option(`The land of ${n}`, `${r}`)));
+  kingRegion = -1;
+}
 let boardTab = "polities";
 let lastBoard: Board | null = null;
 for (const b of document.querySelectorAll<HTMLButtonElement>("#board-tabs button")) {
   b.onclick = () => {
     boardTab = b.dataset.tab!;
+    kingRegionSel.hidden = boardTab !== "kings";
     for (const o of document.querySelectorAll("#board-tabs button")) o.classList.toggle("on", o === b);
     renderBoard();
   };
@@ -699,6 +759,22 @@ function renderBoard(): void {
     b.cities.forEach((c, k) =>
       rows.push(boardRow(c.cell, [td(`${k + 1}`, "muted"), td(place(c.cell)), td(fmtBig(c.people), "num"), td(c.holder ? swatch(c.holder) : "unclaimed", "muted")])),
     );
+  } else if (boardTab === "kings") {
+    // The king list of one region: each king's reign, from taking the kingship to the next king.
+    let r = kingRegion;
+    if (r < 0 && regions && selected >= 0) r = regions.of[selected];
+    if (r < 0) {
+      const count = new Map<number, number>();
+      for (const e of chronicle) if (e.kind === "kingship") count.set(e.region, (count.get(e.region) ?? 0) + 1);
+      r = [...count].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? -1;
+    }
+    const reigns = chronicle.filter((e): e is ChronicleEntry & { kind: "kingship" } => e.kind === "kingship" && e.region === r);
+    const unifiers = new Set(chronicle.filter((e) => e.kind === "unite" && e.region === r).map((e) => (e as { polity: number }).polity));
+    if (r >= 0) rows.push(`<tr><td colspan="3" class="muted wrap">Kings of ${land(r)}${reigns.length ? "" : ": none yet"}</td></tr>`);
+    reigns.forEach((k, i) => {
+      const end = i + 1 < reigns.length ? `${reigns[i + 1].year}` : "now";
+      rows.push(boardRow(k.cell, [td(`${k.year}–${end}`, "muted"), td(swatch(k.polity), "wrap"), td(unifiers.has(k.polity) ? "united it" : "", "muted")]));
+    });
   } else {
     const r = b.records;
     // Two columns, with the value and year on a second line, so the panel never scrolls sideways.
@@ -759,6 +835,8 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     chronicle = msg.chronicle.replace ? msg.chronicle.items : chronicle.concat(msg.chronicle.items);
     updateKings();
     if (msg.events.replace) names.reset();
+    // A new run (or a rewritten future) may not have this state at all.
+    if (historyPolity && msg.events.replace && !msg.events.items.some((e) => e.polity === historyPolity)) historyPolity = 0;
     const capitalOf = new Map<number, number>();
     for (let k = 0; k < fields.capitals.length; k++) capitalOf.set(fields.capitalIds[k], fields.capitals[k]);
     names.sync(events, cities, (id) => capitalOf.get(id) ?? -1);
@@ -794,6 +872,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     regions = msg.regions;
     regionNames = regions.cultures.map((c, r) => regionName(c, msg.seed, r));
     showRegionLabels();
+    fillKingRegions();
     if (current.id === "cultureRegion") showOverlay();
     updateBorders();
   } else if (msg.type === "cell") {
@@ -850,6 +929,8 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       insecurity: fields?.insecurity[c.cell] ?? 0,
       fmtBig,
     });
+    if (c.polity) storyEl.insertAdjacentHTML("beforeend", `<p><button id="history-btn" data-id="${c.polity.id}">History of ${names.name(c.polity.id)}</button></p>`);
+    if (boardTab === "kings") renderBoard();
     explainEl.innerHTML = explainHtml(c, { year: fields?.year ?? 0, hysteresis: config.hysteresis, foodPerPerson: FOOD_PER_PERSON, wallStrength: config.walls && config.cities ? config.wallStrength : 0, fmt, fmtBig });
   }
 };

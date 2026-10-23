@@ -100,6 +100,20 @@ describe("the app on the synthetic map", () => {
     expect($("#story").textContent).not.toMatch(/undefined|NaN/);
   });
 
+  it("shows a king list and a state's history", async () => {
+    $<HTMLButtonElement>('#board-tabs button[data-tab="kings"]').click();
+    expect($<HTMLSelectElement>("#king-region").hidden).toBe(false);
+    expect($("#board").textContent).toContain("Kings of the land of");
+    expect($("#board").textContent).not.toMatch(/undefined|NaN/);
+    const btn = $<HTMLButtonElement>("#history-btn");
+    expect(btn).not.toBeNull();
+    btn.click();
+    expect($("#events").textContent).toContain("History of");
+    expect(document.querySelectorAll("#events li[data-k]").length).toBeGreaterThan(0);
+    $<HTMLButtonElement>("#history-clear").click();
+    expect($("#events").textContent).not.toContain("History of");
+  });
+
   it("switches to the culture-region map mode and back", () => {
     const sel = $<HTMLSelectElement>("#overlay");
     for (const id of ["cultureRegion", "terrainPolitical"]) {

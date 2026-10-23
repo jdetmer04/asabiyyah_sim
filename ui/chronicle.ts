@@ -37,6 +37,8 @@ const KING_HOLD = 5;
 const UNITE_SHARE = 0.75;
 const UNITE_HOLD = 2;
 const UNITE_END = 0.5;
+/** City sizes whose first crossing is a chronicle line (the largest seen is ~29,000; Uruk c. 3000 BCE is put at ~40,000) */
+const CITY_MARKS = [10_000, 20_000, 30_000, 40_000];
 
 export interface Regions {
   /** Region per cell, -1 at sea */
@@ -129,6 +131,10 @@ export interface ChronicleSample {
   leader: Int32Array;
   leaderPeople: Float32Array;
   regionPeople: Float32Array;
+  /** The biggest standing city's cell, people and holder (-1, 0, 0 if none) */
+  bigCity: number;
+  bigCityPeople: number;
+  bigCityHolder: number;
 }
 
 export function takeSample(s: Readonly<DynamicState>, regions: Regions): ChronicleSample {
@@ -157,8 +163,21 @@ export function takeSample(s: Readonly<DynamicState>, regions: Regions): Chronic
       leader[r] = k;
       leaderPeople[r] = v;
     }
+  let bigCity = -1;
+  let bigCityPeople = 0;
+  for (const c of s.cities) {
+    if (c.abandonedYear !== null) continue;
+    const people = s.urban[c.cell] + s.residents[c.cell];
+    if (people > bigCityPeople) {
+      bigCity = c.cell;
+      bigCityPeople = people;
+    }
+  }
   return {
     year: s.year,
+    bigCity,
+    bigCityPeople,
+    bigCityHolder: bigCity >= 0 ? s.owner[bigCity] : 0,
     ids: Int32Array.from(live, (p) => p.id),
     people: Float32Array.from(live, (p) => people[p.id]),
     cells: Int32Array.from(live, (p) => cells[p.id]),
@@ -174,10 +193,12 @@ export type Ending = { cause: "absorbed"; by: number } | { cause: "collapsed" } 
 
 export type ChronicleEntry =
   /** Reached (or fell back to) a size class: 1 kingdom, 2 empire */
-  | { year: number; kind: "title"; polity: number; rank: 1 | 2; rising: boolean; cell: number }
+  | { year: number; kind: "title"; polity: number; rank: 1 | 2; rising: boolean; cell: number; first?: boolean }
   /** Took the kingship of a region, from `from` (0 = the first king there) */
   | { year: number; kind: "kingship"; region: number; polity: number; from: number; cell: number }
-  | { year: number; kind: "unite"; region: number; polity: number; cell: number }
+  | { year: number; kind: "unite"; region: number; polity: number; cell: number; first?: boolean }
+  /** The first city ever to reach `mark` people */
+  | { year: number; kind: "city"; cell: number; people: number; mark: number; polity: number }
   | { year: number; kind: "disunite"; region: number; polity: number; cell: number }
   /** A state that was ever a kingdom or bigger died */
   | {
@@ -228,6 +249,10 @@ export class Chronicler {
   private eventsRead = 0;
   private endings = new Map<number, Ending>();
   private takenWhole = new Map<number, { year: number; by: number }>();
+  /** Firsts: the highest title any state has reached, regions ever united, city marks passed */
+  private topRank = 0;
+  private everUnited = new Set<number>();
+  private cityMarks = 0;
 
   constructor(
     private readonly regionCount: number,
@@ -272,6 +297,9 @@ export class Chronicler {
     this.eventsRead = 0;
     this.endings = new Map();
     this.takenWhole = new Map();
+    this.topRank = 0;
+    this.everUnited = new Set();
+    this.cityMarks = 0;
   }
 
   private process(s: ChronicleSample, events: readonly SimEvent[]): void {
@@ -301,7 +329,10 @@ export class Chronicler {
           t.announced = rank;
           t.pendingCount = 0;
           // Rising to kingdom or empire for the first time, or falling from empire; falling to a small state, or regaining a title, isn't news.
-          if (rank > t.peakRank) out.push({ year: y, kind: "title", polity: id, rank: rank as 1 | 2, rising: true, cell: t.center });
+          if (rank > t.peakRank) {
+            out.push({ year: y, kind: "title", polity: id, rank: rank as 1 | 2, rising: true, cell: t.center, ...(rank > this.topRank ? { first: true } : {}) });
+            this.topRank = Math.max(this.topRank, rank);
+          }
           else if (from === 2 && rank === 1) out.push({ year: y, kind: "title", polity: id, rank: 1, rising: false, cell: t.center });
         }
       }
@@ -334,11 +365,17 @@ export class Chronicler {
         rt.uniteCount = lead === rt.uniteCandidate ? rt.uniteCount + 1 : 1;
         rt.uniteCandidate = lead;
         if (rt.uniteCount >= UNITE_HOLD) {
-          out.push({ year: y, kind: "unite", region: r, polity: lead, cell });
+          out.push({ year: y, kind: "unite", region: r, polity: lead, cell, ...(this.everUnited.has(r) ? {} : { first: true }) });
+          this.everUnited.add(r);
           rt.united = lead;
           rt.uniteCount = 0;
         }
       } else rt.uniteCount = 0;
+    }
+    // The first city of each size.
+    while (this.cityMarks < CITY_MARKS.length && s.bigCityPeople >= CITY_MARKS[this.cityMarks]) {
+      out.push({ year: y, kind: "city", cell: s.bigCity, people: s.bigCityPeople, mark: CITY_MARKS[this.cityMarks], polity: s.bigCityHolder });
+      this.cityMarks++;
     }
     // Endings from the event log, then obituaries for the states that were ever a kingdom or bigger.
     const died: number[] = [];
