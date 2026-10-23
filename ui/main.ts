@@ -22,7 +22,7 @@ import { FOOD_PER_PERSON } from "../sim/constants";
 // ?map=<name> loads public/maps/<name>.chmap (default near_east); ?map=test uses the synthetic map.
 const params = new URLSearchParams(location.search);
 const mapName = params.get("map") ?? "near_east";
-const seed = Number(params.get("seed") ?? 1);
+let seed = Number(params.get("seed") ?? 1);
 const loaded = mapName === "test" ? null : await loadMap(`${import.meta.env.BASE_URL}maps/${mapName}.chmap`);
 const paintEdits: PaintFile | null = loaded?.paintEdits ?? null;
 // The map as loaded; `map` is what's displayed, which the paint tool can edit.
@@ -586,6 +586,18 @@ playBtn.onclick = () => {
     scheduleStep();
   }
 };
-$<HTMLButtonElement>("#reset").onclick = () => send({ type: "reset", seed });
+const seedBox = $<HTMLInputElement>("#seed");
+seedBox.value = `${seed}`;
+/** Uses the seed in the box (and puts it in the URL, so the page can be reloaded or shared), then restarts. */
+function resetWithSeed(next: number): void {
+  seed = Number.isFinite(next) && next >= 0 ? Math.floor(next) : seed;
+  seedBox.value = `${seed}`;
+  const url = new URL(location.href);
+  url.searchParams.set("seed", `${seed}`);
+  history.replaceState(null, "", url);
+  send({ type: "reset", seed });
+}
+$<HTMLButtonElement>("#reset").onclick = () => resetWithSeed(Number(seedBox.value));
+$<HTMLButtonElement>("#new-seed").onclick = () => resetWithSeed(Math.floor(Math.random() * 1_000_000)); // UI only: the sim's randomness is seeded
 
 send({ type: "init", map, config, seed });
