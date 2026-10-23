@@ -25,7 +25,8 @@ npm test           # sim unit tests + milestone checks on the real map
 npm run typecheck  # also enforces no-DOM in sim/
 npm run batch -- --seeds 13-36                              # validation over seeds (Near East, 2,000 years)
 npm run batch -- --seeds 13-36 --config '{"adminReachKm":35}' # with overrides (the app's "Copy JSON")
-npm run batch -- --ablate --quick                           # each mechanism switched off, 8 seeds
+npm run batch -- --compare <saved batch> --config '<change>'  # paired before/after with z (the usual way to judge a change)
+npm run batch -- --ablate --quick                           # mechanisms still in doubt switched off, 8 seeds
 ```
 
 Batch reports go to `reports/` (git-ignored).
@@ -34,7 +35,7 @@ Map pipeline setup: see [tools/README.md](tools/README.md).
 
 ## Status
 
-Milestones 1–6 of the spec are done for Mesopotamia, the Near East map (with the Nile) is built and scored, and Phases 0 and 1 of the [roadmap](docs/ROADMAP.md) (cities, walls, war losses) are built. Current state and numbers: [docs/STATUS.md](docs/STATUS.md). What comes next: [docs/ROADMAP.md](docs/ROADMAP.md). The old per-milestone notes are in [docs/history/](docs/history/2026-10-18-milestones-1-6-near-east.md).
+Milestones 1–6 of the spec are done for Mesopotamia, the Near East map (with the Nile) is built and scored, and Phases 0-3 of the [roadmap](docs/ROADMAP.md) (cities, walls, war losses, varying harvests, pastoralists) are built. Current state and numbers: [docs/STATUS.md](docs/STATUS.md). What comes next: [docs/ROADMAP.md](docs/ROADMAP.md). The old per-milestone notes are in [docs/history/](docs/history/2026-10-18-milestones-1-6-near-east.md).
 
 The "Map" dropdown switches maps (listed in `public/maps/index.json`, which the
 pipeline updates); the default is the Near East. `?map=<name>` picks one directly,

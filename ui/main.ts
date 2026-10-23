@@ -2,6 +2,7 @@ import { defaultConfig, type SimConfig } from "../sim/config";
 import { cellAt, cellCenter, createGrid, vertexPosition } from "../sim/grid";
 import type { WorldMap } from "../sim/map";
 import { computeStatics } from "../sim/statics";
+import type { DerivedStatics } from "../sim/state";
 import { makeTestMap } from "../sim/testMap";
 import { nextFrame } from "./frame";
 import { loadMap } from "./mapFile";
@@ -47,10 +48,12 @@ const grid = createGrid(map.width, map.height);
   };
 }
 
-// The UI keeps its own copy of config and statics for static overlays; the
-// worker recomputes the same from the same config.
+// The UI keeps its own copy of config and statics for the overlays that need them (a few
+// map modes); the worker recomputes the same from the same config. Statics are computed
+// on first use after each config or map change, not on every slider event or paint stroke.
 const config: SimConfig = { ...defaultConfig };
-let statics = computeStatics(map, grid, config);
+let staticsCache: DerivedStatics | null = null;
+const getStatics = (): DerivedStatics => (staticsCache ??= computeStatics(map, grid, config));
 let fields: Fields | null = null;
 /** Inspected cell, or -1. */
 let selected = -1;
@@ -200,7 +203,7 @@ let current: Overlay = overlays[0];
 function showOverlay(): void {
   const cam = renderer.camera;
   const reference = selected >= 0 ? selected : cellAt(grid, cam.cx, cam.cy);
-  const values = current.values({ map, grid, statics, fields, config, reference });
+  const values = current.values({ map, grid, get statics() { return getStatics(); }, fields, config, reference });
   const style = current.style(values, map);
   renderer.setOverlay(values, style);
   if (style.palette === Palette.Political || style.palette === Palette.TerrainPolitical) {
@@ -248,7 +251,7 @@ const urbanPlot = new TimePlot($("#urban-plot"), (v) => `${(v * 100).toFixed(1)}
 
 function applyConfig(changes: Partial<SimConfig>): void {
   Object.assign(config, changes);
-  statics = computeStatics(map, grid, config);
+  staticsCache = null;
   send({ type: "setConfig", changes });
   showOverlay();
 }
@@ -281,7 +284,7 @@ const paint = new PaintTool(
     renderer,
     mapChanged(m) {
       map = m;
-      statics = computeStatics(map, grid, config);
+      staticsCache = null;
       showOverlay();
       showCataracts();
     },
