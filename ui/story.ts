@@ -13,7 +13,7 @@ export interface StoryContext {
   hexKm: number;
   /** A cell's name ("" at sea) */
   place: (cell: number) => string;
-  /** "the land of X" for a cell, or "" */
+  /** The name of a cell's region (ui/chronicle.ts), or "" */
   region: (cell: number) => string;
   /** A polity's swatch and name, as HTML */
   polity: (id: number) => string;
@@ -23,7 +23,7 @@ export interface StoryContext {
   title: (cells: number, center: number) => string;
   /** The cell a polity is named after (-1 if unknown) */
   namesake: (id: number) => number;
-  /** Regions (as "the land of X") a polity holds the kingship of, and has united, as of now */
+  /** Names of the regions a polity holds the kingship of, and has united, as of now */
   kingships: (id: number) => string[];
   unities: (id: number) => string[];
   /** The cell's insecurity, 0..1 (fields) */
@@ -33,6 +33,8 @@ export interface StoryContext {
 
 const ago = (years: number) => (years <= 1 ? "this year" : `${years} years ago`);
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+/** "the land of X", or "the lands of X, Y and Z" */
+const lands = (names: string[]) => `the land${names.length > 1 ? "s" : ""} of ${list(names)}`;
 
 /** What the land is like, from the map. */
 function terrain(c: CellInfo): string {
@@ -91,7 +93,7 @@ export function storyHtml(c: CellInfo, o: StoryContext): string {
 
   // The place and its people.
   const city = c.city;
-  let head = `<b>${o.place(c.cell)}</b>${region ? `, in ${region}` : ""}: ${terrain(c)}.`;
+  let head = `<b>${o.place(c.cell)}</b>${region ? `, in ${lands([region])}` : ""}: ${terrain(c)}.`;
   if (city) {
     const people = city.urban + city.residents;
     if (city.abandonedYear !== null || people < 100) head += ` The ruins of a city founded in year ${city.foundedYear}.`;
@@ -114,11 +116,13 @@ export function storyHtml(c: CellInfo, o: StoryContext): string {
       `Ruled by ${o.polity(p.id)}, ${o.title(p.cells, p.center)} of ${fmtBig(p.population)} people` +
       // Name the capital only when the state isn't already named after it, and it isn't here.
       `${p.center !== c.cell && p.center !== o.namesake(p.id) ? ` from ${o.place(p.center)}` : ""}: ${o.origin(p.id)}.`;
-    if (unities.length) rule += ` It has united ${list(unities)}.`;
-    if (kings.length) rule += ` It holds the kingship of ${list(kings)}.`;
+    if (unities.length) rule += ` It has united ${lands(unities)}.`;
+    if (kings.length) rule += ` It holds the kingship of ${lands(kings)}.`;
     const a = p.breakdown.meanAsabiyya;
     rule += ` ${a >= 0.5 ? "Its people are fiercely loyal" : a >= 0.35 ? "Its cohesion is steady" : a >= 0.25 ? "Its cohesion is waning" : "Its cohesion has frayed"}`;
-    rule += p.warDebt > 1 ? `, and it is still paying for heavy losses in war.` : ".";
+    // War losses still owed, relative to its people: most states owe some, so only a large debt is news.
+    const debt = p.warDebt / Math.max(p.population, 1);
+    rule += debt >= 1 ? ", and its wars have bled it white." : debt >= 0.5 ? ", and it is still paying for heavy losses in war." : debt >= 0.2 ? ", and it is recovering from recent wars." : ".";
     out.push(`<p>${rule}</p>`);
   } else if (c.Ymax > 0) out.push(`<p>No state rules here.</p>`);
 

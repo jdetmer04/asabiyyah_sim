@@ -532,7 +532,8 @@ function chronicleText(c: ChronicleEntry): string {
       return `The unity of ${land(c.region)} under ${swatch(c.polity)} ends`;
     case "obit": {
       const end = c.ending.cause === "absorbed" ? `Absorbed by ${swatch(c.ending.by)}.` : c.ending.cause === "outsiders" ? `Overthrown by outsiders, ${swatch(c.ending.by)}.` : "Collapsed.";
-      const kings = c.kingships.length ? ` Held the kingship of ${[...new Set(c.kingships)].map(land).join(", ")}.` : "";
+      const ks = [...new Set(c.kingships)].map((r) => regionNames[r] ?? `#${r}`);
+      const kings = ks.length ? ` Held the kingship of the land${ks.length > 1 ? "s" : ""} of ${ks.length > 1 ? `${ks.slice(0, -1).join(", ")} and ${ks[ks.length - 1]}` : ks[0]}.` : "";
       return (
         `<b>Fall of ${swatch(c.polity)}</b> (years ${c.born}–${c.year}): at its height ${c.peakRank === 2 ? "an empire" : "a kingdom"} of ` +
         `${fmtBig(c.peakPeople)} people and ${fmtBig(km2(c.peakCells))} km².${kings} ${end}`
@@ -782,13 +783,13 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       year: fields?.year ?? 0,
       hexKm: map.hexKm,
       place: (cell) => names.cell(cell),
-      region: (cell) => (regions && regions.of[cell] >= 0 ? land(regions.of[cell]) : ""),
+      region: (cell) => (regions && regions.of[cell] >= 0 ? regionNames[regions.of[cell]] : ""),
       polity: swatch,
       origin: (id) => polityOrigin(names, id),
       title: (cells, center) => polityTitle(cells, map.hexKm, (fields?.cityAt[center] ?? 0) > 0),
       namesake: (id) => names.get(id)?.place ?? -1,
-      kingships: (id) => [...kings.entries()].filter(([, k]) => k === id).map(([r]) => land(r)),
-      unities: (id) => [...united.entries()].filter(([, k]) => k === id).map(([r]) => land(r)),
+      kingships: (id) => [...kings.entries()].filter(([, k]) => k === id).map(([r]) => regionNames[r]),
+      unities: (id) => [...united.entries()].filter(([, k]) => k === id).map(([r]) => regionNames[r]),
       insecurity: fields?.insecurity[c.cell] ?? 0,
       fmtBig,
     });
