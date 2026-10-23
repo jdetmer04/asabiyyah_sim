@@ -1,0 +1,111 @@
+// @vitest-environment happy-dom
+/**
+ * App smoke test: loads the real UI (ui/main.ts) and the real sim worker
+ * (ui/simWorker.ts, run in-process) on the synthetic map, with stand-ins
+ * only for what happy-dom lacks: WebGL2 (a no-op context), ResizeObserver
+ * and the Worker thread. It catches what unit tests can't: main.ts failing
+ * at load (Oct 23: a variable read before its declaration stopped the whole
+ * app) and the worker and UI disagreeing about messages. It can't check
+ * what the map looks like.
+ */
+import { readFileSync } from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+
+/** A WebGL2 context that accepts every call: any property is a function returning another such stand-in; CAPS names are constants. */
+const noop = (): unknown =>
+  new Proxy(function () {}, {
+    get: (_t, k) => (k === Symbol.toPrimitive ? () => 1 : typeof k === "string" && /^[A-Z_0-9]+$/.test(k) ? 1 : noop()),
+    apply: () => noop(),
+  });
+
+const until = async (ok: () => boolean, ms = 30_000) => {
+  const end = Date.now() + ms;
+  while (!ok()) {
+    if (Date.now() > end) throw new Error("timed out");
+    await new Promise((r) => setTimeout(r, 20));
+  }
+};
+const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+
+describe("the app on the synthetic map", () => {
+  beforeAll(async () => {
+    const html = readFileSync("index.html", "utf8");
+    document.body.innerHTML = html.slice(html.indexOf("<body>") + 6, html.indexOf("</body>")).replace(/<script[\s\S]*?<\/script>/g, "");
+    history.replaceState(null, "", "/?map=test&seed=3");
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind === "webgl2" ? noop() : (getContext as (...a: unknown[]) => unknown).call(this, kind, ...rest);
+    } as typeof getContext;
+    Object.assign(globalThis, {
+      ResizeObserver: class {
+        observe() {}
+        disconnect() {}
+      },
+      fetch: async () => ({ ok: false, json: async () => ({}) }),
+      // happy-dom has no Option constructor.
+      Option: function (text = "", value?: string, _defaultSelected = false, selected = false) {
+        const o = document.createElement("option");
+        o.textContent = text;
+        o.value = value ?? text;
+        o.selected = selected;
+        return o;
+      },
+    });
+
+    // The worker, in-process: simWorker.ts reads `self` once at import, so give it its own.
+    let toUi: ((e: { data: unknown }) => void) | null = null;
+    const workerSelf = {
+      onmessage: null as ((e: { data: unknown }) => void) | null,
+      postMessage: (data: unknown) => setTimeout(() => toUi?.({ data })),
+    };
+    const realSelf = Object.getOwnPropertyDescriptor(globalThis, "self");
+    Object.defineProperty(globalThis, "self", { value: workerSelf, configurable: true, writable: true });
+    await import("./simWorker");
+    if (realSelf) Object.defineProperty(globalThis, "self", realSelf);
+    Object.assign(globalThis, {
+      Worker: class {
+        set onmessage(f: (e: { data: unknown }) => void) {
+          toUi = f;
+        }
+        postMessage(data: unknown) {
+          setTimeout(() => workerSelf.onmessage?.({ data }));
+        }
+      },
+    });
+
+    await import("./main");
+    await until(() => !$<HTMLButtonElement>("#play").disabled);
+  });
+
+  it("starts: the controls, map modes and parameter groups are built", () => {
+    expect($<HTMLSelectElement>("#overlay").options.length).toBeGreaterThan(20);
+    expect(document.querySelectorAll("#params details").length).toBeGreaterThan(5);
+    expect([...document.querySelectorAll("#params details")].every((d) => !(d as HTMLDetailsElement).open)).toBe(true);
+  });
+
+  it("plays, and fills the leaders, the chronicle and the place panel", async () => {
+    $<HTMLSelectElement>("#speed").value = "5@0"; // fastest: 5 years a frame
+    $<HTMLButtonElement>("#play").click();
+    await until(() => Number($("#year").textContent!.replace(/\D/g, "")) >= 150);
+    $<HTMLButtonElement>("#play").click();
+    expect($("#board").textContent).not.toContain("Nothing yet");
+    for (const tab of ["cities", "records", "polities"]) {
+      $<HTMLButtonElement>(`#board-tabs button[data-tab="${tab}"]`).click();
+      expect($("#board").textContent, tab).not.toMatch(/undefined|NaN/);
+    }
+    const item = $<HTMLLIElement>("#events li[data-k]");
+    expect(item).not.toBeNull();
+    item.click();
+    await until(() => !$("#story").textContent!.includes("Click a cell"));
+    expect($("#story").textContent).not.toMatch(/undefined|NaN/);
+  });
+
+  it("switches to the culture-region map mode and back", () => {
+    const sel = $<HTMLSelectElement>("#overlay");
+    for (const id of ["cultureRegion", "terrainPolitical"]) {
+      sel.value = id;
+      sel.dispatchEvent(new Event("change"));
+    }
+    expect($("#legend").textContent).toContain("polity");
+  });
+});
