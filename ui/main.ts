@@ -102,10 +102,19 @@ renderer.onDraw = () => {
   for (const { lm, el } of siteEls) place(el, lm.x, lm.y);
   for (const { x, y, el } of cataractEls) place(el, x, y);
   for (const { x, y, el } of windEls) place(el, x, y);
-  for (const m of cityEls.values()) {
+  // City names, biggest first; a name that would overlap a bigger city's is skipped. Smaller ones appear as you zoom in.
+  const taken: [number, number, number, number][] = [];
+  const byPeople = [...cityEls.values()].sort((a, b) => b.people - a.people);
+  for (const m of byPeople) {
     place(m.el, m.x, m.y);
-    // Names of big cities first; smaller ones appear as you zoom in.
-    const shown = m.people * cam.zoom * cam.zoom >= CITY_LABEL_SCALE;
+    let shown = m.people * cam.zoom * cam.zoom >= CITY_LABEL_SCALE;
+    if (shown) {
+      const x0 = (m.x - cam.cx) * cam.zoom + cam.width / 2 + m.size / 2 + 3;
+      const y0 = (m.y - cam.cy) * cam.zoom + cam.height / 2 - CITY_LABEL_HEIGHT / 2;
+      const r: [number, number, number, number] = [x0, y0, x0 + m.label.textContent!.length * CITY_LABEL_CHAR_WIDTH, y0 + CITY_LABEL_HEIGHT];
+      shown = !taken.some((t) => r[0] < t[2] && t[0] < r[2] && r[1] < t[3] && t[1] < r[3]);
+      if (shown) taken.push(r);
+    }
     m.label.style.display = shown ? "" : "none";
     if (shown) place(m.label, m.x, m.y);
   }
@@ -115,9 +124,12 @@ citiesBox.onchange = () => {
 };
 
 // City markers: a dot per standing city, area proportional to its people; capitals in gold; named (ui/names.ts).
-const cityEls = new Map<number, { x: number; y: number; el: HTMLDivElement; label: HTMLDivElement; people: number }>();
+const cityEls = new Map<number, { x: number; y: number; el: HTMLDivElement; label: HTMLDivElement; people: number; size: number }>();
 /** A city's name shows when people × zoom² reaches this (zoom in screen px per hex): ~2,500 people at the fitted Near East view, ~400 at zoom 10. */
 const CITY_LABEL_SCALE = 40_000;
+/** Estimated label box for the overlap test (11px italic; measuring each label would force a layout on every draw) */
+const CITY_LABEL_CHAR_WIDTH = 6.5;
+const CITY_LABEL_HEIGHT = 14;
 function showCities(f: Fields): void {
   const capitals = new Set(f.capitals);
   const seen = new Set<number>();
@@ -133,13 +145,14 @@ function showCities(f: Fields): void {
       const label = document.createElement("div");
       label.className = "city-label";
       citiesLayer.append(el, label);
-      m = { x, y, el, label, people: 0 };
+      m = { x, y, el, label, people: 0, size: 0 };
       cityEls.set(c, m);
     }
     const size = Math.max(4, Math.min(30, 3 * Math.sqrt(u / 300)));
     m.el.style.width = m.el.style.height = `${size.toFixed(1)}px`;
     m.el.classList.toggle("capital", capitals.has(c));
     m.people = u;
+    m.size = size;
     m.label.textContent = names.cell(c);
     m.label.style.marginLeft = `${(size / 2 + 3).toFixed(1)}px`; // just right of the dot
     m.label.classList.toggle("capital", capitals.has(c));
@@ -155,9 +168,12 @@ function showCities(f: Fields): void {
   }
   renderer.requestDraw();
 }
-labelsBox.onchange = () => {
-  labelsLayer.style.display = labelsBox.checked ? "" : "none";
+// The Sites box hides only the site names (cataracts and wind arrows share the layer).
+const showSites = () => {
+  for (const { el } of siteEls) el.style.display = labelsBox.checked ? "" : "none";
 };
+labelsBox.onchange = showSites;
+showSites();
 
 // Cataract marks (per vertex) are drawn as markers on the labels layer.
 let cataractEls: { x: number; y: number; el: HTMLDivElement }[] = [];
@@ -606,6 +622,15 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
   }
 };
 
+
+// Space plays and pauses (as in grand strategy games), unless typing in a field.
+window.addEventListener("keydown", (e) => {
+  if (e.code !== "Space" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target as HTMLElement;
+  if (t.isContentEditable || (t instanceof HTMLInputElement && t.type !== "checkbox" && t.type !== "range") || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return;
+  e.preventDefault(); // no page scroll, and no second toggle from a focused button
+  playBtn.click();
+});
 
 playBtn.onclick = () => {
   playing = !playing;
