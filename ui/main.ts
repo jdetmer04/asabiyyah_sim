@@ -12,7 +12,8 @@ import type { PaintFile } from "./paintEdits";
 import { buildParamPanel } from "./params";
 import { TimePlot } from "./plot";
 import type { SimEvent, SimStats } from "../sim/index";
-import { explainHtml, swatch } from "./explain";
+import { explainHtml, setLabels, swatch } from "./explain";
+import { cellNames, PolityNames, polityOrigin, polityTitle, type CityRecord } from "./names";
 import type { Fields, FromWorker, ToWorker } from "./protocol";
 import { borderLines } from "./render/edgeLayer";
 import { Palette, type HexStyle } from "./render/hexLayer";
@@ -415,6 +416,11 @@ const EVENT_TYPES: { type: SimEvent["type"]; label: string; on: boolean }[] = [
 const eventsEl = $<HTMLOListElement>("#events");
 const MAX_SHOWN = 300;
 let events: SimEvent[] = [];
+let cities: CityRecord[] = [];
+/** Place and polity names for this run (ui/names.ts); empty until the worker sends the run's year-0 culture. */
+const names = new PolityNames(grid, []);
+setLabels((id) => names.name(id), (cell) => names.cell(cell));
+const place = (cell: number) => names.cell(cell) || `cell ${cell}`;
 
 for (const t of EVENT_TYPES) {
   const label = document.createElement("label");
@@ -433,17 +439,18 @@ for (const t of EVENT_TYPES) {
 function eventText(e: SimEvent): string {
   switch (e.type) {
     case "founded":
-      return `${swatch(e.polity)} founded`;
+      return `${swatch(e.polity)} founded at ${place(e.center)}`;
     case "split":
-      return `${swatch(e.polity)} split from ${swatch(e.parent)} (${e.cells.length} cells)`;
+      return `${swatch(e.polity)} revolted from ${swatch(e.parent)} (${e.cells.length} cells)`;
     case "absorbed":
       return `${swatch(e.polity)} absorbed by ${swatch(e.by)}`;
     case "died":
       return `${swatch(e.polity)} collapsed`;
     case "centerMoved":
-      return `${swatch(e.polity)} moved its capital`;
+      return `${swatch(e.polity)} moved its capital from ${place(e.from)} to ${place(e.to)}`;
     case "sacked":
-      return `${swatch(e.polity)} sacked city #${e.city} of ${swatch(e.from)} (${fmtBig(e.lost)} people lost)`;
+      // "of X" is left out when the city is the one its holder is named after.
+      return `${swatch(e.polity)} sacked ${place(e.center)}${names.get(e.from)?.place === e.center ? "" : `, a city of ${swatch(e.from)}`} (${fmtBig(e.lost)} people lost)`;
     case "takeover":
       return e.whole
         ? `Outsiders took over ${swatch(e.parent)}: a new dynasty, ${swatch(e.polity)}`
@@ -509,6 +516,11 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       for (const p of plots) p.plot.push(stats.year, p.value(stats));
     }
     events = msg.events.replace ? msg.events.items : events.concat(msg.events.items);
+    cities = msg.cities.replace ? msg.cities.items : cities.concat(msg.cities.items);
+    if (msg.events.replace) names.reset();
+    const capitalOf = new Map<number, number>();
+    for (let k = 0; k < fields.capitals.length; k++) capitalOf.set(fields.capitalIds[k], fields.capitals[k]);
+    names.sync(events, cities, (id) => capitalOf.get(id) ?? -1);
     renderEvents();
 
     scrub.max = String(msg.maxYear);
@@ -534,10 +546,13 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       }
     }
     if (playing) scheduleStep();
+  } else if (msg.type === "world") {
+    names.reset(cellNames(map.land, msg.culture, msg.seed));
   } else if (msg.type === "cell") {
     const c = msg.info;
     const row = Math.floor(c.cell / grid.width);
     const rows: [string, string][] = [
+      ["place", c.land ? names.cell(c.cell) : "—"],
       ["cell", `${c.cell} (${c.cell - row * grid.width}, ${row})`],
       ...(map.lat && map.lon
         ? ([["lat, lon", `${map.lat[c.cell].toFixed(2)}, ${map.lon[c.cell].toFixed(2)}`]] as [string, string][])
@@ -558,15 +573,14 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       ["culture", c.culture.map((x) => x.toFixed(2)).join(", ")],
       ["frontier strength", c.frontier.toFixed(2)],
       ["culture vs capital", c.owner ? c.cultureToCapital.toFixed(2) : "—"],
-      ["owner", c.owner ? `#${c.owner}` : "unclaimed"],
+      ["owner", c.owner ? swatch(c.owner) : "unclaimed"],
       ["owner's Π here", fmt(c.proj)],
     ];
     if (c.polity) {
       const p = c.polity;
       rows.push(
-        ["polity center", `${p.center}`],
-        ["founded", `year ${p.birthYear}`],
-        ["split from", p.parentId ? `#${p.parentId}` : "—"],
+        ["polity", `${polityTitle(p.cells, map.hexKm, fields?.cityAt[p.center] ? true : false)}: ${polityOrigin(names, p.id)}`],
+        ["capital", `${place(p.center)} (cell ${p.center})`],
         ["polity power", fmt(p.power)],
         ["polity cells", `${p.cells}`],
         ["polity people", fmtBig(p.population)],

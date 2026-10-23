@@ -25,6 +25,10 @@ Raw WebGL2, no framework (decided over PixiJS, Oct 2026). `ui/render/`:
 
 Sizes (Oct 21, before Phase 3; the ~3.6 MB / ~143 MB figures above are current, see checks/milestone5.test.ts and STATUS.md): a snapshot was 85 bytes per cell with Phase 2 (77 before; the budget test then allowed 88), ~2.8 MB on the Near East map. The timeline keeps one every 50 years for the last 500 years and one every 200 before that: ~120 MB for 6,000 years then. Scrubbing far back replays up to 200 years (~2 s). The memory budget in the test is 150 MB.
 
+## Names
+
+`ui/names.ts` (display only; decisions.md, "Story layer"). The worker posts a `world` message (seed, year-0 culture) on init and reset; the UI builds the cell-name table from it. State messages carry city records (cell, founding year) incrementally like events, plus `capitalIds` next to `capitals`. `PolityNames.sync` reads events, cities and capitals and is reset whenever the event list is replaced (a seek or config change can rewrite the future, and ids with it). `explain.ts`'s `swatch` shows names through `setLabels`; the id is in the tooltip.
+
 ## Milestone checks
 
 `checks/*.test.ts` run the sim on `public/maps/*.chmap` and assert each milestone's exit criteria; they run with `npm test`. Besides the milestone files: `neareast.test.ts` (map structure, Egypt scored), `statehash.test.ts` (four pinned full-state hashes, two with mechanisms off; Mesopotamia seed 7 at 600 years, Near East seed 3 at 300), `determinism.test.ts` (no `Math.random` or clocks in sim source), `ui.test.ts` (headless overlay smoke test), `docs.test.ts` (docs links, the docs table of contents, the core-rules index, size caps on CLAUDE.md and STATUS.md).

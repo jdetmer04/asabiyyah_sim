@@ -11,8 +11,15 @@ const ctx = self as unknown as {
 let timeline: Timeline | null = null;
 let map: WorldMap | null = null;
 let config: Partial<SimConfig> = {};
-/** How many events the UI already has. */
+/** How many events and cities the UI already has. */
 let sentEvents = 0;
+let sentCities = 0;
+
+/** Posts the run's year-0 culture, which place names are built from (call right after init or reset). */
+function postWorld(seed: number): void {
+  if (!timeline) return;
+  ctx.postMessage({ type: "world", seed, culture: timeline.sim.state.culture.map((c) => c.slice()) });
+}
 
 /** Posts the current state; `replace` resends full events and stats history (after reset or seek). */
 function postState(replace: boolean): void {
@@ -21,6 +28,9 @@ function postState(replace: boolean): void {
   const events = timeline.events();
   const items = replace ? events : events.slice(sentEvents);
   sentEvents = events.length;
+  const cities = sim.state.cities;
+  const newCities = (replace ? cities : cities.slice(sentCities)).map((c) => ({ cell: c.cell, foundedYear: c.foundedYear }));
+  sentCities = cities.length;
   const fields = fieldsOf(sim);
   ctx.postMessage(
     {
@@ -30,6 +40,7 @@ function postState(replace: boolean): void {
       maxYear: timeline.maxYear,
       events: { replace, items },
       history: replace ? timeline.statsHistory() : undefined,
+      cities: { replace, items: newCities },
     },
     fieldBuffers(fields),
   );
@@ -42,11 +53,13 @@ ctx.onmessage = (e) => {
       map = msg.map;
       config = { ...msg.config };
       timeline = new Timeline(init(map, config, msg.seed));
+      postWorld(msg.seed);
       postState(true);
       break;
     case "reset":
       if (!map) return;
       timeline = new Timeline(init(map, config, msg.seed));
+      postWorld(msg.seed);
       postState(true);
       break;
     case "step":

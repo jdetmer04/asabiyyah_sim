@@ -70,7 +70,9 @@ Writing and administration lengthen λ and spread through connected population; 
 
 ### Phase 7: Story layer (alongside the above, never steering it)
 
-- Polity and city names from the culture vector; a per-polity chronicle from lineage, events and city captures.
+- Done (Oct 23, ahead of order): place and polity names from year-0 culture, dynasty ordinals, size titles (`ui/names.ts`).
+- Next for watchability (Jack's plan, Oct 23): leaderboards and records, sampled every 5 years in the worker (not per post, which depends on playback speed), truncated on seek; then a chronicle filter (big sacks, takeovers, "kingship passed to X" when the top polity changes; gains from per-polity cell counts per sample, since cell transfers aren't events). Candidates: obituaries, a hegemon ribbon under the scrubber, lineage colours, map labels (needs a human look).
+- Later: a per-polity chronicle from lineage, events and city captures.
 - Later: an LLM-written chronicle over the event log; save and load runs and shareable links; a ~5000 BCE start with settlement spreading from Eridu and Abydos.
 
 ## Targets and guards

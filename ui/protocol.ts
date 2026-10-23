@@ -1,3 +1,4 @@
+import type { CityRecord } from "./names";
 import type { CellInfo, SimConfig, SimEvent, SimStats, WorldMap } from "../sim/index";
 
 /** Messages between the UI thread and the sim worker. */
@@ -46,6 +47,8 @@ export interface Fields {
   outsiders: Float32Array;
   /** Capital cell of every living polity */
   capitals: Int32Array;
+  /** The polity id of each entry in `capitals` */
+  capitalIds: Int32Array;
   /** The year these fields describe */
   year: number;
 }
@@ -64,5 +67,9 @@ export type FromWorker =
       events: { replace: boolean; items: SimEvent[] };
       /** Full stats history up to the current year, sent with `replace`. */
       history?: SimStats[];
+      /** Cities founded so far (ruins included), in id order; like `events`, full with `replace`, else only new ones. */
+      cities: { replace: boolean; items: CityRecord[] };
     }
+  /** Sent on init and reset, before the first state: what the run's place names are built from (ui/names.ts). */
+  | { type: "world"; seed: number; culture: Float32Array[] }
   | { type: "cell"; info: CellInfo };
