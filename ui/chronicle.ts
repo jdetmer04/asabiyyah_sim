@@ -52,9 +52,11 @@ export interface Regions {
  * region is one connected area. (Nearest by culture vector was tried first
  * and rejected: a borderland's blend of two seeds can sit closest to a third,
  * distant one, which scattered 1,593 Near East cells into stray pieces.)
- * Cells no seed reaches fall back to the seed nearest their culture.
+ * Land no seed reaches (islands: culture spreads over land only, so their
+ * culture is empty) takes the region of the nearest reachable land, counted
+ * in hex steps across sea.
  */
-export function cultureRegions(map: WorldMap, grid: HexGrid, moveGraph: MoveGraph, culture: ArrayLike<number>[]): Regions {
+export function cultureRegions(map: WorldMap, grid: HexGrid, moveGraph: MoveGraph): Regions {
   const land = map.land;
   const seeds = map.cultureSeeds ?? [];
   const n = land.length;
@@ -66,23 +68,13 @@ export function cultureRegions(map: WorldMap, grid: HexGrid, moveGraph: MoveGrap
   if (seeds.length === 0) return whole();
   const { s } = hexScale(map.hexKm);
   const dist = seeds.map((seed) => seedDistances(map, grid, moveGraph, seed, s));
-  const cultureDist = (i: number, k: number) => {
-    const c = seeds[k].culture;
-    return (culture[0][i] - c[0]) ** 2 + (culture[1][i] - c[1]) ** 2 + (culture[2][i] - c[2]) ** 2;
-  };
-  /** The allowed seed nearest by terrain, else by culture; ties go to the lower seed. */
+  /** The allowed seed nearest by terrain (ties go to the lower seed), or -1 if none reaches the cell. */
   const nearest = (i: number, allowed: (k: number) => boolean) => {
     let best = -1;
     let bd = Infinity;
     for (let k = 0; k < seeds.length; k++)
       if (allowed(k) && dist[k][i] < bd) {
         bd = dist[k][i];
-        best = k;
-      }
-    if (best >= 0) return best;
-    for (let k = 0; k < seeds.length; k++)
-      if (allowed(k) && cultureDist(i, k) < bd) {
-        bd = cultureDist(i, k);
         best = k;
       }
     return best;
@@ -92,7 +84,7 @@ export function cultureRegions(map: WorldMap, grid: HexGrid, moveGraph: MoveGrap
   for (let i = 0; i < n; i++) {
     if (!land[i]) continue;
     seedOf[i] = nearest(i, () => true);
-    count[seedOf[i]]++;
+    if (seedOf[i] >= 0) count[seedOf[i]]++;
   }
   const kept = (k: number) => count[k] >= MIN_REGION_CELLS;
   if (!count.some((_, k) => kept(k))) return whole();
@@ -104,7 +96,25 @@ export function cultureRegions(map: WorldMap, grid: HexGrid, moveGraph: MoveGrap
       index[k] = cultures.length;
       cultures.push(seeds[k].culture.slice(0, 3));
     }
-  for (let i = 0; i < n; i++) if (land[i]) of[i] = index[kept(seedOf[i]) ? seedOf[i] : nearest(i, kept)];
+  for (let i = 0; i < n; i++) if (land[i] && seedOf[i] >= 0) of[i] = index[kept(seedOf[i]) ? seedOf[i] : nearest(i, kept)];
+  // Unreached land: breadth-first from all reached land (in cell order, so ties resolve the same way), across sea and land.
+  const queue: number[] = [];
+  const from = new Int32Array(n).fill(-1);
+  for (let i = 0; i < n; i++)
+    if (of[i] >= 0) {
+      from[i] = of[i];
+      queue.push(i);
+    }
+  for (let q = 0; q < queue.length; q++) {
+    const u = queue[q];
+    for (let d = 0; d < 6; d++) {
+      const v = grid.neighbors[u * 6 + d];
+      if (v < 0 || from[v] >= 0) continue;
+      from[v] = from[u];
+      queue.push(v);
+    }
+  }
+  for (let i = 0; i < n; i++) if (land[i] && of[i] < 0) of[i] = from[i];
   return { of, cultures };
 }
 

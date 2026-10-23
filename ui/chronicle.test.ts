@@ -11,7 +11,7 @@ describe("culture regions", () => {
       const map = loadMap(name);
       const sim = init(map, {}, 13);
       const grid = createGrid(map.width, map.height);
-      const r = cultureRegions(map, grid, sim.statics.moveGraph, sim.state.culture);
+      const r = cultureRegions(map, grid, sim.statics.moveGraph);
       const count = new Array(r.cultures.length).fill(0);
       for (let i = 0; i < map.land.length; i++) {
         if (!map.land[i]) expect(r.of[i]).toBe(-1);
@@ -46,7 +46,7 @@ describe("culture regions", () => {
   it("is one region without seeds", () => {
     const map = { ...makeTestMap(), cultureSeeds: [] };
     const sim = init(map, {}, 1);
-    const r = cultureRegions(map, createGrid(map.width, map.height), sim.statics.moveGraph, sim.state.culture);
+    const r = cultureRegions(map, createGrid(map.width, map.height), sim.statics.moveGraph);
     expect(r.cultures.length).toBe(1);
     for (let i = 0; i < map.land.length; i++) expect(r.of[i]).toBe(map.land[i] ? 0 : -1);
   });
@@ -55,7 +55,7 @@ describe("culture regions", () => {
 describe("chronicle on a Mesopotamia run", () => {
   const map = loadMap("mesopotamia");
   const t = new Timeline(init(map, {}, 7));
-  const regions = cultureRegions(map, createGrid(map.width, map.height), t.sim.statics.moveGraph, t.sim.state.culture);
+  const regions = cultureRegions(map, createGrid(map.width, map.height), t.sim.statics.moveGraph);
   const born = (id: number) => t.sim.state.polities[id - 1].birthYear;
   const ch = new Chronicler(regions.cultures.length, map.hexKm, born);
   // As the worker does: a sample after every year, taken on chronicle years.

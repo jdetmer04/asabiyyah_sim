@@ -35,7 +35,7 @@ function start(seed: number): void {
   timeline = new Timeline(init(map!, config, seed));
   records = new RecordBook();
   const sim = timeline.sim;
-  regions = cultureRegions(map!, createGrid(map!.width, map!.height), sim.statics.moveGraph, sim.state.culture);
+  regions = cultureRegions(map!, createGrid(map!.width, map!.height), sim.statics.moveGraph);
   chronicle = new Chronicler(regions.cultures.length, map!.hexKm, (id) => sim.state.polities[id - 1].birthYear);
   sample();
   postWorld(seed);
