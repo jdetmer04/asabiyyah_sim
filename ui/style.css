@@ -384,6 +384,21 @@ body.painting canvas {
   text-shadow: 0 0 2px #000;
   pointer-events: none;
 }
+#story p {
+  margin: 0.3rem 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#explain-box,
+#inspect-box {
+  margin-top: 0.4rem;
+}
+#explain-box summary,
+#inspect-box summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: #aaa;
+}
 #explain p {
   margin: 0.3rem 0;
   font-size: 12px;

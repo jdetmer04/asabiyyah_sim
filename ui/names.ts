@@ -341,7 +341,7 @@ export function polityOrigin(names: PolityNames, id: number): string {
   const nth = p.ordinal > 1 ? `the ${ordinalWord(p.ordinal)} state seated at ${names.cell(p.place)}, ` : "";
   switch (p.origin) {
     case "founded":
-      return `${nth}founded year ${p.birthYear}`;
+      return `${nth}founded in year ${p.birthYear}`;
     case "split":
       return `${nth}a revolt from ${names.name(p.parent)} in year ${p.birthYear}`;
     case "takeover":

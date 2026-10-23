@@ -33,6 +33,10 @@ Leaders and records: `ui/leaderboard.ts`. The worker steps one year at a time, c
 
 Chronicle: `ui/chronicle.ts`. The worker builds culture regions at the start of a run and adds a `takeSample` every 5 years to a `Chronicler`, which turns samples plus the event log into entries; state messages carry them like events. `setConfig` calls `truncateAfter`, which drops later samples and replays the rest (the chronicle is a pure function of samples and events). The UI rebuilds the same regions from the `world` message for names and the inspector's region row, and merges entries with headline events by year.
 
+## Place panel
+
+`ui/story.ts` (`storyHtml`) is the default view of a clicked cell; `ui/explain.ts` (the equations) and the cell table sit in collapsed `<details>` under it. Both read the same `CellInfo` query; the story also gets names, regions, current kings and unities (from the chronicle) and the cell's insecurity through a `StoryContext`.
+
 ## Milestone checks
 
 `checks/*.test.ts` run the sim on `public/maps/*.chmap` and assert each milestone's exit criteria; they run with `npm test`. Besides the milestone files: `neareast.test.ts` (map structure, Egypt scored), `statehash.test.ts` (four pinned full-state hashes, two with mechanisms off; Mesopotamia seed 7 at 600 years, Near East seed 3 at 300), `determinism.test.ts` (no `Math.random` or clocks in sim source), `ui.test.ts` (headless overlay smoke test), `docs.test.ts` (docs links, the docs table of contents, the core-rules index, size caps on CLAUDE.md and STATUS.md).

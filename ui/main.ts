@@ -16,6 +16,7 @@ import { explainHtml, setLabels, swatch } from "./explain";
 import { RECORD_EVERY, type Board } from "./leaderboard";
 import { cellNames, PolityNames, polityOrigin, polityTitle, regionName, type CityRecord } from "./names";
 import { cultureRegions, type ChronicleEntry, type Regions } from "./chronicle";
+import { storyHtml } from "./story";
 import type { Fields, FromWorker, ToWorker } from "./protocol";
 import { borderLines } from "./render/edgeLayer";
 import { Palette, type HexStyle } from "./render/hexLayer";
@@ -77,6 +78,7 @@ const legendEl = $<HTMLDivElement>("#legend");
 const statsEl = $<HTMLDListElement>("#stats");
 const inspectEl = $<HTMLDListElement>("#inspect");
 const explainEl = $<HTMLDivElement>("#explain");
+const storyEl = $<HTMLDivElement>("#story");
 
 const renderer = new Renderer(canvas, grid, map);
 
@@ -454,6 +456,18 @@ let chronicle: ChronicleEntry[] = [];
 /** Culture regions (ui/chronicle.ts) and their names, from the run's year-0 culture */
 let regions: Regions | null = null;
 let regionNames: string[] = [];
+/** Per region, the current king and the state that has united it (from the chronicle so far) */
+const kings = new Map<number, number>();
+const united = new Map<number, number>();
+function updateKings(): void {
+  kings.clear();
+  united.clear();
+  for (const e of chronicle) {
+    if (e.kind === "kingship") kings.set(e.region, e.polity);
+    else if (e.kind === "unite") united.set(e.region, e.polity);
+    else if (e.kind === "disunite") united.delete(e.region);
+  }
+}
 /** Place and polity names for this run (ui/names.ts); empty until the worker sends the run's year-0 culture. */
 const names = new PolityNames(grid, []);
 setLabels((id) => names.name(id), (cell) => names.cell(cell));
@@ -688,6 +702,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     events = msg.events.replace ? msg.events.items : events.concat(msg.events.items);
     cities = msg.cities.replace ? msg.cities.items : cities.concat(msg.cities.items);
     chronicle = msg.chronicle.replace ? msg.chronicle.items : chronicle.concat(msg.chronicle.items);
+    updateKings();
     if (msg.events.replace) names.reset();
     const capitalOf = new Map<number, number>();
     for (let k = 0; k < fields.capitals.length; k++) capitalOf.set(fields.capitalIds[k], fields.capitals[k]);
@@ -763,6 +778,20 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       );
     }
     inspectEl.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+    storyEl.innerHTML = storyHtml(c, {
+      year: fields?.year ?? 0,
+      hexKm: map.hexKm,
+      place: (cell) => names.cell(cell),
+      region: (cell) => (regions && regions.of[cell] >= 0 ? land(regions.of[cell]) : ""),
+      polity: swatch,
+      origin: (id) => polityOrigin(names, id),
+      title: (cells, center) => polityTitle(cells, map.hexKm, (fields?.cityAt[center] ?? 0) > 0),
+      namesake: (id) => names.get(id)?.place ?? -1,
+      kingships: (id) => [...kings.entries()].filter(([, k]) => k === id).map(([r]) => land(r)),
+      unities: (id) => [...united.entries()].filter(([, k]) => k === id).map(([r]) => land(r)),
+      insecurity: fields?.insecurity[c.cell] ?? 0,
+      fmtBig,
+    });
     explainEl.innerHTML = explainHtml(c, { year: fields?.year ?? 0, hysteresis: config.hysteresis, foodPerPerson: FOOD_PER_PERSON, wallStrength: config.walls && config.cities ? config.wallStrength : 0, fmt, fmtBig });
   }
 };

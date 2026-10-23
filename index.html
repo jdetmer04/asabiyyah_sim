@@ -106,8 +106,12 @@
           <div id="legend"></div>
         </section>
         <section>
-          <h2>Explain</h2>
-          <div id="explain"><p class="muted small">Click a cell to see why it last changed hands, what holds it now, and where its ruler's power comes from.</p></div>
+          <h2>Place</h2>
+          <div id="story"><p class="muted small">Click a cell to read about it: the land, who rules it, how safe it is and how its year went.</p></div>
+          <details id="explain-box">
+            <summary>Numbers and rules</summary>
+            <div id="explain"><p class="muted small">Why the cell last changed hands, what holds it now, and where its ruler's power comes from, with the equations.</p></div>
+          </details>
         </section>
         <section>
           <h2>Leaders</h2>
@@ -154,8 +158,10 @@
           <ol id="events" reversed></ol>
         </section>
         <section>
-          <h2>Cell</h2>
-          <dl id="inspect"><dd class="hint">Click a cell.</dd></dl>
+          <details id="inspect-box">
+            <summary>Cell data</summary>
+            <dl id="inspect"><dd class="hint">Click a cell.</dd></dl>
+          </details>
         </section>
       </aside>
     </main>
