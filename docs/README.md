@@ -23,6 +23,7 @@ Chronicle v2 is a zero-player history sim of the Bronze Age Near East. Read [../
 | [worldgen.md](worldgen.md) | Rebuilding or extending a map, or a correction file |
 | [map-cleanup-notes.md](map-cleanup-notes.md) | Any map correction: what the Oct 22 cleanup found and what moves on a rebuild |
 | [../tools/README.md](../tools/README.md) | Setting up the Python map pipeline |
+| [modelling-primer.md](modelling-primer.md) | New to modelling, or planning methodology: vocabulary (forcing, spin-up, attractors, equifinality, pre-registration), how ecology, climate science and cliodynamics work, and a checklist of what Chronicle does and lacks |
 
 The four design docs open with "As built" (what changed from the proposal, what was rejected); the proposal after it describes the mechanisms, and code comments cite its section numbers.
 
