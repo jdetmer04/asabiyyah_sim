@@ -121,8 +121,9 @@ describe("titles and numerals", () => {
   it("titles by area", () => {
     expect(polityTitle(1, 15, false)).toBe("a chiefdom");
     expect(polityTitle(1, 15, true)).toBe("a city-state");
-    expect(polityTitle(20, 15, true)).toBe("a kingdom");
-    expect(polityTitle(200, 15, true)).toBe("an empire");
+    expect(polityTitle(20, 15, true)).toBe("a city-state");
+    expect(polityTitle(120, 15, true)).toBe("a kingdom"); // ~23,000 km²
+    expect(polityTitle(300, 15, true)).toBe("an empire"); // ~58,000 km²
   });
   it("writes Roman numerals", () => {
     expect([1, 2, 4, 9, 14, 40, 1999].map(roman)).toEqual(["I", "II", "IV", "IX", "XIV", "XL", "MCMXCIX"]);

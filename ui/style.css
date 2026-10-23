@@ -226,6 +226,12 @@ aside {
   color: #aaa;
   margin-bottom: 0.35rem;
 }
+.event-types {
+  display: contents;
+}
+.event-types[hidden] {
+  display: none;
+}
 #events {
   list-style: none;
   margin: 0;

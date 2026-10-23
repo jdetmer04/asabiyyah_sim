@@ -313,15 +313,24 @@ export class PolityNames {
 }
 
 /** Area bars (km²) for a polity's title */
-const CITY_STATE_MAX_KM2 = 2_000;
-const EMPIRE_MIN_KM2 = 30_000;
+const CITY_STATE_MAX_KM2 = 20_000;
+const EMPIRE_MIN_KM2 = 50_000;
+
+/** Size class from area: 0 small (chiefdom or city-state), 1 kingdom, 2 empire. */
+export function titleRank(cells: number, hexKm: number): 0 | 1 | 2 {
+  const km2 = cells * hexKm * hexKm * (Math.sqrt(3) / 2);
+  return km2 >= EMPIRE_MIN_KM2 ? 2 : km2 >= CITY_STATE_MAX_KM2 ? 1 : 0;
+}
 
 /** A title from size, with its article: a chiefdom (small, no city), a city-state, a kingdom, an empire. */
 export function polityTitle(cells: number, hexKm: number, hasCity: boolean): string {
-  const km2 = cells * hexKm * hexKm * (Math.sqrt(3) / 2);
-  if (km2 >= EMPIRE_MIN_KM2) return "an empire";
-  if (km2 >= CITY_STATE_MAX_KM2) return "a kingdom";
-  return hasCity ? "a city-state" : "a chiefdom";
+  const r = titleRank(cells, hexKm);
+  return r === 2 ? "an empire" : r === 1 ? "a kingdom" : hasCity ? "a city-state" : "a chiefdom";
+}
+
+/** An invented name for a culture region (ui/chronicle.ts), in the sound of its seed culture. */
+export function regionName(culture: ArrayLike<number>, seed: number, region: number): string {
+  return makeName(phonologyWeights(culture), hash(seed, region, 0x5eed));
 }
 
 /** "the third state seated at Kharan, a revolt from Sumu in year 412" and the like. */

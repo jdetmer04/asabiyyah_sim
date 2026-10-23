@@ -1,3 +1,4 @@
+import type { ChronicleEntry } from "./chronicle";
 import type { Board } from "./leaderboard";
 import type { CityRecord } from "./names";
 import type { CellInfo, SimConfig, SimEvent, SimStats, WorldMap } from "../sim/index";
@@ -72,6 +73,8 @@ export type FromWorker =
       cities: { replace: boolean; items: CityRecord[] };
       /** Leaderboards at the current year and records so far (ui/leaderboard.ts) */
       board: Board;
+      /** Chronicle entries (ui/chronicle.ts), like `events`: full with `replace`, else only new ones */
+      chronicle: { replace: boolean; items: ChronicleEntry[] };
     }
   /** Sent on init and reset, before the first state: what the run's place names are built from (ui/names.ts). */
   | { type: "world"; seed: number; culture: Float32Array[] }

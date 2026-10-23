@@ -72,9 +72,10 @@ Writing and administration lengthen λ and spread through connected population; 
 
 - Done (Oct 23, ahead of order): place and polity names from year-0 culture, dynasty ordinals, size titles (`ui/names.ts`).
 - Done (Oct 23): city name labels; leaderboards and records (`ui/leaderboard.ts`, sampled every 5 years in the worker).
-- Next for watchability: a chronicle filter (big sacks, takeovers, "kingship passed to X" when the top polity changes; gains from per-polity cell counts per sample, since cell transfers aren't events). Candidates: obituaries, a hegemon ribbon under the scrubber, lineage colours.
+- Done (Oct 23): the chronicle (`ui/chronicle.ts`): regional kingship and unity over culture regions, first titles, obituaries, big sacks, revolts and takeovers; the default view of the event log.
+- Candidates for watchability: a hegemon ribbon under the scrubber, lineage colours, a culture-region map mode, "firsts" (first kingdom, first city of 10,000). The LLM chronicle waits for these (Jack, Oct 23).
 - Later: a per-polity chronicle from lineage, events and city captures.
-- Later: an LLM-written chronicle over the event log; save and load runs and shareable links; a ~5000 BCE start with settlement spreading from Eridu and Abydos.
+- Later: an LLM-written chronicle over the chronicle and event log; save and load runs and shareable links; a ~5000 BCE start with settlement spreading from Eridu and Abydos.
 
 ## Targets and guards
 

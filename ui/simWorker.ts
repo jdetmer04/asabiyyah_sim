@@ -1,6 +1,7 @@
 import { init, Timeline, type SimConfig, type WorldMap } from "../sim/index";
 import { fieldBuffers, fieldsOf } from "./fields";
 import { board, RecordBook } from "./leaderboard";
+import { CHRONICLE_EVERY, Chronicler, cultureRegions, takeSample, type Regions } from "./chronicle";
 import type { FromWorker, ToWorker } from "./protocol";
 
 // Typed minimally so the UI tsconfig doesn't need the WebWorker lib (which clashes with DOM).
@@ -17,12 +18,25 @@ let sentEvents = 0;
 let sentCities = 0;
 /** Records sampled every few years of this run (ui/leaderboard.ts) */
 let records = new RecordBook();
+let regions: Regions | null = null;
+let chronicle: Chronicler | null = null;
+let sentChronicle = 0;
+
+/** Samples records and, on a new chronicle year, the chronicle (after each year computed). */
+function sample(): void {
+  const s = timeline!.sim.state;
+  records.sample(s);
+  if (s.year % CHRONICLE_EVERY === 0 && s.year > chronicle!.lastYear) chronicle!.add(takeSample(s, regions!), timeline!.events());
+}
 
 /** A new run: a fresh timeline and record book, sampled at year 0. */
 function start(seed: number): void {
   timeline = new Timeline(init(map!, config, seed));
   records = new RecordBook();
-  records.sample(timeline.sim.state);
+  const sim = timeline.sim;
+  regions = cultureRegions(map!.land, sim.state.culture, map!.cultureSeeds);
+  chronicle = new Chronicler(regions.cultures.length, map!.hexKm, (id) => sim.state.polities[id - 1].birthYear);
+  sample();
   postWorld(seed);
   postState(true);
 }
@@ -43,6 +57,9 @@ function postState(replace: boolean): void {
   const cities = sim.state.cities;
   const newCities = (replace ? cities : cities.slice(sentCities)).map((c) => ({ cell: c.cell, foundedYear: c.foundedYear }));
   sentCities = cities.length;
+  const entries = chronicle!.upTo(sim.year);
+  const newEntries = replace ? entries : entries.slice(sentChronicle);
+  sentChronicle = entries.length;
   const fields = fieldsOf(sim);
   ctx.postMessage(
     {
@@ -54,6 +71,7 @@ function postState(replace: boolean): void {
       history: replace ? timeline.statsHistory() : undefined,
       cities: { replace, items: newCities },
       board: board(sim.state, records),
+      chronicle: { replace, items: newEntries },
     },
     fieldBuffers(fields),
   );
@@ -76,7 +94,7 @@ ctx.onmessage = (e) => {
       // One year at a time, so records are sampled on fixed years whatever the playback speed.
       for (let k = 0; k < msg.years; k++) {
         timeline.step(1);
-        records.sample(timeline.sim.state);
+        sample();
       }
       postState(false);
       break;
@@ -90,6 +108,7 @@ ctx.onmessage = (e) => {
       Object.assign(config, msg.changes);
       timeline.setConfig(msg.changes);
       records.truncateAfter(timeline.year);
+      chronicle!.truncateAfter(timeline.year, timeline.events());
       postState(true);
       break;
     case "query":

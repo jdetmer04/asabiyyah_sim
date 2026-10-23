@@ -14,7 +14,8 @@ import { TimePlot } from "./plot";
 import type { SimEvent, SimStats } from "../sim/index";
 import { explainHtml, setLabels, swatch } from "./explain";
 import { RECORD_EVERY, type Board } from "./leaderboard";
-import { cellNames, PolityNames, polityOrigin, polityTitle, type CityRecord } from "./names";
+import { cellNames, PolityNames, polityOrigin, polityTitle, regionName, type CityRecord } from "./names";
+import { cultureRegions, type ChronicleEntry, type Regions } from "./chronicle";
 import type { Fields, FromWorker, ToWorker } from "./protocol";
 import { borderLines } from "./render/edgeLayer";
 import { Palette, type HexStyle } from "./render/hexLayer";
@@ -449,11 +450,29 @@ const eventsEl = $<HTMLOListElement>("#events");
 const MAX_SHOWN = 300;
 let events: SimEvent[] = [];
 let cities: CityRecord[] = [];
+let chronicle: ChronicleEntry[] = [];
+/** Culture regions (ui/chronicle.ts) and their names, from the run's year-0 culture */
+let regions: Regions | null = null;
+let regionNames: string[] = [];
 /** Place and polity names for this run (ui/names.ts); empty until the worker sends the run's year-0 culture. */
 const names = new PolityNames(grid, []);
 setLabels((id) => names.name(id), (cell) => names.cell(cell));
 const place = (cell: number) => names.cell(cell) || `cell ${cell}`;
 
+// Chronicle (headlines, the default) or every event with per-type filters.
+let chronicleMode = true;
+const modeSel = document.createElement("select");
+modeSel.add(new Option("Chronicle", "chronicle"));
+modeSel.add(new Option("All events", "all"));
+modeSel.title = "Chronicle: kingships, unifications, titles, obituaries, big sacks, revolts and takeovers. All events: everything, filtered by type.";
+const typeBoxes = document.createElement("span");
+typeBoxes.className = "event-types";
+typeBoxes.hidden = true;
+modeSel.onchange = () => {
+  chronicleMode = modeSel.value === "chronicle";
+  typeBoxes.hidden = chronicleMode;
+  renderEvents();
+};
 for (const t of EVENT_TYPES) {
   const label = document.createElement("label");
   const box = document.createElement("input");
@@ -464,9 +483,49 @@ for (const t of EVENT_TYPES) {
     renderEvents();
   };
   label.append(box, ` ${t.label}`);
-  $("#event-filters").append(label);
+  typeBoxes.append(label);
+}
+$("#event-filters").append(modeSel, typeBoxes);
+
+/** Sacks, revolts and takeovers this big make the chronicle */
+const BIG_SACK_LOST = 1_500;
+const BIG_KM2 = 5_000;
+const km2 = (cells: number) => cells * map.hexKm * map.hexKm * (Math.sqrt(3) / 2);
+/** Whether an event is a headline (the chronicle's share of the event log). */
+function headline(e: SimEvent): boolean {
+  switch (e.type) {
+    case "sacked":
+      return e.lost >= BIG_SACK_LOST;
+    case "split":
+      return km2(e.cells.length) >= BIG_KM2;
+    case "takeover":
+      return km2(e.cells) >= BIG_KM2;
+    default:
+      return false; // births and deaths of big states come as titles and obituaries
+  }
 }
 
+const land = (r: number) => `the land of ${regionNames[r] ?? `#${r}`}`;
+function chronicleText(c: ChronicleEntry): string {
+  switch (c.kind) {
+    case "title":
+      return c.rising ? `${swatch(c.polity)} becomes ${c.rank === 2 ? "an empire" : "a kingdom"}` : `${swatch(c.polity)} shrinks to a kingdom`;
+    case "kingship":
+      return c.from ? `Kingship of ${land(c.region)} passes from ${swatch(c.from)} to ${swatch(c.polity)}` : `${swatch(c.polity)} takes the kingship of ${land(c.region)}`;
+    case "unite":
+      return `<b>${swatch(c.polity)} unites ${land(c.region)}</b>`;
+    case "disunite":
+      return `The unity of ${land(c.region)} under ${swatch(c.polity)} ends`;
+    case "obit": {
+      const end = c.ending.cause === "absorbed" ? `Absorbed by ${swatch(c.ending.by)}.` : c.ending.cause === "outsiders" ? `Overthrown by outsiders, ${swatch(c.ending.by)}.` : "Collapsed.";
+      const kings = c.kingships.length ? ` Held the kingship of ${[...new Set(c.kingships)].map(land).join(", ")}.` : "";
+      return (
+        `<b>Fall of ${swatch(c.polity)}</b> (years ${c.born}–${c.year}): at its height ${c.peakRank === 2 ? "an empire" : "a kingdom"} of ` +
+        `${fmtBig(c.peakPeople)} people and ${fmtBig(km2(c.peakCells))} km².${kings} ${end}`
+      );
+    }
+  }
+}
 
 function eventText(e: SimEvent): string {
   switch (e.type) {
@@ -504,20 +563,38 @@ function eventCell(e: SimEvent): number {
 }
 
 /** Newest first, filtered, capped; each item jumps the map to its place. */
+/** The cell each shown list item jumps to, by its data-k */
+let shownCells: number[] = [];
+
+/** Newest first, capped; each item jumps the map to its place. The chronicle merges its entries with headline events by year. */
 function renderEvents(): void {
   const shown = new Set(EVENT_TYPES.filter((t) => t.on).map((t) => t.type));
   const items: string[] = [];
-  for (let i = events.length - 1; i >= 0 && items.length < MAX_SHOWN; i--) {
-    const e = events[i];
-    if (shown.has(e.type)) items.push(`<li data-i="${i}"><span class="yr">${e.year}</span>${eventText(e)}</li>`);
+  shownCells = [];
+  const push = (year: number, html: string, cell: number) => {
+    items.push(`<li data-k="${shownCells.length}"><span class="yr">${year}</span>${html}</li>`);
+    shownCells.push(cell);
+  };
+  let i = events.length - 1;
+  let j = chronicleMode ? chronicle.length - 1 : -1;
+  while ((i >= 0 || j >= 0) && items.length < MAX_SHOWN) {
+    // Newest first; in a tie the chronicle entry (settled at the sample) goes above the events of that year.
+    if (j >= 0 && (i < 0 || chronicle[j].year >= events[i].year)) {
+      const c = chronicle[j--];
+      push(c.year, chronicleText(c), c.cell);
+    } else {
+      const e = events[i--];
+      if (chronicleMode ? headline(e) : shown.has(e.type)) push(e.year, eventText(e), eventCell(e));
+    }
   }
   eventsEl.innerHTML = items.join("") || `<li class="muted">No events yet.</li>`;
 }
 
 eventsEl.addEventListener("click", (ev) => {
-  const li = (ev.target as HTMLElement).closest("li[data-i]") as HTMLLIElement | null;
+  const li = (ev.target as HTMLElement).closest("li[data-k]") as HTMLLIElement | null;
   if (!li) return;
-  const cell = eventCell(events[Number(li.dataset.i)]);
+  const cell = shownCells[Number(li.dataset.k)];
+  if (cell < 0) return;
   selected = cell;
   renderer.setHighlight(cell);
   renderer.focusCell(cell);
@@ -547,7 +624,7 @@ function renderBoard(): void {
   const rows: string[] = [];
   if (boardTab === "polities") {
     b.polities.forEach((p, k) =>
-      rows.push(boardRow(p.center, [td(`${k + 1}`, "muted"), td(swatch(p.id)), td(fmtBig(p.people), "num"), td(`${p.cells} cells`, "num muted")])),
+      rows.push(boardRow(p.center, [td(`${k + 1}`, "muted"), td(swatch(p.id)), td(fmtBig(p.people), "num"), td(polityTitle(p.cells, map.hexKm, (fields?.cityAt[p.center] ?? 0) > 0).replace(/^an? /, ""), "muted")])),
     );
   } else if (boardTab === "cities") {
     b.cities.forEach((c, k) =>
@@ -610,6 +687,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     }
     events = msg.events.replace ? msg.events.items : events.concat(msg.events.items);
     cities = msg.cities.replace ? msg.cities.items : cities.concat(msg.cities.items);
+    chronicle = msg.chronicle.replace ? msg.chronicle.items : chronicle.concat(msg.chronicle.items);
     if (msg.events.replace) names.reset();
     const capitalOf = new Map<number, number>();
     for (let k = 0; k < fields.capitals.length; k++) capitalOf.set(fields.capitalIds[k], fields.capitals[k]);
@@ -643,11 +721,14 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     if (playing) scheduleStep();
   } else if (msg.type === "world") {
     names.reset(cellNames(map.land, msg.culture, msg.seed));
+    regions = cultureRegions(map.land, msg.culture, map.cultureSeeds);
+    regionNames = regions.cultures.map((c, r) => regionName(c, msg.seed, r));
   } else if (msg.type === "cell") {
     const c = msg.info;
     const row = Math.floor(c.cell / grid.width);
     const rows: [string, string][] = [
       ["place", c.land ? names.cell(c.cell) : "—"],
+      ["region", regions && regions.of[c.cell] >= 0 ? land(regions.of[c.cell]) : "—"],
       ["cell", `${c.cell} (${c.cell - row * grid.width}, ${row})`],
       ...(map.lat && map.lon
         ? ([["lat, lon", `${map.lat[c.cell].toFixed(2)}, ${map.lon[c.cell].toFixed(2)}`]] as [string, string][])
