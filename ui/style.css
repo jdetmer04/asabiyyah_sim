@@ -276,6 +276,12 @@ aside {
   padding: 2px 4px;
   white-space: nowrap;
 }
+#board td.wrap {
+  white-space: normal;
+}
+#board td {
+  vertical-align: top;
+}
 #board td.num {
   text-align: right;
 }

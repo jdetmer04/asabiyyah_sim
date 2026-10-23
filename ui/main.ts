@@ -555,8 +555,9 @@ function renderBoard(): void {
     );
   } else {
     const r = b.records;
+    // Two columns, with the value and year on a second line, so the panel never scrolls sideways.
     const rec = (label: string, cell: number, what: string, value: string, year: number | null) =>
-      rows.push(boardRow(cell, [td(label, "muted"), td(what), td(value, "num"), td(year === null ? "" : `year ${year}`, "num muted")]));
+      rows.push(boardRow(cell, [td(label, "muted"), td(`${what}<br><span class="muted">${value}${year === null ? "" : `, year ${year}`}</span>`, "wrap")]));
     if (r.polityPeople) rec("most people", r.polityPeople.cell, swatch(r.polityPeople.polity), fmtBig(r.polityPeople.value), r.polityPeople.year);
     if (r.polityCells) rec("most land", r.polityCells.cell, swatch(r.polityCells.polity), `${r.polityCells.value} cells`, r.polityCells.year);
     if (r.city) rec("biggest city", r.city.cell, place(r.city.cell), fmtBig(r.city.value), r.city.year);
@@ -569,7 +570,7 @@ function renderBoard(): void {
     if (sack) rec("worst sack", sack.center, `${place(sack.center)} by ${swatch(sack.polity)}`, `${fmtBig(sack.lost)} lost`, sack.year);
     const seat = names.mostSeated();
     if (seat && seat.count > 1) rec("most states", seat.place, place(seat.place), `${seat.count}`, null);
-    rows.push(`<tr><td colspan="4" class="muted">Records are sampled every ${RECORD_EVERY} years.</td></tr>`);
+    rows.push(`<tr><td colspan="2" class="muted wrap">Records are sampled every ${RECORD_EVERY} years.</td></tr>`);
   }
   boardEl.innerHTML = rows.join("") || `<tr><td class="muted">Nothing yet.</td></tr>`;
 }
