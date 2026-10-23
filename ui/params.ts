@@ -8,7 +8,6 @@ type NumParam = NumDef & { key: Key };
 type BoolParam = BoolDef & { key: Key };
 interface Group {
   title: string;
-  open?: boolean;
   params: (NumParam | BoolParam)[];
 }
 
@@ -18,7 +17,6 @@ interface Group {
  */
 const GROUPS: Group[] = PARAM_GROUPS.map((g) => ({
   title: g.title,
-  open: g.open,
   params: (Object.entries(PARAMS) as [Key, NumDef | BoolDef][])
     .filter(([, p]) => p.group === g.id && !p.fixed)
     .map(([key, p]) => ({ key, ...p })),
@@ -59,8 +57,7 @@ export function buildParamPanel(
   };
 
   for (const g of GROUPS) {
-    const details = document.createElement("details");
-    details.open = !!g.open;
+    const details = document.createElement("details"); // closed by default
     const summary = document.createElement("summary");
     summary.textContent = g.title;
     details.append(summary);

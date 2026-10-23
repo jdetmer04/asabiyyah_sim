@@ -22,17 +22,15 @@ export interface ParamGroup {
   id: GroupId;
   /** Panel heading */
   title: string;
-  /** Panel section starts expanded */
-  open?: boolean;
 }
 
 /** Panel sections, in display order. */
 export const PARAM_GROUPS: readonly ParamGroup[] = [
-  { id: "production", title: "Rule 1 · Production", open: true },
-  { id: "population", title: "Rule 2 · Population", open: true },
+  { id: "production", title: "Rule 1 · Production" },
+  { id: "population", title: "Rule 2 · Population" },
   { id: "movement", title: "Movement and rivers" },
-  { id: "polities", title: "Rules 3–4 · Polities", open: true },
-  { id: "asabiyya", title: "Rule 5 · Asabiyya", open: true },
+  { id: "polities", title: "Rules 3–4 · Polities" },
+  { id: "asabiyya", title: "Rule 5 · Asabiyya" },
   { id: "culture", title: "Culture" },
   { id: "cities", title: "Cities" },
   { id: "shocks", title: "Harvests and devastation" },

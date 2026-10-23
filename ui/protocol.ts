@@ -1,4 +1,4 @@
-import type { ChronicleEntry } from "./chronicle";
+import type { ChronicleEntry, Regions } from "./chronicle";
 import type { Board } from "./leaderboard";
 import type { CityRecord } from "./names";
 import type { CellInfo, SimConfig, SimEvent, SimStats, WorldMap } from "../sim/index";
@@ -77,5 +77,5 @@ export type FromWorker =
       chronicle: { replace: boolean; items: ChronicleEntry[] };
     }
   /** Sent on init and reset, before the first state: what the run's place names are built from (ui/names.ts). */
-  | { type: "world"; seed: number; culture: Float32Array[] }
+  | { type: "world"; seed: number; culture: Float32Array[]; regions: Regions }
   | { type: "cell"; info: CellInfo };

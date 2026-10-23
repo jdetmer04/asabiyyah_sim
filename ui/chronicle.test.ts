@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { init, Timeline, type SimEvent } from "../sim/index";
 import { loadMap } from "../scripts/hash";
+import { createGrid } from "../sim/grid";
+import { makeTestMap } from "../sim/testMap";
 import { CHRONICLE_EVERY, Chronicler, cultureRegions, takeSample, type ChronicleEntry } from "./chronicle";
 
 describe("culture regions", () => {
   it("gives every land cell a region, one per culture seed big enough", () => {
     for (const name of ["near_east", "mesopotamia"]) {
       const map = loadMap(name);
-      const culture = init(map, {}, 13).state.culture;
-      const r = cultureRegions(map.land, culture, map.cultureSeeds);
+      const sim = init(map, {}, 13);
+      const grid = createGrid(map.width, map.height);
+      const r = cultureRegions(map, grid, sim.statics.moveGraph, sim.state.culture);
       const count = new Array(r.cultures.length).fill(0);
       for (let i = 0; i < map.land.length; i++) {
         if (!map.land[i]) expect(r.of[i]).toBe(-1);
@@ -17,19 +20,42 @@ describe("culture regions", () => {
       expect(r.cultures.length).toBeGreaterThan(5);
       expect(r.cultures.length).toBeLessThanOrEqual(map.cultureSeeds!.length);
       for (const c of count) expect(c).toBeGreaterThanOrEqual(100);
+      // Each region is one connected piece, but for islands and coasts cut off by sea.
+      const seen = new Uint8Array(map.land.length);
+      let pieces = 0;
+      for (let i = 0; i < map.land.length; i++) {
+        if (r.of[i] < 0 || seen[i]) continue;
+        pieces++;
+        const stack = [i];
+        seen[i] = 1;
+        while (stack.length) {
+          const u = stack.pop()!;
+          for (let d = 0; d < 6; d++) {
+            const v = grid.neighbors[u * 6 + d];
+            if (v >= 0 && !seen[v] && r.of[v] === r.of[u]) {
+              seen[v] = 1;
+              stack.push(v);
+            }
+          }
+        }
+      }
+      expect(pieces, name).toBeLessThan(r.cultures.length * 3);
     }
   });
 
   it("is one region without seeds", () => {
-    const r = cultureRegions([1, 0, 1], [[0, 0, 0], [0, 0, 0], [0, 0, 0]], []);
-    expect([...r.of]).toEqual([0, -1, 0]);
+    const map = { ...makeTestMap(), cultureSeeds: [] };
+    const sim = init(map, {}, 1);
+    const r = cultureRegions(map, createGrid(map.width, map.height), sim.statics.moveGraph, sim.state.culture);
+    expect(r.cultures.length).toBe(1);
+    for (let i = 0; i < map.land.length; i++) expect(r.of[i]).toBe(map.land[i] ? 0 : -1);
   });
 });
 
 describe("chronicle on a Mesopotamia run", () => {
   const map = loadMap("mesopotamia");
   const t = new Timeline(init(map, {}, 7));
-  const regions = cultureRegions(map.land, t.sim.state.culture, map.cultureSeeds);
+  const regions = cultureRegions(map, createGrid(map.width, map.height), t.sim.statics.moveGraph, t.sim.state.culture);
   const born = (id: number) => t.sim.state.polities[id - 1].birthYear;
   const ch = new Chronicler(regions.cultures.length, map.hexKm, born);
   // As the worker does: a sample after every year, taken on chronicle years.

@@ -393,6 +393,7 @@ body.painting canvas {
 #inspect-box {
   margin-top: 0.4rem;
 }
+.plot-box summary,
 #explain-box summary,
 #inspect-box summary {
   cursor: pointer;
@@ -414,6 +415,18 @@ body.painting canvas {
 }
 .city.capital {
   background: #ffd24a;
+}
+.region-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 0 4px #000, 0 0 2px #000;
+  pointer-events: none;
 }
 .city-label {
   position: absolute;

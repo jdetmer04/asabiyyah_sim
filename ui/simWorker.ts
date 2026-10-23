@@ -1,3 +1,4 @@
+import { createGrid } from "../sim/grid";
 import { init, Timeline, type SimConfig, type WorldMap } from "../sim/index";
 import { fieldBuffers, fieldsOf } from "./fields";
 import { board, RecordBook } from "./leaderboard";
@@ -34,17 +35,17 @@ function start(seed: number): void {
   timeline = new Timeline(init(map!, config, seed));
   records = new RecordBook();
   const sim = timeline.sim;
-  regions = cultureRegions(map!.land, sim.state.culture, map!.cultureSeeds);
+  regions = cultureRegions(map!, createGrid(map!.width, map!.height), sim.statics.moveGraph, sim.state.culture);
   chronicle = new Chronicler(regions.cultures.length, map!.hexKm, (id) => sim.state.polities[id - 1].birthYear);
   sample();
   postWorld(seed);
   postState(true);
 }
 
-/** Posts the run's year-0 culture, which place names are built from (call right after init or reset). */
+/** Posts the run's year-0 culture, which place names are built from, and its culture regions (call right after init or reset). */
 function postWorld(seed: number): void {
   if (!timeline) return;
-  ctx.postMessage({ type: "world", seed, culture: timeline.sim.state.culture.map((c) => c.slice()) });
+  ctx.postMessage({ type: "world", seed, culture: timeline.sim.state.culture.map((c) => c.slice()), regions: regions! });
 }
 
 /** Posts the current state; `replace` resends full events and stats history (after reset or seek). */

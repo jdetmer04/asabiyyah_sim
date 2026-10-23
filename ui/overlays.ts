@@ -16,6 +16,8 @@ export interface OverlayInput {
   config: SimConfig;
   /** Cell the "Culture" overlay compares against: the inspected cell, else the one at the view's center. */
   reference: number;
+  /** Culture region per cell (ui/chronicle.ts; -1 at sea), once the worker has sent them */
+  regions?: Int32Array | null;
 }
 
 /**
@@ -52,7 +54,7 @@ function landRange(values: Float32Array, map: WorldMap): [number, number] {
  * inspector shows them per cell.
  */
 export const OVERLAY_GROUPS: { title: string; ids: string[] }[] = [
-  { title: "Politics", ids: ["terrainPolitical", "political", "projection", "asabiyya", "polityAsabiyya", "stability", "culture", "culturalFrontier"] },
+  { title: "Politics", ids: ["terrainPolitical", "political", "projection", "asabiyya", "polityAsabiyya", "stability", "culture", "culturalFrontier", "cultureRegion"] },
   { title: "Cities", ids: ["urban", "residents", "walls", "catchment", "hinterland"] },
   { title: "People and economy", ids: ["density", "surplus", "harvest", "insecurity"] },
   { title: "Herders", ids: ["herders", "herderShare", "switchGap", "raid", "outsiders"] },
@@ -60,6 +62,14 @@ export const OVERLAY_GROUPS: { title: string; ids: string[] }[] = [
 ];
 
 export const overlays: Overlay[] = [
+  {
+    id: "cultureRegion",
+    label: "Culture regions (king lists)",
+    unit: "region",
+    // Region + 1 so sea (and everything before the worker sends regions) is 0, drawn as unclaimed.
+    values: ({ map, regions }) => (regions ? Float32Array.from(regions, (r) => r + 1) : new Float32Array(map.land.length)),
+    style: () => ({ palette: Palette.Political, min: 0, max: 1, log: false }),
+  },
   {
     id: "terrainPolitical",
     label: "Terrain + political",

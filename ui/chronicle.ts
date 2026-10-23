@@ -1,5 +1,9 @@
 import type { SimEvent } from "../sim/index";
-import type { CultureSeed } from "../sim/map";
+import { hexScale } from "../sim/config";
+import type { HexGrid } from "../sim/grid";
+import type { WorldMap } from "../sim/map";
+import type { MoveGraph } from "../sim/rules/movement";
+import { seedDistances } from "../sim/rules/culture";
 import type { DynamicState } from "../sim/state";
 import { titleRank } from "./names";
 
@@ -13,9 +17,9 @@ import { titleRank } from "./names";
  * dropping later samples and replaying the rest.
  *
  * Regions: kingship is regional, so a state in Egypt never "takes kingship"
- * from one in Sumer. Each land cell belongs to the culture seed nearest its
- * year-0 culture (seeds are the map's, cultures.json); tiny regions merge
- * into their next-nearest seed. A map without seeds is one region.
+ * from one in Sumer. Each land cell belongs to the culture seed nearest it by
+ * terrain cost (seeds are the map's, cultures.json); tiny regions merge into
+ * their next-nearest seed. A map without seeds is one region.
  */
 
 export const CHRONICLE_EVERY = 5;
@@ -41,29 +45,46 @@ export interface Regions {
   cultures: number[][];
 }
 
-/** Culture regions from the year-0 culture and the map's culture seeds. */
-export function cultureRegions(land: ArrayLike<number>, culture: ArrayLike<number>[], seeds: readonly CultureSeed[] | undefined): Regions {
+/**
+ * Culture regions: each land cell joins the seed nearest it by terrain cost,
+ * the same distances the sim blends year-0 culture by (seedCulture), so the
+ * region is the seed with the most weight in the cell's culture and every
+ * region is one connected area. (Nearest by culture vector was tried first
+ * and rejected: a borderland's blend of two seeds can sit closest to a third,
+ * distant one, which scattered 1,593 Near East cells into stray pieces.)
+ * Cells no seed reaches fall back to the seed nearest their culture.
+ */
+export function cultureRegions(map: WorldMap, grid: HexGrid, moveGraph: MoveGraph, culture: ArrayLike<number>[]): Regions {
+  const land = map.land;
+  const seeds = map.cultureSeeds ?? [];
   const n = land.length;
   const of = new Int32Array(n).fill(-1);
-  if (!seeds || seeds.length === 0) {
+  const whole = (): Regions => {
     for (let i = 0; i < n; i++) if (land[i]) of[i] = 0;
     return { of, cultures: [[0, 0, 0]] };
-  }
-  const dist = (i: number, k: number) => {
+  };
+  if (seeds.length === 0) return whole();
+  const { s } = hexScale(map.hexKm);
+  const dist = seeds.map((seed) => seedDistances(map, grid, moveGraph, seed, s));
+  const cultureDist = (i: number, k: number) => {
     const c = seeds[k].culture;
     return (culture[0][i] - c[0]) ** 2 + (culture[1][i] - c[1]) ** 2 + (culture[2][i] - c[2]) ** 2;
   };
+  /** The allowed seed nearest by terrain, else by culture; ties go to the lower seed. */
   const nearest = (i: number, allowed: (k: number) => boolean) => {
     let best = -1;
     let bd = Infinity;
-    for (let k = 0; k < seeds.length; k++) {
-      if (!allowed(k)) continue;
-      const d = dist(i, k);
-      if (d < bd) {
-        bd = d;
+    for (let k = 0; k < seeds.length; k++)
+      if (allowed(k) && dist[k][i] < bd) {
+        bd = dist[k][i];
         best = k;
       }
-    }
+    if (best >= 0) return best;
+    for (let k = 0; k < seeds.length; k++)
+      if (allowed(k) && cultureDist(i, k) < bd) {
+        bd = cultureDist(i, k);
+        best = k;
+      }
     return best;
   };
   const seedOf = new Int32Array(n).fill(-1);
@@ -74,17 +95,15 @@ export function cultureRegions(land: ArrayLike<number>, culture: ArrayLike<numbe
     count[seedOf[i]]++;
   }
   const kept = (k: number) => count[k] >= MIN_REGION_CELLS;
-  if (!count.some((c, k) => kept(k))) {
-    for (let i = 0; i < n; i++) if (land[i]) of[i] = 0;
-    return { of, cultures: [[0, 0, 0]] };
-  }
+  if (!count.some((_, k) => kept(k))) return whole();
   // Number the kept seeds in seed order.
   const index = new Int32Array(seeds.length).fill(-1);
   const cultures: number[][] = [];
-  for (let k = 0; k < seeds.length; k++) if (kept(k)) {
-    index[k] = cultures.length;
-    cultures.push(seeds[k].culture.slice(0, 3));
-  }
+  for (let k = 0; k < seeds.length; k++)
+    if (kept(k)) {
+      index[k] = cultures.length;
+      cultures.push(seeds[k].culture.slice(0, 3));
+    }
   for (let i = 0; i < n; i++) if (land[i]) of[i] = index[kept(seedOf[i]) ? seedOf[i] : nearest(i, kept)];
   return { of, cultures };
 }

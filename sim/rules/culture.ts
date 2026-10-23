@@ -123,8 +123,8 @@ function randomSeeds(ctx: SimContext): Seed[] {
   return seeds;
 }
 
-/** Terrain-cost distance from a seed to every cell (Infinity across sea). */
-function seedDistances(map: WorldMap, grid: HexGrid, g: MoveGraph, seed: Seed, s: number): Float64Array {
+/** Terrain-cost distance from a seed to every cell (Infinity across sea). Exported for the UI's culture regions (ui/chronicle.ts). */
+export function seedDistances(map: WorldMap, grid: HexGrid, g: MoveGraph, seed: Seed, s: number): Float64Array {
   const n = grid.cellCount;
   const dist = new Float64Array(n).fill(Infinity);
   const heap = new MinHeap(1024);

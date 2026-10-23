@@ -31,7 +31,7 @@ Sizes (Oct 21, before Phase 3; the ~3.6 MB / ~143 MB figures above are current, 
 
 Leaders and records: `ui/leaderboard.ts`. The worker steps one year at a time, calls `RecordBook.sample` after each (it keeps every 5th year), and sends `board` with every state message; `setConfig` calls `truncateAfter`. Rows jump the map to the capital or city.
 
-Chronicle: `ui/chronicle.ts`. The worker builds culture regions at the start of a run and adds a `takeSample` every 5 years to a `Chronicler`, which turns samples plus the event log into entries; state messages carry them like events. `setConfig` calls `truncateAfter`, which drops later samples and replays the rest (the chronicle is a pure function of samples and events). The UI rebuilds the same regions from the `world` message for names and the inspector's region row, and merges entries with headline events by year.
+Chronicle: `ui/chronicle.ts`. The worker builds culture regions at the start of a run and adds a `takeSample` every 5 years to a `Chronicler`, which turns samples plus the event log into entries; state messages carry them like events. `setConfig` calls `truncateAfter`, which drops later samples and replays the rest (the chronicle is a pure function of samples and events). The worker computes the culture regions and sends them in the `world` message (names, the inspector's region row, the "Culture regions" map mode, which also swaps the borders to region borders and shows region names); and merges entries with headline events by year.
 
 ## Place panel
 

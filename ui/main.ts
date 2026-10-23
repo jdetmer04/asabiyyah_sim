@@ -15,7 +15,7 @@ import type { SimEvent, SimStats } from "../sim/index";
 import { explainHtml, setLabels, swatch } from "./explain";
 import { RECORD_EVERY, type Board } from "./leaderboard";
 import { cellNames, PolityNames, polityOrigin, polityTitle, regionName, type CityRecord } from "./names";
-import { cultureRegions, type ChronicleEntry, type Regions } from "./chronicle";
+import type { ChronicleEntry, Regions } from "./chronicle";
 import { storyHtml } from "./story";
 import type { Fields, FromWorker, ToWorker } from "./protocol";
 import { borderLines } from "./render/edgeLayer";
@@ -106,6 +106,7 @@ renderer.onDraw = () => {
   for (const { lm, el } of siteEls) place(el, lm.x, lm.y);
   for (const { x, y, el } of cataractEls) place(el, x, y);
   for (const { x, y, el } of windEls) place(el, x, y);
+  for (const { x, y, el } of regionLabelEls) place(el, x, y);
   // City names, biggest first; a name that would overlap a bigger city's is skipped. Smaller ones appear as you zoom in.
   const taken: [number, number, number, number][] = [];
   const byPeople = [...cityEls.values()].sort((a, b) => b.people - a.people);
@@ -239,7 +240,7 @@ let current: Overlay = overlays[0];
 function showOverlay(): void {
   const cam = renderer.camera;
   const reference = selected >= 0 ? selected : cellAt(grid, cam.cx, cam.cy);
-  const values = current.values({ map, grid, get statics() { return getStatics(); }, fields, config, reference });
+  const values = current.values({ map, grid, get statics() { return getStatics(); }, fields, config, reference, regions: regions?.of });
   const style = current.style(values, map);
   renderer.setOverlay(values, style);
   if (style.palette === Palette.Political || style.palette === Palette.TerrainPolitical) {
@@ -247,7 +248,9 @@ function showOverlay(): void {
     legendEl.innerHTML =
       current.id === "catchment"
         ? `<div class="muted">One color per city: where each cell sends its tribute. Gray = none.</div>`
-        : `<div class="muted">One color per polity; borders on edges. ${unclaimed} = unclaimed.</div>`;
+        : current.id === "cultureRegion"
+          ? `<div class="muted">One color per culture region, with its name; the chronicle keeps a king list for each. Each cell joins the culture seed nearest it by terrain at year 0. Borders show regions here.</div>`
+          : `<div class="muted">One color per polity; borders on edges. ${unclaimed} = unclaimed.</div>`;
     return;
   }
   legendEl.innerHTML = `
@@ -269,6 +272,55 @@ function selectOverlay(id: string): void {
   current = overlays.find((o) => o.id === id)!;
   showOverlay();
   showWindArrows(id === "wind");
+  updateBorders();
+}
+
+/** Borders between polities, or between culture regions in that map mode. */
+function updateBorders(): void {
+  const rg = current.id === "cultureRegion" ? regions : null;
+  for (const el of regionLabelEls) el.el.style.display = rg ? "" : "none";
+  if (rg) renderer.setBorders(borderLines(grid, map.land, Int32Array.from(rg.of, (r) => r + 1)));
+  else if (fields) renderer.setBorders(borderLines(grid, map.land, fields.owner));
+  renderer.requestDraw();
+}
+
+// Region names, shown in the culture-region map mode: at the region's cell nearest its centroid.
+let regionLabelEls: { x: number; y: number; el: HTMLDivElement }[] = [];
+function showRegionLabels(): void {
+  for (const r of regionLabelEls) r.el.remove();
+  regionLabelEls = [];
+  if (!regions) return;
+  const R = regions.cultures.length;
+  const sx = new Float64Array(R), sy = new Float64Array(R), n = new Float64Array(R);
+  for (let i = 0; i < regions.of.length; i++) {
+    const r = regions.of[i];
+    if (r < 0) continue;
+    const [x, y] = cellCenter(grid, i);
+    sx[r] += x;
+    sy[r] += y;
+    n[r]++;
+  }
+  const best = new Int32Array(R).fill(-1);
+  const bd = new Float64Array(R).fill(Infinity);
+  for (let i = 0; i < regions.of.length; i++) {
+    const r = regions.of[i];
+    if (r < 0) continue;
+    const [x, y] = cellCenter(grid, i);
+    const d = (x - sx[r] / n[r]) ** 2 + (y - sy[r] / n[r]) ** 2;
+    if (d < bd[r]) {
+      bd[r] = d;
+      best[r] = i;
+    }
+  }
+  for (let r = 0; r < R; r++) {
+    if (best[r] < 0) continue;
+    const [x, y] = cellCenter(grid, best[r]);
+    const el = document.createElement("div");
+    el.className = "region-label";
+    el.textContent = regionNames[r];
+    labelsLayer.append(el);
+    regionLabelEls.push({ x, y, el });
+  }
 }
 overlaySel.onchange = () => selectOverlay(overlaySel.value);
 showOverlay();
@@ -715,7 +767,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     scrub.max = String(msg.maxYear);
     scrub.value = String(stats.year);
     scrubLabel.textContent = `Year ${stats.year} of ${msg.maxYear}`;
-    renderer.setBorders(borderLines(grid, map.land, fields.owner));
+    if (current.id !== "cultureRegion") renderer.setBorders(borderLines(grid, map.land, fields.owner));
     showCities(fields);
     yearEl.textContent = `Year ${stats.year}`;
     statsEl.innerHTML = `
@@ -737,8 +789,11 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     if (playing) scheduleStep();
   } else if (msg.type === "world") {
     names.reset(cellNames(map.land, msg.culture, msg.seed));
-    regions = cultureRegions(map.land, msg.culture, map.cultureSeeds);
+    regions = msg.regions;
     regionNames = regions.cultures.map((c, r) => regionName(c, msg.seed, r));
+    showRegionLabels();
+    if (current.id === "cultureRegion") showOverlay();
+    updateBorders();
   } else if (msg.type === "cell") {
     const c = msg.info;
     const row = Math.floor(c.cell / grid.width);
