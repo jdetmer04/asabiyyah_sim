@@ -1,12 +1,13 @@
 import type { SimConfig } from "../config";
 import type { SimContext } from "../state";
 import { DIAGONAL } from "./movement";
+import { OWNED_RIVER_FACTOR } from "../constants";
 
 /**
  * Cost-distance search over the movement graph for polity k (Rule 3): the
  * Dijkstra behind power projection (projectFields) and tribute (cities.ts).
  * Costs depend on k only through river crossings, which are cheap where k
- * holds both banks (ownedRiverFactor), so the same search serves both.
+ * holds both banks (OWNED_RIVER_FACTOR), so the same search serves both.
  *
  * Starts from every node in `sources` (at distance 0, or at
  * `opts.sourceDist[i]`, a head start or handicap per source) and stops past
@@ -43,7 +44,7 @@ export function costSearch(
   const { neighbors, edgeOf } = grid;
   const g = ctx.statics.moveGraph;
   const { landCost, riverCost, diagTarget, diagCost, cellVertStart, cellVerts, vertCellStart, vertCells, down, downCost, upStart, up, upCost, boardCost } = g;
-  const ownedRiverFactor = config.ownedRiverFactor;
+  const ownedRiverFactor = OWNED_RIVER_FACTOR;
   const { owner } = ctx.state;
   const { dist, touched, heap } = ctx.scratch;
   const n = grid.cellCount;

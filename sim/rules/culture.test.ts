@@ -75,7 +75,7 @@ describe("culture", () => {
     const P = new Float32Array(n).fill(100);
     const H = new Float32Array(n);
     P[nb] = 0;
-    const on = { ...cfg, outerFrontier: true, livelihoodDistance: 0.6 };
+    const on = { ...cfg, outerFrontier: true };
     // Empty desert: no frontier, with or without the outer frontier.
     expect(frontierStrength(map, grid, Y, owner, C, on, west, { P, H })).toBe(0);
     // Herders there: a full frontier (all-herder vs all-farmer, livelihood distance = d_ref).

@@ -58,12 +58,11 @@ export function kernel(grid: HexGrid, hexKm: number, reachKm: number, cutoff = 3
   return k;
 }
 
-/** S_pool at cell i: pooled positive surplus of unclaimed land within 3 lambda. */
-export function hinterlandAt(map: WorldMap, grid: HexGrid, config: SimConfig, S: ArrayLike<number>, owner: ArrayLike<number>, i: number): number {
+/** S_pool at cell i: pooled positive surplus of unclaimed land within 3 lambda. Callers looping over cells pass the kernel once (`k`) instead of looking it up per cell. */
+export function hinterlandAt(map: WorldMap, grid: HexGrid, config: SimConfig, S: ArrayLike<number>, owner: ArrayLike<number>, i: number, k = kernel(grid, map.hexKm, config.adminReachKm)): number {
   const { width, height } = grid;
   const row = Math.floor(i / width);
   const col = i - row * width;
-  const k = kernel(grid, map.hexKm, config.adminReachKm);
   const offs = row & 1 ? k.odd : k.even;
   let sum = 0;
   for (let q = 0; q < offs.length; q += 3) {

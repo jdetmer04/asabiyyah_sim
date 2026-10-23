@@ -10,6 +10,7 @@ import { cultureDistance, frontierStrength, seedCulture } from "./rules/culture"
 import { ChangeKind, copyState, createDynamicState, createScratch, restoreState, type City, type DerivedStatics, type DynamicState, type Polity, type SimContext } from "./state";
 import { computeStats, type SimStats } from "./stats";
 import { tick } from "./tick";
+import { EXTRACTION_RATE } from "./constants";
 
 export type { SimConfig } from "./config";
 export type { SimEvent } from "./events";
@@ -259,7 +260,7 @@ function polityInfo(s: DynamicState, id: number, cfg: SimConfig): CellInfo["poli
   const breakdown: PowerBreakdown = {
     surplus,
     cohesion: surplus > 0 ? raw / surplus : 0,
-    extraction: cfg.extractionRate,
+    extraction: EXTRACTION_RATE,
     meanAsabiyya: cells ? sumA / cells : 0,
     topDecileShare: raw > 0 ? top / raw : 0,
   };

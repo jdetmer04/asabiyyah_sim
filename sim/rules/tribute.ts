@@ -3,6 +3,7 @@ import type { Polity, SimContext } from "../state";
 import { citySize } from "./cities";
 import { COST_UNIT_KM } from "./movement";
 import { costSearch } from "./search";
+import { CAPITAL_SHARE } from "../constants";
 
 /**
  * Tribute (docs/cities-design.md): where a polity's surplus goes.
@@ -15,7 +16,7 @@ import { costSearch } from "./search";
  *   reach lambda as power. Big cities draw land a small town is nearer to, so
  *   small towns starve: cumulative advantage, the usual route to Zipf-like
  *   city sizes.
- * - Every other city of a polity sends a share capitalShare of its tribute on
+ * - Every other city of a polity sends a share CAPITAL_SHARE of its tribute on
  *   to the capital, again decayed by exp(-d / lambda) over the distance
  *   between them: provincial cities can rival the capital, but surplus drifts
  *   toward it.
@@ -99,7 +100,7 @@ export function collectTribute(ctx: SimContext, config: SimConfig, p: Polity, he
       { ownedOnly: true },
     );
     for (let i = 1; i < dests.length; i++) {
-      const cut = config.capitalShare * dests[i].tribute;
+      const cut = CAPITAL_SHARE * dests[i].tribute;
       dests[i].tribute -= cut;
       const d = distTo.get(dests[i].cityId);
       if (d !== undefined) dests[0].tribute += cut * Math.exp(-d / lambda);

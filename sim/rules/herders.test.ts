@@ -25,7 +25,7 @@ describe("herders (Phase 3 step 1)", () => {
   it("settle near pasture's carrying capacity where there are no fields", () => {
     const map = makeTestMap(32, 24);
     // Farming off (rainMin above any rain, no rivers' bonus): all pasture, no fields.
-    const sim = init(map, { ...STATIC, rainMin: 1000, rainFull: 1100, irrigationBonus: 0, herderMigration: 1, migrationRate: 0 }, 1);
+    const sim = init(map, { ...STATIC, rainMin: 1000, rainFull: 1100, irrigationBonus: 0, migrationRate: 0 }, 1);
     sim.step(2000);
     const x = capacityPerLabor(defaultConfig);
     const { Lh } = sim.statics.pasture!;

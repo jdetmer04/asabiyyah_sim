@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { init } from "../index";
 import { makeTestMap } from "../testMap";
 import { rankSizeSlope } from "../validation";
+import { FOOD_PER_PERSON, URBAN_GROWTH } from "../constants";
 
 describe("cities", () => {
   const map = makeTestMap();
@@ -37,7 +38,7 @@ describe("cities", () => {
   it("abandons cities that shrink below cityAbandonMin and can't grow back", () => {
     for (const c of s.cities) {
       if (c.abandonedYear !== null) continue;
-      expect(s.urban[c.cell] >= on.config.cityAbandonMin || c.tribute / on.config.foodPerPerson >= on.config.cityAbandonMin).toBe(true);
+      expect(s.urban[c.cell] >= on.config.cityAbandonMin || c.tribute / FOOD_PER_PERSON >= on.config.cityAbandonMin).toBe(true);
     }
   });
 
@@ -60,12 +61,12 @@ describe("cities", () => {
     const before = sim.state.urban.slice();
     sim.step(5); // one field pass (year 305)
     const st = sim.state;
-    const relax = 1 - Math.exp(-sim.config.urbanGrowth * sim.config.fieldInterval);
+    const relax = 1 - Math.exp(-URBAN_GROWTH * sim.config.fieldInterval);
     const fed = st.cities.filter((c) => c.tribute > 100);
     expect(fed.length).toBeGreaterThan(0);
     for (const c of st.cities) {
       if (c.abandonedYear !== null) continue;
-      const expected = before[c.cell] + (c.tribute / sim.config.foodPerPerson - before[c.cell]) * relax;
+      const expected = before[c.cell] + (c.tribute / FOOD_PER_PERSON - before[c.cell]) * relax;
       expect(st.urban[c.cell]).toBeCloseTo(expected, 1);
     }
   });

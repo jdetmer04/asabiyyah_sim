@@ -13,22 +13,26 @@
  *   --map     map name in public/maps (default near_east)
  *   --jobs    parallel processes (default: CPU count - 1)
  *   --label   name for the report files
+ *   --compare an earlier batch (reports/<label>.json, or its label): the
+ *             usual way to judge a change. Compares seed by seed (paired mean
+ *             difference, its error and z; see scripts/targets.ts). Seeds,
+ *             years and map default to that batch's, so only the change needs
+ *             giving:
+ *             npm run batch -- --label base --seeds 13-20
+ *             npm run batch -- --compare base --config '{"asabiyyaDecay":0.0075}'
+ *             A no-op control (to see the noise): --config '{"adminReachKm":30.03}'.
  *   --ablate  run the seeds once per entry in ABLATIONS (each mechanism
  *             switched off in turn, on top of --config) and write
- *             reports/ablation-<map>.md: which targets each mechanism moves.
- *             Seeds default to the held-out 13-36. Only "hypothesis" rows run
- *             unless --givens is given.
+ *             reports/ablation-<map>.md. Only for mechanisms still in doubt
+ *             ("doubt" rows); a decided one is not ablated again. Seeds
+ *             default to the held-out 13-36.
+ *   --all     with --ablate, also run the "adopted" rows (decided mechanisms)
  *   --givens  with --ablate, also run the "given" rows (marsh, oases, wind, ...)
  *   --quick   with --ablate, screen on 8 seeds (13-20) on the Near East map;
  *             confirm a result with the full 24 seeds
- *   --compare an earlier batch (reports/<label>.json, or its label): compare
- *             seed by seed with a paired sign test. Seeds, years and map
- *             default to that batch's, so only the change needs giving:
- *             npm run batch -- --label decay-base --seeds 13-36
- *             npm run batch -- --compare decay-base --config '{"asabiyyaDecay":0.0075}'
  *
- *   npm run batch -- --ablate --quick          (~2 min, the usual screen)
- *   npm run batch -- --ablate --givens --map mesopotamia
+ *   npm run batch -- --ablate --quick
+ *   npm run batch -- --ablate --all --givens --map mesopotamia
  *
  * Writes reports/<label>.json and reports/<label>.md and prints the summary.
  */
@@ -41,34 +45,35 @@ import { createGrid } from "../sim/grid";
 import { defaultConfig, init, type SimConfig } from "../sim/index";
 import { RunRecorder, SAMPLE_EVERY, scoreRun, type RunScore } from "../sim/validation";
 import { parseChmap } from "../ui/mapFile";
-import { SIGN_P, ablationCell, comparisonTable, hasScore, summarize } from "./targets";
+import { HIDDEN_TARGETS, SIGN_P, ablationCell, comparisonTable, hasScore, summarize } from "./targets";
 
 const root = new URL("..", import.meta.url);
 
 /**
  * The ablation table's rows: each mechanism switched off in turn. Every new
  * mechanism adds a row here (docs/ROADMAP.md, "Rules for adding a mechanism").
- * Tiers: "hypothesis" rows (mechanisms still under test) always run; "given"
- * rows (map data such as marsh, oases and wind, and settled choices) only
- * with --givens.
+ * Tiers: "doubt" rows (mechanisms whose worth is still unclear) always run;
+ * "adopted" rows (decided mechanisms, kept for the record) only with --all;
+ * "given" rows (map data such as marsh, oases and wind, and settled choices)
+ * only with --givens. Move a row to "adopted" once its mechanism is decided.
  */
-export const ABLATIONS: { name: string; what: string; tier: "hypothesis" | "given"; config: Partial<SimConfig> }[] = [
-  { name: "baseline", what: "everything on", tier: "hypothesis", config: {} },
-  { name: "no culture dynamics", what: "the year-0 culture map never changes (still keys frontiers)", tier: "hypothesis", config: { culture: false } },
-  { name: "no cultural frontier", what: "any different owner is a full frontier (culture still evolves)", tier: "hypothesis", config: { cultureFrontier: false } },
-  { name: "no cities", what: "no cities, tribute or urban people (nor walls)", tier: "hypothesis", config: { cities: false } },
-  { name: "no walls", what: "cities but no walls or sacks; no nucleation either (insecurity is only tracked with walls: without walls, farmers don't move into town)", tier: "hypothesis", config: { walls: false } },
-  { name: "no war losses", what: "conquest costs the conqueror nothing", tier: "hypothesis", config: { warCost: false } },
-  { name: "no persistence", what: "capitals don't move to cities, revolts don't center on them, no re-founding", tier: "hypothesis", config: { cityPersistence: false } },
-  { name: "no nucleation", what: "no farmers living in town", tier: "hypothesis", config: { nucleation: false } },
-  { name: "no harvest variability", what: "every year a normal harvest", tier: "hypothesis", config: { harvests: false } },
-  { name: "no devastation", what: "insecure land produces as much as peaceful land", tier: "hypothesis", config: { devastation: false } },
-  { name: "no herders", what: "no pastoralists at all (Phase 3 off)", tier: "hypothesis", config: { pastoralists: false } },
-  { name: "no switching", what: "farmers and herders never change livelihood", tier: "hypothesis", config: { switching: false } },
-  { name: "no outer frontier", what: "herders don't count as others for cohesion", tier: "hypothesis", config: { outerFrontier: false } },
-  { name: "no raids", what: "herders take no surplus", tier: "hypothesis", config: { raids: false } },
-  { name: "no founding floor", what: "any cell in a rich hinterland can found a one-cell polity, and microstates never lapse", tier: "hypothesis", config: { foundingFloor: false } },
-  { name: "no takeovers", what: "herders never take over a state", tier: "hypothesis", config: { takeovers: false } },
+export const ABLATIONS: { name: string; what: string; tier: "doubt" | "adopted" | "given"; config: Partial<SimConfig> }[] = [
+  { name: "baseline", what: "everything on", tier: "doubt", config: {} },
+  { name: "no culture dynamics", what: "the year-0 culture map never changes (still keys frontiers)", tier: "doubt", config: { culture: false } },
+  { name: "no cultural frontier", what: "any different owner is a full frontier (culture still evolves)", tier: "adopted", config: { cultureFrontier: false } },
+  { name: "no cities", what: "no cities, tribute or urban people (nor walls)", tier: "adopted", config: { cities: false } },
+  { name: "no walls", what: "cities but no walls or sacks; no nucleation either (insecurity is only tracked with walls: without walls, farmers don't move into town)", tier: "doubt", config: { walls: false } },
+  { name: "no war losses", what: "conquest costs the conqueror nothing", tier: "adopted", config: { warCost: false } },
+  { name: "no persistence", what: "capitals don't move to cities, revolts don't center on them, no re-founding", tier: "adopted", config: { cityPersistence: false } },
+  { name: "no nucleation", what: "no farmers living in town", tier: "adopted", config: { nucleation: false } },
+  { name: "no harvest variability", what: "every year a normal harvest", tier: "adopted", config: { harvests: false } },
+  { name: "no devastation", what: "insecure land produces as much as peaceful land", tier: "adopted", config: { devastation: false } },
+  { name: "no herders", what: "no pastoralists at all (Phase 3 off)", tier: "adopted", config: { pastoralists: false } },
+  { name: "no switching", what: "farmers and herders never change livelihood", tier: "doubt", config: { switching: false } },
+  { name: "no outer frontier", what: "herders don't count as others for cohesion", tier: "adopted", config: { outerFrontier: false } },
+  { name: "no raids", what: "herders take no surplus", tier: "adopted", config: { raids: false } },
+  { name: "no founding floor", what: "any cell in a rich hinterland can found a one-cell polity, and microstates never lapse", tier: "adopted", config: { foundingFloorShare: 0 } },
+  { name: "no takeovers", what: "herders never take over a state", tier: "doubt", config: { takeovers: false } },
   { name: "no marsh", what: "marsh cells farm and travel like dry land", tier: "given", config: { marsh: false } },
   { name: "no oases", what: "spring-fed land gets only rain and rivers", tier: "given", config: { oasis: false } },
   { name: "no playas", what: "salt flats farm like any land (canals spread onto them)", tier: "given", config: { playa: false } },
@@ -181,7 +186,7 @@ async function runParent(args: Record<string, string>): Promise<void> {
   JSON.parse(config); // fail early on bad JSON
   mkdirSync(new URL("reports/", root), { recursive: true });
   if (ablate) {
-    const rows = ABLATIONS.filter((a) => a.tier === "hypothesis" || args.givens === "true");
+    const rows = ABLATIONS.filter((a) => a.tier === "doubt" || (a.tier === "adopted" && args.all === "true") || (a.tier === "given" && args.givens === "true"));
     return runAblation(rows, seeds, years, config, map, jobs, args.label ?? `ablation-${map}${quick ? "-quick" : ""}`);
   }
   const label = args.label ?? `batch-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}`;
@@ -230,7 +235,9 @@ async function runAblation(ablations: typeof ABLATIONS, seeds: number[], years: 
   const scores = await runTasks(tasks, years, map, jobs, (i) => `${ablations[Math.floor(i / seeds.length)].name}, `);
   const rows = ablations.map((a, r) => ({ ...a, config: configs[r], results: scores.slice(r * seeds.length, (r + 1) * seeds.length) }));
   const secs = (Date.now() - t0) / 1000;
-  const names = rows[0].results[0]?.targets.map((t) => t.name) ?? [];
+  const allNames = rows[0].results[0]?.targets.map((t) => t.name) ?? [];
+  const shown = allNames.map((_, t) => t).filter((t) => !HIDDEN_TARGETS.has(allNames[t]));
+  const names = shown.map((t) => allNames[t]);
   const mean = (r: RunScore[], f: (x: RunScore) => number) => r.reduce((a, x) => a + f(x), 0) / Math.max(1, r.length);
   const baseline = rows[0].results;
   const lines = [
@@ -244,7 +251,7 @@ async function runAblation(ablations: typeof ABLATIONS, seeds: number[], years: 
     `| --- | ${names.map(() => "---").join(" | ")} | --- | --- | --- | --- | --- | --- | --- | --- |`,
   ];
   rows.forEach((row, i) => {
-    const counts = names.map((_, t) => ablationCell(row.results, baseline, t, i === 0));
+    const counts = shown.map((t) => ablationCell(row.results, baseline, t, i === 0));
     const m = (f: (x: RunScore) => number, d: number) => mean(row.results, f).toFixed(d);
     lines.push(
       `| ${row.name} | ${counts.join(" | ")} | ${m((x) => x.birthsPerCentury, 0)} | ${m((x) => x.lifetimes.median, 0)} | ${m((x) => x.lifetimes.longLived, 1)} | ${m((x) => x.synchrony, 3)} / ${m((x) => x.population.synchrony, 3)} | ${m((x) => x.urban.meanLargest, 0)} | ${m((x) => 100 * x.urban.coreShare, 1)} / ${m((x) => 100 * x.urban.egyptShare, 1)} | ${m((x) => 100 * x.stasis, 1)} | ${m((x) => x.sacksPerCentury, 1)} |`,
@@ -278,6 +285,7 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     "| --- | --- | --- | --- | --- |",
   ];
   names.forEach((name, t) => {
+    if (HIDDEN_TARGETS.has(name)) return;
     const s = summarize(results, t);
     const scored = hasScore(results, t);
     const per = results.map((r) => `${r.seed}${r.targets[t].pass ? "✓" : "✗"}`).join(" ");

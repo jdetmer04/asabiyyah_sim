@@ -4,6 +4,7 @@ import { createGrid } from "../grid";
 import { makeTestMap } from "../testMap";
 import { computeStatics } from "../statics";
 import { capacityPerLabor, output } from "./production";
+import { FOOD_PER_PERSON } from "../constants";
 
 describe("Rule 1 statics", () => {
   const map = makeTestMap(32, 24);
@@ -75,7 +76,7 @@ describe("carrying capacity", () => {
     const L = defaultConfig.laborPerFood * Ymax;
     const K = x * L;
     const keep = 1 - defaultConfig.setAsideShare;
-    expect(keep * output(Ymax, L, K)).toBeCloseTo(defaultConfig.foodPerPerson * K, 3);
+    expect(keep * output(Ymax, L, K)).toBeCloseTo(FOOD_PER_PERSON * K, 3);
     expect(K).toBeGreaterThan(0);
   });
 });

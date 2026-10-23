@@ -1,4 +1,24 @@
-# Design: pastoralists, the outer frontier (draft for review)
+# Design: pastoralists and the outer frontier (as built, then the original proposal)
+
+> **Read "As built" first:** it says what changed from the proposal, what was rejected and what is still missing. The original proposal after it describes the mechanisms (code comments cite its section numbers), so read only the sections you need, applying the changes. Values and the order of events: [decisions.md](decisions.md); current numbers: [STATUS.md](STATUS.md).
+
+## As built (Oct 22, 2026)
+
+- **Adopted, all on by default:** herders, switching, the outer frontier, raids and takeovers. Every target holds. Against Phase 3 off: alluvial concentration, population swing and alluvial density up (significant), Egypt 18 → 22/24, births 151 → 116. Cohesion synchrony φ_A rises 0.15 → 0.27 (a guard to watch). Speed about halves.
+- **Changed from the design:**
+  - Pasture is proportional to rain, and fields take 0.9 of it.
+  - The livelihood term applies only on the pastoral–farming edge.
+  - Raids and takeovers pool tribal strength over λ_h (60 km, out to 2λ_h), not the six neighbours.
+  - Takeovers need 10 × the conquest bar, and settled outsiders count from inside.
+  - There is no `takeoverSettle` and no herder slope factor.
+- **Rejected:** herders stepped every 2 years; herders settling by migrating into farmland (`settleMigration`).
+- **Not achieved:** outsider dynasties at the cores. No takeover ever holds the alluvium or Egypt: Egypt has no herders beside it (< 100 mm), and the alluvium's states are out of the thin tribes' reach. Egypt's weak unity looks like a reach (λ) limit instead (ROADMAP, open questions).
+
+---
+
+# Original proposal
+
+_Design: pastoralists, the outer frontier (draft for review)_
 
 > **Status: built and adopted Oct 22, 2026.** Current behavior is in [core-rules.md](core-rules.md) (Rule 2 "Pastoralists", Rule 4 and Rule 5 notes) and [decisions.md](decisions.md) ("Pastoralists (Phase 3)"); results are in [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md). The sections below are the original design, with step notes in section 12 and "As built" at the end.
 
@@ -115,13 +135,13 @@ Where cohesive herders border farmland that their neighbours' state doesn't over
 - A raided cell counts as **insecure**, so walls, nucleation and devastation follow through the existing insecurity hub (Sensitivities 3).
 - **(Q3)** Raids feed insecurity (recommended, but it touches the hub and may raise highland urbanization, the opposite of what STATUS hopes from this phase) or only take food.
 
-### 6.3 Takeover: outsider dynasties (switch `takeover`)
+### 6.3 Takeover: outsider dynasties (switch `takeovers`)
 
 The step that makes Gutians, Amorites, Kassites and Hyksos possible. It reuses fission:
 
 - In the field pass, after fission, tribal strength at each owned cell j is T_j = Σ H_k A_k e^(−d/λ_h) over herder cells k within reach, with λ_h = `herderReachKm` (mobile warriors reach further than λ, since riders and donkey caravans cover ground fast; no horses yet, see section 10).
 - A state's cell **falls to outsiders** when T_j > (1 + h) Π_owner(j): the same bar a challenging polity must pass in Rule 4. Herders are thin (section 5.1), so they pass it only where a state's power has already collapsed. That is the historical regularity: the Gutians came after Akkad's crisis, the Amorite dynasties with Ur III's fall, the Kassites after the Hittite sack of Babylon, the Hyksos in the Second Intermediate Period. Outsiders filled vacuums; they rarely broke strong states.
-- Connected groups of fallen cells become a **new polity** (parentId = the old owner, flagged `outsider`; an event "taken by the X"). Its cells' A is raised to the herders' mean A (fresh cohesion), and a share `takeoverSettle` of the nearby herders settle in its cells as farmers (the conquerors become the elite).
+- Connected groups of fallen cells become a **new polity** (parentId = the old owner, flagged `outsider`; an event "taken by the X"). Its cells' A is raised to the herders' mean A (fresh cohesion), and a share `takeoverSettle` (dropped; never built) of the nearby herders settle in its cells as farmers (the conquerors become the elite).
 - If the group holds the old capital, the whole polity passes to the new dynasty: one polity ends, a new one with the same land and fresh cohesion begins (Ibn Khaldun). From there, normal rules apply: its fresh cohesion can carry it to unify the alluvium (a candidate "Akkad moment"), and it decays in the interior like anyone's.
 - The new polity keeps the land's culture vector (the capital's cell keeps its own), so assimilation runs the way it did historically: the rulers are absorbed, not the ruled. The record fits: Amorite and Kassite rulers wrote Akkadian within one to three generations, though their names and clan houses lasted centuries. The Hyksos, who stayed distinct and were expelled, are the exception.
 
@@ -129,7 +149,7 @@ The step that makes Gutians, Amorites, Kassites and Hyksos possible. It reuses f
 
 ### 6.4 Resistance and claims
 
-- Herders in a farmed cell add to its resistance: R = R₀ + ρ (P + w_h H) A, with w_h = `herderResistance` (> 1: mobile and armed). **(Q5)** Default 1 (no change) or larger.
+- Herders in a farmed cell add to its resistance: R = R₀ + ρ (P + w_h H) A, with w_h = `herderResistance` (dropped; never built) (> 1: mobile and armed). **(Q5)** Default 1 (no change) or larger.
 - Pasture without farming stays unclaimable (Rule 4 unchanged): states hold the sown; the steppe belongs to nobody. That matches the Bronze Age, when no state ruled the deep steppe for long (Mari's treaties with tribal sheikhs, not governors).
 
 ## 7. Options considered
@@ -148,14 +168,14 @@ The step that makes Gutians, Amorites, Kassites and Hyksos possible. It reuses f
 | `pastureYield` | Pasture food per km² at full pasture rain, relative to rain-fed farmland | 0.04 (gives ~1/15 of farmers' density; built Oct 22) |
 | `pastureRainMin`, `pastureRainFull` | No pasture below the first; in proportion to rain up to the second (mm) | 100, 300 |
 | `pastureFarmShare` (a) | How much farmland crowds out grazing | 0.9 (0.7 first; revised Oct 22) |
-| `herderMigration` | Herders' migration rate, multiple of m | 4 |
-| `switchRate` (s) | Livelihood switching rate | 0.05 per year at a full gap (results barely move from 0.02 to 0.1) |
-| `switchMemory` | Years over which people compare livelihoods | 10 |
-| `livelihoodDistance` | Extra cultural distance across the steppe–sown edge | d_ref (a full frontier) |
+| `herderMigration` (constant, sim/constants.ts) | Herders' migration rate, multiple of m | 4 |
+| `switchRate` (s) (constant, sim/constants.ts) | Livelihood switching rate | 0.05 per year at a full gap (results barely move from 0.02 to 0.1) |
+| `switchMemory` (constant, sim/constants.ts) | Years over which people compare livelihoods | 10 |
+| `livelihoodDistance` (removed Oct 22: the steppe–sown edge is now a full frontier by `cultureFrontierDist`) | Extra cultural distance across the steppe–sown edge | d_ref (a full frontier) |
 | `raidMax` | Most surplus a raid takes per year | 0.3 |
 | `herderReachKm` (λ_h) | Tribal reach | 2 λ (60 km) |
-| `takeoverSettle` | Share of nearby herders who settle with a takeover | 0.2 |
-| `herderResistance` (w_h) | Herders' weight in resistance | 1 |
+| `takeoverSettle` (dropped; never built) | Share of nearby herders who settle with a takeover | 0.2 |
+| `herderResistance` (w_h) (dropped; never built) | Herders' weight in resistance | 1 |
 
 ## 9. Measures and targets
 
@@ -170,7 +190,7 @@ New measures go into `sim/validation.ts` and the batch report first (step 0), wi
 | **Akkad moment** | Seeds where one polity holds ≥ 75% of the alluvium for ≥ 100 years | reported only | ROADMAP open question |
 | Guards | All current targets and guards, births per century | hold; births ≤ ~180 | existing |
 
-Ablation rows: `switching`, `outerFrontier`, `raids`, `takeover`; herders themselves (`pastoralists`) as the parent switch, with all four off when it is off. With `pastoralists: false` the sim is bit-identical to today (pinned hashes).
+Ablation rows: `switching`, `outerFrontier`, `raids`, `takeovers`; herders themselves (`pastoralists`) as the parent switch, with all four off when it is off. With `pastoralists: false` the sim is bit-identical to today (pinned hashes).
 
 ## 10. Deferred
 
@@ -210,15 +230,3 @@ Each step ends with the 24-seed batch and, from step 2, the quick ablation. With
 4. **Raids.** Watch stasis, highland urbanization, walls. *Done Oct 22 (`raids`, `raidInsecurity`; off by default): tribal strength pooled over reach (λ_h 60 km, out to 2λ_h), not only the six neighbours (which moved nothing); paired vs step 3: alluvial concentration, alluvial density and stasis up (significant), births 136 → 117, Egypt 18 → 21/24, highland urban 7.7 → 7.3%; φ_A 0.17 → 0.28 to watch; ~20% slower. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md).*
 5. **Takeovers.** Watch births and lifetimes. *Built Oct 22 (`takeovers`, off by default): no target moves significantly; 208 takeovers a run, 14.5 significant, **none ever holds half the alluvium or Egypt**. Frequent small conquests on the margins, not outsider dynasties. Second round after Jack's answers: `takeoverHardness` 10 (ruling is harder than raiding) and settled outsiders (herders who settle keep an identity for ~100 years and count from inside): 38 takeovers a run, 3.9 significant, still none at the core; stasis −1 point. [history/2026-10-22-phase3-design-step0.md](history/2026-10-22-phase3-design-step0.md), "Step 5".*
 6. **Decide with Jack.** Defaults, pins, retire switches, "Revised" notes and decisions.md. *Done Oct 22: all five adopted ("As built" below).*
-
-## As built (Oct 22, 2026)
-
-- **Adopted, all on by default:** herders, switching, the outer frontier, raids and takeovers. Every target holds. Against Phase 3 off: alluvial concentration, population swing and alluvial density up (significant), Egypt 18 → 22/24, births 151 → 116. Cohesion synchrony φ_A rises 0.15 → 0.27 (a guard to watch). Speed about halves.
-- **Changed from the design:**
-  - Pasture is proportional to rain, and fields take 0.9 of it.
-  - The livelihood term applies only on the pastoral–farming edge.
-  - Raids and takeovers pool tribal strength over λ_h (60 km, out to 2λ_h), not the six neighbours.
-  - Takeovers need 10 × the conquest bar, and settled outsiders count from inside.
-  - There is no `takeoverSettle` and no herder slope factor.
-- **Rejected:** herders stepped every 2 years; herders settling by migrating into farmland (`settleMigration`).
-- **Not achieved:** outsider dynasties at the cores. No takeover ever holds the alluvium or Egypt: Egypt has no herders beside it (< 100 mm), and the alluvium's states are out of the thin tribes' reach. Egypt's weak unity looks like a reach (λ) limit instead (ROADMAP, open questions).

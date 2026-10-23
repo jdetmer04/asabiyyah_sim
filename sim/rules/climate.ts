@@ -503,7 +503,6 @@ export function computeHarvest(map: WorldMap, config: SimConfig, cs: ClimateStat
   for (let k = 0; k < e.length; k++) e[k] = Math.exp(sF * cs.z[st.nodes + k] - (sF * sF) / 2);
   yearFlow(map, st, rain, e, st.flow);
 
-  const gamma = config.floodResponse;
   const { harvest } = cs;
   const { flow, normalFlow, farmRain, farmA, farmB, farmC, farmAccess, farmOasis, farmSource, fOffset, farmNorm } = st;
   for (let q = 0; q < farmed.length; q++) {
@@ -511,7 +510,7 @@ export function computeHarvest(map: WorldMap, config: SimConfig, cs: ClimateStat
     const k = farmSource[q];
     if (k >= 0 && normalFlow[k] > 0) {
       const F = flow[k] / normalFlow[k];
-      ra = Math.min(1, ra * (gamma === 1 ? F : F ** gamma));
+      ra = Math.min(1, ra * F);
     }
     const fr = farmRain[q] * rain[farmed[q]] - fOffset;
     const f = fr < 0 ? 0 : fr > 1 ? 1 : fr;

@@ -12,6 +12,7 @@ import { explainHtml } from "../ui/explain";
 import { fieldsOf } from "../ui/fields";
 import { overlays } from "../ui/overlays";
 import { loadMap } from "../scripts/hash";
+import { FOOD_PER_PERSON } from "../sim/constants";
 
 describe("UI overlays and explain panel on the Near East map", () => {
   const map = loadMap("near_east");
@@ -53,7 +54,7 @@ describe("UI overlays and explain panel on the Near East map", () => {
     expect(cells.length).toBeGreaterThan(10);
     const fmt = (v: number) => v.toFixed(1);
     for (const cell of cells) {
-      const html = explainHtml(sim.query(cell), { year: sim.year, hysteresis: config.hysteresis, foodPerPerson: config.foodPerPerson, wallStrength: config.wallStrength, fmt, fmtBig: fmt });
+      const html = explainHtml(sim.query(cell), { year: sim.year, hysteresis: config.hysteresis, foodPerPerson: FOOD_PER_PERSON, wallStrength: config.wallStrength, fmt, fmtBig: fmt });
       expect(html.length).toBeGreaterThan(0);
       expect(html, `cell ${cell}`).not.toMatch(/NaN|undefined|Infinity/);
     }

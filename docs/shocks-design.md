@@ -1,4 +1,20 @@
-# Design: shocks and population dynamics (draft for review)
+# Design: shocks and population dynamics (as built, then the original proposal)
+
+> **Read "As built" first:** it says what changed from the proposal, what was rejected and what is still missing. The original proposal after it describes the mechanisms (code comments cite its section numbers), so read only the sections you need, applying the changes. Values and the order of events: [decisions.md](decisions.md); current numbers: [STATUS.md](STATUS.md).
+
+## As built (Oct 21, 2026)
+
+- **Adopted:** harvests (section 6.1) as designed, made **mean-preserving** (each cell's long-run average is its calibrated Ymax); devastation D1 at ε 0.5 (6.4); δ 0.0075 from the re-sweep.
+- **Changed:** the field pass reads surplus averaged over ~30 years (`surplusMemory`), not the 5-year mean of 6.2, which tripled polity births.
+- **Rejected:** famine F1 (6.3), which overshot the swing and failed the stasis guard; pressure option A (6.5), which raised churn at every δ and added no swing. Their code is in commits d6253f5 and 4acf556.
+- **Found along the way:** off-map inflows come from the map's own flow (no pipeline change); collapse synchrony already passed at step 0, so it is a guard (gap 2 closed); Rule 1 amplifies yield ~2.4× into carrying capacity, which is where the swing comes from.
+- **Result** (Near East, seeds 13–36): every target holds; population swing 34% (from 2%); births ~150 per century (from 114); alluvial concentration's margin is thin (median 1.09, 16/24 seeds). Numbers: [STATUS.md](STATUS.md).
+
+---
+
+# Original proposal
+
+_Design: shocks and population dynamics (draft for review)_
 
 > **Status: built and adopted Oct 21, 2026.** Sections 1–15 are the design as approved; "As built" at the end says what changed. Current behavior: [core-rules.md](core-rules.md) (Rules 1 and 3 "Revised", "Sensitivities"); decisions: [decisions.md](decisions.md), "Shocks and population (Phase 2)"; session logs: [history/](history/) (Phase 2 steps 0–5).
 
@@ -56,7 +72,7 @@ Tiles are the 300 km tiles of the existing synchrony measure. Only tiles holding
 | Asabiyya synchrony φ_A | the existing measure | ≈ 0.4 | report | reported |
 | State lifetimes | median lifetime of significant polities | ~300 y | 150–450 y | guard |
 | Stasis | share of polity windows (25 y) with no border change | 78% (round 2, 3,000 y) | ≥ 60% | guard |
-| Speed | Near East years/s, seed 13 (`scripts/speed.ts`) | ~110 | ≥ 100 | guard |
+| Speed | Near East years/s, seed 13 (`scripts/speed.ts`) | ~110 (Oct 21; current numbers in [STATUS.md](STATUS.md)) | ≥ 100 (at the time; the milestone 3 floor is now 40) | guard |
 | Existing targets | median score ≥ 1; Egypt seeds passing | all hold; 22/24 | hold; Egypt ≥ 20/24 | guard |
 
 Why these:
@@ -203,7 +219,7 @@ New in `DynamicState` (all snapshotted generically):
 - per cell, Float32:
   - `harvest`, this year's Ymax(t)/Ymax, for the overlay and explain panel;
   - `surplusSum`, the field-interval accumulator for S̄;
-  - `famineLoss`, the share of people lost to famine over the last 25 years, for the overlay.
+  - `famineLoss` (never built), the share of people lost to famine over the last 25 years, for the overlay.
 
 That's 12 bytes per cell: +390 KB per Near East snapshot (2.7 → 3.1 MB). Statics (recomputed on config change): node weights per cell, `src` per irrigated cell, Q̄ and the inflow terms per vertex, and the topological order of the drainage tree.
 
@@ -236,13 +252,13 @@ All in `sim/paramTable.ts`, in a new group "Shocks and pressure". Values are pro
 | `shockDecadal` | 0.3 | share of weather variance in a ~10-year component |
 | `shockCentennial` | 0.1 | share in a ~100-year component |
 | `inflowCv` | 0.2 | spread of off-map inflows (the Nile's annual flow varies ~20%) |
-| `floodResponse` γ | 1 | irrigated access ∝ F^γ |
-| `famine` | switch | Rule 2 famine term (F1) |
-| `famineLethality` μ | 0.2 | share of the unfed who die |
+| `floodResponse` γ (constant, sim/constants.ts) | 1 | irrigated access ∝ F^γ |
+| `famine` (rejected; never merged, see As built) | switch | Rule 2 famine term (F1) |
+| `famineLethality` μ (rejected; never merged, see As built) | 0.2 | share of the unfed who die |
 | `devastation` | switch | insecurity cuts output (D1) |
 | `devastationLoss` ε | 0.5 | output lost at insecurity 1 |
-| `pressure` | switch | Rule 5 decay grows with π (A) |
-| `pressureDecay` κ | 1 | extra cohesion decay at full pressure, × δ |
+| `pressure` (rejected; never merged, see As built) | switch | Rule 5 decay grows with π (A) |
+| `pressureDecay` κ (rejected; never merged, see As built) | 1 | extra cohesion decay at full pressure, × δ |
 
 Scale: every one is per km or dimensionless, so the two maps share them.
 
@@ -253,9 +269,9 @@ Each switch gets an `ABLATIONS` row and a named hypothesis:
 | Row | Config | Hypothesis | Tier |
 | --- | --- | --- | --- |
 | no harvest variability | `harvests: false` | climate variability as trigger and desynchronizer (Halstead and O'Shea; Hurst) | hypothesis |
-| no famine | `famine: false` | bad years kill once stores run out (Malthus's positive check) | hypothesis |
+| no famine (rejected; never merged, see As built) | `famine: false` | bad years kill once stores run out (Malthus's positive check) | hypothesis |
 | no devastation | `devastation: false` | strife lowers carrying capacity, with memory (Turchin and Korotayev 2006) | hypothesis |
-| no pressure | `pressure: false` | population past the surplus peak erodes cohesion (Turchin and Nefedov 2009; Goldstone 1991) | hypothesis |
+| no pressure (rejected; never merged, see As built) | `pressure: false` | population past the surplus peak erodes cohesion (Turchin and Nefedov 2009; Goldstone 1991) | hypothesis |
 
 `famine` and `pressure` need something to move population off K. With harvests off, famine never triggers. The ablation table will show that directly rather than through a rule.
 
@@ -263,7 +279,7 @@ Each switch gets an `ABLATIONS` row and a named hypothesis:
 
 - **Bit-identical when off.** With all four switches off, no climate draws happen, Ymax and S follow today's code path, and `checks/statehash.test.ts` passes unchanged. That is checked at every step. When the defaults change, the pins are updated in that commit, with the reason.
 - **Order of draws.** Nodes in row-major order, then inflows in header order, each year before production. With a separate climate stream (Q2), politics' draws are untouched by the weather, and the weather is untouched by politics.
-- **Speed budget: ≥ 100 years/s on the Near East (from ~110).** An estimate, to be checked at step 1:
+- **Speed budget: ≥ 100 years/s on the Near East (from ~110; Oct 21 numbers, current speed in [STATUS.md](STATUS.md)).** An estimate, to be checked at step 1:
   - the lattice: nothing;
   - the per-cell harvest: about `production()`'s current work again, a few percent;
   - drainage accumulation: ~65,000 additions a year, ~1%;
@@ -327,11 +343,3 @@ The questions as asked:
    - Rule 5: a pressure term in decay;
    - the principle "conquest changes who extracts, not who lives there" gets a qualifier: disorder now costs output.
    *Recommended: approve as switchable variants, decided at step 5.*
-
-## As built (Oct 21, 2026)
-
-- **Adopted:** harvests (section 6.1) as designed, made **mean-preserving** (each cell's long-run average is its calibrated Ymax); devastation D1 at ε 0.5 (6.4); δ 0.0075 from the re-sweep.
-- **Changed:** the field pass reads surplus averaged over ~30 years (`surplusMemory`), not the 5-year mean of 6.2, which tripled polity births.
-- **Rejected:** famine F1 (6.3), which overshot the swing and failed the stasis guard; pressure option A (6.5), which raised churn at every δ and added no swing. Their code is in commits d6253f5 and 4acf556.
-- **Found along the way:** off-map inflows come from the map's own flow (no pipeline change); collapse synchrony already passed at step 0, so it is a guard (gap 2 closed); Rule 1 amplifies yield ~2.4× into carrying capacity, which is where the swing comes from.
-- **Result** (Near East, seeds 13–36): every target holds; population swing 34% (from 2%); births ~150 per century (from 114); alluvial concentration's margin is thin (median 1.09, 16/24 seeds). Numbers: [STATUS.md](STATUS.md).

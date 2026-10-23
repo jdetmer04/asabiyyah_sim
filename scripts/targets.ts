@@ -5,12 +5,22 @@
  *   pass count beside it;
  * - an ablation row: a paired comparison with the baseline on the same seeds.
  *   How many seeds got worse and better, and whether that split is one-sided
- *   enough not to be noise (two-sided sign test, p <= SIGN_P).
+ *   enough not to be noise (two-sided sign test, p <= SIGN_P);
+ * - a --compare: paired mean difference per measure, with its standard error
+ *   and z (Oct 22 audit). Flagged at |z| >= Z_FLAG. A 0.1% nudge to one
+ *   parameter gives |z| < 2 on every measure but the quantized stasis, so
+ *   that is the noise to expect from "no change".
  */
 import type { RunScore } from "../sim/validation";
 
 /** A paired split this lopsided or more is marked as an effect: 7 of 8 seeds, or 17 of 24. */
 export const SIGN_P = 0.1;
+
+/** --compare flags a measure whose paired shift is this many standard errors from zero. */
+export const Z_FLAG = 2.5;
+
+/** Targets left out of tables: Highland resistance sits at its cap on every seed (a sanity check in milestone6, no information). */
+export const HIDDEN_TARGETS = new Set(["Highland resistance"]);
 
 export function quantile(xs: number[], q: number): number {
   const s = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
@@ -79,10 +89,35 @@ export function ablationCell(row: RunScore[], base: RunScore[], t: number, isBas
   return p <= SIGN_P ? `**${text}**` : text;
 }
 
+/** Paired mean difference of a per-run figure between two batches on shared seeds, with its standard error and z. */
+export function pairedMean(base: RunScore[], results: RunScore[], f: (x: RunScore) => number): { before: number; after: number; d: number; se: number; z: number } {
+  const bySeed = new Map(base.map((r) => [r.seed, r]));
+  const diffs: number[] = [];
+  let before = 0;
+  let after = 0;
+  for (const r of results) {
+    const b = bySeed.get(r.seed);
+    if (!b) continue;
+    const x = f(b);
+    const y = f(r);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    before += x;
+    after += y;
+    diffs.push(y - x);
+  }
+  const n = diffs.length;
+  if (n < 2) return { before: NaN, after: NaN, d: NaN, se: NaN, z: NaN };
+  const d = diffs.reduce((a, v) => a + v, 0) / n;
+  const sd = Math.sqrt(diffs.reduce((a, v) => a + (v - d) ** 2, 0) / (n - 1));
+  const se = sd / Math.sqrt(n);
+  return { before: before / n, after: after / n, d, se, z: se > 0 ? d / se : d === 0 ? 0 : Infinity * Math.sign(d) };
+}
+
 /**
  * A comparison of two batches on the same seeds (batch --compare): per
- * target, the median before and after, and the paired split, bold where it
- * is one-sided; then the means of the other measures.
+ * measure, the mean before and after, the paired shift with its standard
+ * error and z, bold where |z| >= Z_FLAG. Targets show scores (Egypt: 1 if it
+ * passes, 0 if not, so its mean is a pass rate).
  */
 export function comparisonTable(base: RunScore[], results: RunScore[], baseName: string): string[] {
   const names = base[0]?.targets.map((t) => t.name) ?? [];
@@ -90,22 +125,21 @@ export function comparisonTable(base: RunScore[], results: RunScore[], baseName:
   const lines = [
     `## Compared with ${baseName}`,
     "",
-    `Paired on ${seeds} shared seeds: ↓ seeds worse than the same seed in ${baseName}, ↑ better. Bold: a split that one-sided would happen by chance less than ${100 * SIGN_P}% of the time (two-sided sign test). Egypt: seeds passing.`,
+    `Paired on ${seeds} shared seeds. Change is the mean of the per-seed differences ± its standard error; z = change / error. Bold: |z| >= ${Z_FLAG}. Expect |z| < 2 from a no-op (a 0.1% parameter nudge); one flagged measure among ~40 is chance, two or more in a related group is a signal.`,
     "",
-    "| Target | Before | After | Change | Seeds worse / better |",
+    "| Measure | Before | After | Change ± error | z |",
     "| --- | --- | --- | --- | --- |",
   ];
+  const row = (label: string, f: (x: RunScore) => number, dp: number) => {
+    const m = pairedMean(base, results, f);
+    if (!Number.isFinite(m.d)) return;
+    const flag = Math.abs(m.z) >= Z_FLAG;
+    const text = `${m.d >= 0 ? "+" : "−"}${Math.abs(m.d).toFixed(dp)} ± ${m.se.toFixed(dp)}`;
+    lines.push(`| ${label} | ${m.before.toFixed(dp)} | ${m.after.toFixed(dp)} | ${flag ? `**${text}**` : text} | ${flag ? `**${m.z.toFixed(1)}**` : m.z.toFixed(1)} |`);
+  };
   names.forEach((name, t) => {
-    const scored = hasScore(base, t) && hasScore(results, t);
-    const b = summarize(base, t);
-    const a = summarize(results, t);
-    const fmt = (s: { median: number; passes: number }, n: number) => (scored ? s.median.toFixed(2) : `${s.passes}/${n}`);
-    const d = scored ? a.median - b.median : a.passes - b.passes;
-    const { worse, better, p } = paired(results, base, t);
-    const split = `↓${worse} ↑${better}`;
-    lines.push(`| ${name} | ${fmt(b, base.length)} | ${fmt(a, results.length)} | ${d >= 0 ? "+" : "−"}${scored ? Math.abs(d).toFixed(2) : Math.abs(d)} | ${p <= SIGN_P ? `**${split}**` : split} |`);
+    if (!HIDDEN_TARGETS.has(name)) row(name, (x) => figure(x, t), 2);
   });
-  const mean = (r: RunScore[], f: (x: RunScore) => number) => r.reduce((s, x) => s + f(x), 0) / Math.max(1, r.length);
   const measures: [string, (x: RunScore) => number, number][] = [
     ["Births per century", (x) => x.birthsPerCentury, 0],
     ["Median lifetime (y)", (x) => x.lifetimes.median, 0],
@@ -128,8 +162,8 @@ export function comparisonTable(base: RunScore[], results: RunScore[], baseName:
     ["  of whole states", (x) => x.outsiders?.wholeTakeovers ?? NaN, 1],
     ["  significant", (x) => x.outsiders?.significantTakeovers ?? NaN, 1],
     ["  later held half the alluvium/Egypt", (x) => x.outsiders?.coreTakeovers ?? NaN, 1],
+    ["Sacks per century", (x) => x.sacksPerCentury, 1],
   ];
-  lines.push("", "| Measure (mean over seeds) | Before | After |", "| --- | --- | --- |");
-  for (const [label, f, dp] of measures) lines.push(`| ${label} | ${mean(base, f).toFixed(dp)} | ${mean(results, f).toFixed(dp)} |`);
+  for (const [label, f, dp] of measures) row(label, f, dp);
   return lines;
 }

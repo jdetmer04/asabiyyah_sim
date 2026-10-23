@@ -55,7 +55,7 @@ function edgeCostParts(map: WorldMap, grid: HexGrid, config: SimConfig) {
  * (0..cellCount-1) and river vertices (cellCount + vertex id).
  *
  * - Cell to cell across an edge: landCost + riverCost, where riverCost is cut
- *   to ownedRiverFactor when the searching polity holds both banks.
+ *   to OWNED_RIVER_FACTOR when the searching polity holds both banks.
  * - Cell to an adjacent river vertex (boarding) and back (alighting):
  *   riverBoardKm each way. Boarding + alighting is at least a full river
  *   crossing, so the network never becomes a free way across a contested river.

@@ -4,6 +4,7 @@ import { MinHeap } from "../heap";
 import type { WorldMap } from "../map";
 import type { SimContext } from "../state";
 import type { MoveGraph } from "./movement";
+import { CULTURE_SEED_COUNT } from "../constants";
 
 /**
  * Culture (docs/culture-design.md): CULTURE_DIMS floats per cell. Only the
@@ -72,7 +73,7 @@ interface Seed {
  * and each cell blends the seeds by softmin of their distances, so borders
  * start soft and follow mountains, marsh and desert. Seeds come from the map
  * (historical, `cultureSeeds` in the .chmap header) or, with
- * cultureRandomStart or a map without seeds, are placed at random farmed
+ * a map without seeds, are placed at random farmed
  * cells with random cultures (only when config.culture is on, since that uses
  * the sim's Rng).
  */
@@ -82,7 +83,7 @@ export function seedCulture(ctx: SimContext, config: SimConfig): void {
   const C = ctx.state.culture;
   for (const arr of C) arr.fill(0);
   let seeds: Seed[] = map.cultureSeeds ?? [];
-  if (config.cultureRandomStart || seeds.length === 0) {
+  if (seeds.length === 0) {
     if (!config.culture) return;
     seeds = randomSeeds(ctx, config);
   }
@@ -111,7 +112,7 @@ function randomSeeds(ctx: SimContext, config: SimConfig): Seed[] {
   const farmed: number[] = [];
   for (let i = 0; i < grid.cellCount; i++) if (map.land[i] && ctx.statics.Ymax[i] > 0) farmed.push(i);
   const seeds: Seed[] = [];
-  for (let k = 0; k < config.cultureSeedCount && farmed.length; k++) {
+  for (let k = 0; k < CULTURE_SEED_COUNT && farmed.length; k++) {
     const cell = farmed[Math.floor(rng.next() * farmed.length)];
     let v: number[];
     do v = Array.from({ length: CULTURE_DIMS }, () => (2 * rng.next() - 1) * RANDOM_RADIUS);
@@ -253,8 +254,8 @@ export function cultureDistance(C: readonly Float32Array[], i: number, j: number
  * docs/pastoralists-design.md, section 6.1): unfarmed land with herders on it
  * (at least one person) counts like farmed land, so a desert edge that people
  * graze is a frontier and empty desert still isn't. Between a pastoral cell
- * (most of its people herd) and a farming one, the distance gains
- * livelihoodDistance: the steppe-sown edge is a border between peoples even
+ * (most of its people herd) and a farming one, the border is a
+ * full frontier at any cultural distance: the steppe-sown edge is a border between peoples even
  * where both speak related languages (the Sumerians' Martu "who know no
  * grain"). Only that edge counts: a scaled share difference (as first built)
  * added a little cohesion to every border between farmers, a hidden cut in
@@ -281,8 +282,9 @@ export function frontierStrength(
     if (!config.cultureFrontier) return 1;
     const fMin = config.cultureFrontierMin;
     let dist = cultureDistance(C, i, j);
-    if (outer && pastoralI !== outer.H[j] > outer.P[j]) dist += config.livelihoodDistance;
-    f = Math.max(f, fMin + (1 - fMin) * Math.min(1, dist / config.cultureFrontierDist));
+    // The steppe-sown edge (a pastoral cell beside a farming one) is a full frontier at any cultural distance.
+    const edge = outer && pastoralI !== outer.H[j] > outer.P[j];
+    f = Math.max(f, fMin + (1 - fMin) * (edge ? 1 : Math.min(1, dist / config.cultureFrontierDist)));
     if (f >= 1) return 1;
   }
   return f;

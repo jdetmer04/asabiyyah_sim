@@ -3,14 +3,17 @@
  * and two with mechanisms switched off. Any change in sim behavior fails
  * here. When a change is meant to alter behavior, update the pins with `npx tsx scripts/statehash.ts <map> <seed>
  * <years> '<config JSON>'` and give the reason in the commit message.
+ *
+ * Oct 22: pins 1, 2 and 4 re-pinned for raids on every 2nd field pass (RAID_EVERY); the parameter
+ * demotions to sim/constants.ts and the founding kernel hoist kept all four hashes (checked with RAID_EVERY = 1).
  */
 import { describe, expect, it } from "vitest";
 import { init, type SimConfig } from "../sim/index";
 import { hashSim, loadMap } from "../scripts/hash";
 
 const PINS: { map: string; seed: number; years: number; config: Partial<SimConfig>; hash: string }[] = [
-  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "432c8f02ee69b634" },
-  { map: "near_east", seed: 3, years: 300, config: {}, hash: "d34fe50e279c4776" },
+  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "ef76afeaba895cd8" },
+  { map: "near_east", seed: 3, years: 300, config: {}, hash: "61f026e477c92737" },
   // The code paths ablations run: every switch off but Rule 5, and cities without walls, persistence or nucleation.
   {
     map: "near_east",
@@ -19,7 +22,7 @@ const PINS: { map: string; seed: number; years: number; config: Partial<SimConfi
     config: { culture: false, cultureFrontier: false, cities: false, warCost: false, marsh: false, oasis: false, playa: false, windAssistRef: 0, harvests: false, devastation: false, pastoralists: false },
     hash: "af70b00e7fd8cc08",
   },
-  { map: "mesopotamia", seed: 7, years: 400, config: { walls: false, cityPersistence: false, nucleation: false }, hash: "720fefa816a1ef3a" },
+  { map: "mesopotamia", seed: 7, years: 400, config: { walls: false, cityPersistence: false, nucleation: false }, hash: "5a855546539a7bec" },
 ];
 
 describe("pinned state hashes", () => {

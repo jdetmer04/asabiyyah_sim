@@ -16,7 +16,7 @@
  * sliders in the panel.
  */
 
-export type GroupId = "production" | "population" | "movement" | "polities" | "asabiyya" | "culture" | "cities" | "shocks" | "pastoralists" | "timeline";
+export type GroupId = "production" | "population" | "movement" | "polities" | "asabiyya" | "culture" | "cities" | "shocks" | "pastoralists";
 
 export interface ParamGroup {
   id: GroupId;
@@ -37,11 +37,15 @@ export const PARAM_GROUPS: readonly ParamGroup[] = [
   { id: "cities", title: "Cities" },
   { id: "shocks", title: "Harvests and devastation" },
   { id: "pastoralists", title: "Pastoralists (Phase 3)" },
-  { id: "timeline", title: "Timeline" },
 ];
 
 interface DefBase {
   group: GroupId;
+  /**
+   * Not a tuning knob: it was inert when swept over 1/4x to 4x (docs/history/2026-10-22-audit.md),
+   * so the slider panel hides it. Code and tests can still override it; leave the default alone.
+   */
+  fixed?: true;
   /** Slider label (short, with the symbol from the spec where there is one) */
   label: string;
   /** What it means, in a sentence; shown as the slider's tooltip */
@@ -116,12 +120,6 @@ export const PARAMS = {
     doc: "Irrigation access multiplier per 10 km away from the river (per hex on the 10 km map)",
     def: 0.6, min: 0, max: 1, step: 0.05,
   }),
-  irrigationMaxSlope: num({
-    group: "production",
-    label: "max slope for canals",
-    doc: "Cells steeper than this don't receive spread irrigation",
-    def: 0.003, min: 0.0005, max: 0.05, step: 0.0005,
-  }),
   irrigationSlopeScale: num({
     group: "production",
     label: "slope halving irrigation",
@@ -165,12 +163,6 @@ export const PARAMS = {
     doc: "r: population growth rate per year",
     def: 0.02, min: 0, max: 0.05, step: 0.001,
   }),
-  foodPerPerson: num({
-    group: "population",
-    label: "c food per person",
-    doc: "c: food needed per person per year",
-    def: 1, min: 0.5, max: 2, step: 0.05,
-  }),
   setAsideShare: num({
     group: "population",
     label: "σ set-aside share",
@@ -182,12 +174,6 @@ export const PARAMS = {
     label: "m migration rate",
     doc: "m: migration rate",
     def: 0.05, min: 0, max: 0.5, step: 0.01,
-  }),
-  maxOutflowFraction: num({
-    group: "population",
-    label: "max yearly outflow share",
-    doc: "Cap on the share of a cell's people that can leave in one year",
-    def: 0.2, min: 0, max: 0.5, step: 0.01,
   }),
   initialPopFraction: num({
     group: "population",
@@ -220,12 +206,6 @@ export const PARAMS = {
     doc: "Extra travel cost through full marsh (scaled by the mean marsh fraction of the two cells), as a multiple of flat-land cost per km",
     def: 4, min: 0, max: 12, step: 0.5,
   }),
-  ownedRiverFactor: num({
-    group: "movement",
-    label: "crossing factor, both banks held",
-    doc: "River crossing cost multiplier when the searching polity holds both banks",
-    def: 0.1, min: 0, max: 1, step: 0.05,
-  }),
   riverNavMinFlow: num({
     group: "movement",
     label: "min navigable flow (m³/s)",
@@ -234,6 +214,7 @@ export const PARAMS = {
   }),
   riverNavFlowRef: num({
     group: "movement",
+    fixed: true,
     label: "flow for full navigability",
     doc: "Flow at which a river is fully navigable (cheapest to travel)",
     def: 500, min: 10, max: 2000, step: 10,
@@ -269,12 +250,6 @@ export const PARAMS = {
     doc: "lambda: administrative reach, km of flat land (cost-distance scale of power decay)",
     def: 30, min: 5, max: 100, step: 1,
   }),
-  extractionRate: num({
-    group: "polities",
-    label: "τ extraction rate",
-    doc: "tau: extraction rate",
-    def: 1, min: 0.05, max: 2, step: 0.05,
-  }),
   foundingThreshold: num({
     group: "polities",
     label: "θ surplus a breakaway needs (per 10 km hex)",
@@ -287,12 +262,6 @@ export const PARAMS = {
     doc: "Theta_h: pooled surplus (food/yr) of unclaimed land within reach above which a cell can found a polity (hinterland.ts)",
     def: 2500, min: 100, max: 20000, step: 100,
   }),
-  foundingFloor: bool({
-    group: "polities",
-    label: "founding floor",
-    doc: "A new polity's own cells must carry surplus of at least foundingFloorShare of theta (the bar fission already sets); a polity of at most microstateCells cells with no city that falls below it lapses (microstates, docs/history/2026-10-22-microstates.md)",
-    def: true,
-  }),
   foundingFloorShare: num({
     group: "polities",
     label: "founding floor (× θ)",
@@ -304,12 +273,6 @@ export const PARAMS = {
     label: "microstate lapse (× floor)",
     doc: "A microstate lapses only below this share of the founding floor (hysteresis, so a polity founded just above the floor doesn't lapse and re-found as its surplus average drifts)",
     def: 0.7, min: 0, max: 1, step: 0.05,
-  }),
-  microstateCells: num({
-    group: "polities",
-    label: "microstate size (cells)",
-    doc: "A polity of at most this many cells, with no city, whose surplus is below the founding floor lapses to unclaimed (0: never)",
-    def: 2, min: 0, max: 10, step: 1,
   }),
   foundingProbability: num({
     group: "polities",
@@ -334,12 +297,6 @@ export const PARAMS = {
     label: "h border hysteresis",
     doc: "h: border hysteresis",
     def: 0.2, min: 0, max: 1, step: 0.01,
-  }),
-  projectionFloor: num({
-    group: "polities",
-    label: "projection cutoff",
-    doc: "Projected power below this is cut off, keeping each Dijkstra local. Keep it below the smallest local resistance, so the cutoff never changes an outcome.",
-    def: 1, min: 0.1, max: 20, step: 0.1,
   }),
   fieldInterval: num({
     group: "polities",
@@ -372,12 +329,6 @@ export const PARAMS = {
     doc: "Floor for asabiyya, so frontier growth can restart from it",
     def: 0.01, min: 0.001, max: 0.3, step: 0.001,
   }),
-  centerLossPenalty: num({
-    group: "asabiyya",
-    label: "capital-loss penalty",
-    doc: "Share of asabiyya a polity loses on all its cells when its center falls",
-    def: 0.2, min: 0, max: 1, step: 0.05,
-  }),
   initialAsabiyya: num({
     group: "asabiyya",
     label: "starting asabiyya",
@@ -397,20 +348,9 @@ export const PARAMS = {
     doc: "Rule 5 frontier strength scales with cultural distance across the border; off = any different owner is a full frontier",
     def: true,
   }),
-  cultureRandomStart: bool({
-    group: "culture",
-    label: "random culture seeds (Reset)",
-    doc: "Start from random culture seeds instead of the map's historical ones (Reset to apply)",
-    def: false,
-  }),
-  cultureSeedCount: num({
-    group: "culture",
-    label: "random seeds",
-    doc: "Number of random culture seeds",
-    def: 16, min: 2, max: 60, step: 1, onReset: true,
-  }),
   cultureContact: num({
     group: "culture",
+    fixed: true,
     label: "κ contact rate",
     doc: "kappa: contact rate per year per unit of contact weight (1 / travel cost between cells)",
     def: 0.001, min: 0, max: 0.01, step: 0.0001,
@@ -423,6 +363,7 @@ export const PARAMS = {
   }),
   cultureAssimilation: num({
     group: "culture",
+    fixed: true,
     label: "γ assimilation by rulers",
     doc: "gamma: yearly rate at which a state pulls its lands toward its capital's culture",
     def: 0.002, min: 0, max: 0.02, step: 0.0005,
@@ -446,12 +387,6 @@ export const PARAMS = {
     doc: "Cities on: capitals become cities, fed by tribute",
     def: true,
   }),
-  urbanGrowth: num({
-    group: "cities",
-    label: "r_U urban growth toward tribute",
-    doc: "r_U: yearly rate at which a city's people approach what its tribute feeds (T / c)",
-    def: 0.05, min: 0, max: 0.3, step: 0.005,
-  }),
   cityFoundMin: num({
     group: "cities",
     label: "people a capital's tribute must feed to found a city",
@@ -460,6 +395,7 @@ export const PARAMS = {
   }),
   cityAbandonMin: num({
     group: "cities",
+    fixed: true,
     label: "cities smaller than this are abandoned",
     doc: "A city below this many people that its tribute can't bring back up is abandoned",
     def: 500, min: 0, max: 5000, step: 50,
@@ -475,18 +411,6 @@ export const PARAMS = {
     label: "cities outlive states (capital moves, revolts, re-founding)",
     doc: "Cities outlive states (step 4): capitals move to cities, revolts center on cities, unclaimed cities re-found states",
     def: true,
-  }),
-  capitalMoveForeign: num({
-    group: "cities",
-    label: "M: size a foreign city needs to become capital (× capital)",
-    doc: "M: how many times bigger than the capital a fully foreign conquered city must be to become the capital (same culture: 1.25)",
-    def: 10, min: 1, max: 50, step: 0.5,
-  }),
-  cityRefoundRef: num({
-    group: "cities",
-    label: "U_ref: city size for re-founding (p × U / U_ref per year)",
-    doc: "U_ref: an unclaimed city of U people founds a polity with yearly probability p U / U_ref",
-    def: 1000, min: 100, max: 20000, step: 100,
   }),
   nucleation: bool({
     group: "cities",
@@ -511,12 +435,6 @@ export const PARAMS = {
     label: "farthest commute to fields (km)",
     doc: "Farmers live in town only within this travel distance of it, km of flat land",
     def: 30, min: 0, max: 60, step: 5,
-  }),
-  capitalShare: num({
-    group: "cities",
-    label: "κ capital's cut of other cities' tribute",
-    doc: "kappa_cap: share of every other city's tribute sent on to the capital (decayed by distance)",
-    def: 0.15, min: 0, max: 1, step: 0.05,
   }),
   walls: bool({
     group: "cities",
@@ -556,6 +474,7 @@ export const PARAMS = {
   }),
   warCostRate: num({
     group: "cities",
+    fixed: true,
     label: "c_war losses per unit of defender strength",
     doc: "c_war: cohesive people lost per unit of the defender's strength, Pi_owner (1 + omega W) / rho",
     def: 0.5, min: 0, max: 3, step: 0.05,
@@ -577,12 +496,6 @@ export const PARAMS = {
     label: "walls lost to a sack",
     doc: "Wall lost when a city is taken by conquest",
     def: 0.2, min: 0, max: 1, step: 0.05,
-  }),
-  townLeaveYears: num({
-    group: "cities",
-    label: "years for townsfolk to leave",
-    doc: "Farmers who moved into town when war came leave over about this many years once it passes (0: at once); they move in at once",
-    def: 0, min: 0, max: 100, step: 5,
   }),
   // ---- Harvests and devastation (sim/rules/climate.ts, production.ts; docs/shocks-design.md) ----
   harvests: bool({
@@ -639,12 +552,6 @@ export const PARAMS = {
     doc: "epsilon: share of output lost where insecurity is 1 (a cell or neighbour lost every pass for ~50 years)",
     def: 0.5, min: 0, max: 1, step: 0.05,
   }),
-  floodResponse: num({
-    group: "shocks",
-    label: "γ irrigation response to floods",
-    doc: "gamma: irrigated access scales with the flood index F^gamma (1 = in proportion)",
-    def: 1, min: 0, max: 3, step: 0.1,
-  }),
   // ---- Pastoralists (sim/rules/herders.ts; docs/pastoralists-design.md) ----
   pastoralists: bool({
     group: "pastoralists",
@@ -676,41 +583,17 @@ export const PARAMS = {
     doc: "a: share of a cell's pasture that full farmland takes (fields first; stubble and fallow are left), scaled by how much of the cell can be fields",
     def: 0.9, min: 0, max: 1, step: 0.05,
   }),
-  herderMigration: num({
-    group: "pastoralists",
-    label: "herders' migration (× m)",
-    doc: "Herders migrate this many times faster than farmers: flocks move",
-    def: 4, min: 1, max: 20, step: 0.5,
-  }),
   switching: bool({
     group: "pastoralists",
     label: "switching (farmers ⇄ herders)",
     doc: "Rowton's dimorphic society: people move between farming and herding toward whichever pays a worker more (needs herders on)",
     def: true,
   }),
-  switchRate: num({
-    group: "pastoralists",
-    label: "s switching rate",
-    doc: "s: share of a cell's farmers (or herders) who switch per year when the other livelihood pays fully better",
-    def: 0.05, min: 0, max: 0.3, step: 0.01,
-  }),
-  switchMemory: num({
-    group: "pastoralists",
-    label: "switching memory (years)",
-    doc: "People compare livelihoods over about this many years, not one season",
-    def: 10, min: 1, max: 50, step: 1,
-  }),
   outerFrontier: bool({
     group: "pastoralists",
     label: "outer frontier (herders are others)",
     doc: "Rule 5: unfarmed land with herders counts as a frontier, and a pastoral cell facing a farming one adds livelihoodDistance to cultural distance (the steppe-sown edge is a border between peoples; needs herders on)",
     def: true,
-  }),
-  livelihoodDistance: num({
-    group: "pastoralists",
-    label: "livelihood distance",
-    doc: "Cultural distance added between a pastoral cell (most people herd) and a farming one; at cultureFrontierDist it is a full frontier",
-    def: 0.6, min: 0, max: 1.5, step: 0.05,
   }),
   raids: bool({
     group: "pastoralists",
@@ -741,18 +624,5 @@ export const PARAMS = {
     label: "takeover hardness (× conquest bar)",
     doc: "Ruling is harder than raiding: a takeover needs tribal strength above this many times the bar a conquering polity must pass",
     def: 10, min: 1, max: 30, step: 0.5,
-  }),
-  outsiderYears: num({
-    group: "pastoralists",
-    label: "outsider identity (years)",
-    doc: "Herders who settle keep an outsider identity, counted in tribal strength from inside, fading over about this many years (three or four generations)",
-    def: 100, min: 10, max: 400, step: 10,
-  }),
-  // ---- Timeline ----
-  snapshotInterval: num({
-    group: "timeline",
-    label: "years between snapshots",
-    doc: "Years between full-state snapshots for timeline scrubbing",
-    def: 50, min: 10, max: 200, step: 10,
   }),
 } as const satisfies Record<string, ParamDef>;

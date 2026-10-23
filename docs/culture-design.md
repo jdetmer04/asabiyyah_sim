@@ -1,4 +1,42 @@
-# Design: culture vector and cultural frontiers (draft for review)
+# Design: the culture vector and cultural frontiers (as built, then the original proposal)
+
+> **Read "As built" first:** it says what changed from the proposal, what was rejected and what is still missing. The original proposal after it describes the mechanisms (code comments cite its section numbers), so read only the sections you need, applying the changes. Values and the order of events: [decisions.md](decisions.md); current numbers: [STATUS.md](STATUS.md).
+
+## As built (Oct 18)
+
+Two changes from the design, both found by looking at the overlays and batches:
+
+- **Drift at capitals, not in every cell.** Per-cell noise strong enough to make
+  regions diverge turned neighbouring cells into noise within 1,500 years.
+  Instead, each living polity's capital takes a random walk (`cultureDrift`, σ =
+  0.006 per √year), and assimilation spreads it through the realm. Separated
+  states of one culture still drift apart, and stateless land drifts only
+  through contact.
+- **A floor on frontier strength.** f = f_min + (1 − f_min) min(1, d / d_ref),
+  with f_min (`cultureFrontierMin`) = 0.3. With f_min = 0, same-culture borders
+  decayed cohesion to the floor (any f below δ/(r_A + δ) ≈ 0.13 does), power
+  collapsed and births went from ~60 to ~480 per century.
+
+Defaults:
+
+| Parameter | Value |
+| --- | --- |
+| κ (contact rate) | 0.001 |
+| σ (capital drift per √year) | 0.006 |
+| γ (assimilation) | 0.002 |
+| d_ref (distance for a full frontier) | 0.6 |
+| f_min (same-culture frontier) | 0.3 |
+| Random seeds | 16 |
+| Seed blend width | 30 km |
+
+Results are in core-rules.md, "Validation targets" (Oct 18 numbers); later numbers are in [STATUS.md](STATUS.md). With `culture: false,
+cultureFrontier: false` the sim is bit-identical to the version before culture.
+
+---
+
+# Original proposal
+
+_Design: culture vector and cultural frontiers (draft for review)_
 
 > **Status: built Oct 18, 2026.** Current behavior is in [core-rules.md](core-rules.md) (Rule 5, "Culture and cultural frontiers") and [decisions.md](decisions.md) ("Culture"). The sections below are the original design plus "As built" at the end.
 
@@ -61,7 +99,7 @@ Two seed sources share this code:
   Elamite, Zagros highlanders, Hurrian/Kura-Araxes (Caucasus, eastern Anatolia),
   Hattic/Anatolian, Iranian plateau, Nubian. Family distance ≈ d_ref (a full
   frontier); within a family ≈ 0.3 d_ref.
-- **Random** (`cultureStart: "random"`): N seeds at random farmed cells with
+- **Random** (was `cultureStart: "random"`, then the boolean `cultureRandomStart`, removed Oct 22; random seeding now runs only when a map has no culture seeds, `CULTURE_SEED_COUNT` in sim/constants.ts): N seeds at random farmed cells with
   random vectors, from the run's seed. This is the "reproduces history without
   being told" test: run the batch both ways and compare.
 
@@ -98,8 +136,8 @@ comparison.
 ## Parameters
 
 κ (contact rate), σ (drift), P_ref, γ (assimilation by rulers), d_ref (distance
-for a full frontier), `cultureStart` (historical or random), number of random
-seeds. One config, both maps.
+for a full frontier), `cultureStart` (historical or random; removed Oct 22, see Random above), number of random
+seeds (constant). One config, both maps.
 
 ## What it should do, and how we'd know
 
@@ -132,33 +170,3 @@ seeds. One config, both maps.
 2. Assimilation by rulers (γ).
 3. Rule 5 frontier strength behind `cultureFrontier`; batches on both maps,
    tuning seeds 1–12, held-out seeds 13–36.
-
-## As built (Oct 18)
-
-Two changes from the design, both found by looking at the overlays and batches:
-
-- **Drift at capitals, not in every cell.** Per-cell noise strong enough to make
-  regions diverge turned neighbouring cells into noise within 1,500 years.
-  Instead, each living polity's capital takes a random walk (`cultureDrift`, σ =
-  0.006 per √year), and assimilation spreads it through the realm. Separated
-  states of one culture still drift apart, and stateless land drifts only
-  through contact.
-- **A floor on frontier strength.** f = f_min + (1 − f_min) min(1, d / d_ref),
-  with f_min (`cultureFrontierMin`) = 0.3. With f_min = 0, same-culture borders
-  decayed cohesion to the floor (any f below δ/(r_A + δ) ≈ 0.13 does), power
-  collapsed and births went from ~60 to ~480 per century.
-
-Defaults:
-
-| Parameter | Value |
-| --- | --- |
-| κ (contact rate) | 0.001 |
-| σ (capital drift per √year) | 0.006 |
-| γ (assimilation) | 0.002 |
-| d_ref (distance for a full frontier) | 0.6 |
-| f_min (same-culture frontier) | 0.3 |
-| Random seeds | 16 |
-| Seed blend width | 30 km |
-
-Results are in core-rules.md, "Validation targets" (Oct 18 numbers); later numbers are in [STATUS.md](STATUS.md). With `culture: false,
-cultureFrontier: false` the sim is bit-identical to the version before culture.

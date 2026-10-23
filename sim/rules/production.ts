@@ -2,6 +2,7 @@ import { hexScale, type SimConfig } from "../config";
 import { edgeCorners, vertexId, type HexGrid } from "../grid";
 import type { WorldMap } from "../map";
 import type { SimContext } from "../state";
+import { FOOD_PER_PERSON } from "../constants";
 
 /**
  * Rule 1, static part: each cell's maximum food output.
@@ -75,7 +76,7 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
     next.set(riverAccess);
     nextSource.set(source);
     for (let i = 0; i < n; i++) {
-      if (!map.land[i] || map.slope[i] > config.irrigationMaxSlope || playaAt(i) >= 0.5) continue;
+      if (!map.land[i] || map.slope[i] > config.irrigationSlopeScale || playaAt(i) >= 0.5) continue;
       for (let d = 0; d < 6; d++) {
         const j = grid.neighbors[i * 6 + d];
         if (j < 0) continue;
@@ -134,7 +135,7 @@ export function production(ctx: SimContext, config: SimConfig): void {
   const { Ymax, L } = ctx.statics;
   const { P, S } = ctx.state;
   const Y = ctx.scratch.Y;
-  const c = config.foodPerPerson;
+  const c = FOOD_PER_PERSON;
   const harvest = config.harvests ? ctx.state.climate?.harvest : undefined;
   if (!harvest && !config.devastation) {
     for (let i = 0; i < P.length; i++) {
@@ -157,11 +158,11 @@ export function production(ctx: SimContext, config: SimConfig): void {
 
 /**
  * Carrying capacity as a multiple of L: the x > 0 with (1 - sigma)(1 - e^(-x)) = c (L / Ymax) x,
- * i.e. 1 - e^(-x) = k x with k = foodPerPerson * laborPerFood / (1 - setAsideShare). K = x * L.
+ * i.e. 1 - e^(-x) = k x with k = FOOD_PER_PERSON * laborPerFood / (1 - setAsideShare). K = x * L.
  * Returns 0 if k >= 1 (land can never feed its workers).
  */
 export function capacityPerLabor(config: SimConfig): number {
-  const k = (config.foodPerPerson * config.laborPerFood) / (1 - config.setAsideShare);
+  const k = (FOOD_PER_PERSON * config.laborPerFood) / (1 - config.setAsideShare);
   if (k >= 1 || k <= 0) return 0;
   // f(x) = 1 - e^-x - k x is positive on (0, x*) and negative after; bisect on (0, 1/k].
   let lo = 1e-9;

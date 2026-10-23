@@ -3,7 +3,7 @@
  * back into a stack of session logs. Fails if:
  *   - a relative link or heading anchor in the docs is broken;
  *   - a file under docs/ is not listed in docs/README.md;
- *   - CLAUDE.md or STATUS.md outgrow their size caps;
+ *   - CLAUDE.md, STATUS.md or ROADMAP.md outgrow their size caps;
  *   - a section of core-rules.md is missing from its index;
  *   - a code comment cites a docs file that doesn't exist.
  */
@@ -64,11 +64,12 @@ describe("docs", () => {
     expect(missing).toEqual([]);
   });
 
-  it("keeps CLAUDE.md and STATUS.md short", () => {
+  it("keeps CLAUDE.md, STATUS.md and ROADMAP.md short", () => {
     // CLAUDE.md is loaded into every session; STATUS.md is current state only
     // (session logs go in docs/history/).
-    expect(statSync(join(root, "CLAUDE.md")).size).toBeLessThanOrEqual(6000);
-    expect(read("docs/STATUS.md").split("\n").length).toBeLessThanOrEqual(150);
+    expect(statSync(join(root, "CLAUDE.md")).size).toBeLessThanOrEqual(5500);
+    expect(read("docs/STATUS.md").split("\n").length).toBeLessThanOrEqual(70);
+    expect(read("docs/ROADMAP.md").split("\n").length).toBeLessThanOrEqual(100);
   });
 
   it("indexes every section of core-rules.md", () => {

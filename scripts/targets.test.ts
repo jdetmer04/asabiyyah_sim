@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { quantile, signTestP } from "./targets";
+import type { RunScore } from "../sim/validation";
+import { pairedMean, quantile, signTestP } from "./targets";
 
 describe("target statistics", () => {
   it("sign test", () => {
@@ -13,5 +14,21 @@ describe("target statistics", () => {
     expect(quantile([3, 1, 2], 0.5)).toBe(2);
     expect(quantile([1, 2, 3, 4], 0.5)).toBe(2.5);
     expect(quantile([1, 2, 3, 4, 5], 0.25)).toBe(2);
+  });
+});
+
+describe("pairedMean", () => {
+  const runs = (xs: number[], seeds = [1, 2, 3, 4]) => xs.map((x, i) => ({ seed: seeds[i], birthsPerCentury: x }) as unknown as RunScore);
+  it("pairs by seed, with the standard error of the differences", () => {
+    const m = pairedMean(runs([10, 20, 30, 40]), runs([12, 21, 33, 44], [1, 2, 3, 4]), (r) => r.birthsPerCentury);
+    expect(m.before).toBe(25);
+    expect(m.after).toBe(27.5);
+    expect(m.d).toBeCloseTo(2.5, 9);
+    expect(m.se).toBeCloseTo(Math.sqrt(1.6667 / 4), 3);
+    expect(m.z).toBeGreaterThan(2);
+  });
+  it("ignores seeds missing from either side and non-finite figures", () => {
+    const m = pairedMean(runs([1, 2, 3], [1, 2, 3]), runs([2, NaN, 4, 9], [1, 2, 3, 4]), (r) => r.birthsPerCentury);
+    expect(m.d).toBeCloseTo(1, 9);
   });
 });

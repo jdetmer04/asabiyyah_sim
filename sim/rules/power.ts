@@ -2,9 +2,10 @@ import type { SimConfig } from "../config";
 import { hexScale } from "../config";
 import { COST_UNIT_KM } from "./movement";
 import { costSearch } from "./search";
-import { hinterlandAt } from "./hinterland";
+import { hinterlandAt, kernel } from "./hinterland";
 import type { EventLog } from "../events";
 import { ChangeKind, recordChange, type Polity, type SimContext } from "../state";
+import { CITY_REFOUND_REF, EXTRACTION_RATE, PROJECTION_FLOOR } from "../constants";
 
 /**
  * Rule 3: polity formation and power projection.
@@ -25,14 +26,14 @@ export function computePower(ctx: SimContext, config: SimConfig): void {
     const k = owner[i];
     if (k > 0 && S[i] > 0) sums[k] += S[i] * A[i];
   }
-  for (const p of polities) p.power = p.deathYear === null ? config.extractionRate * sums[p.id] : 0;
+  for (const p of polities) p.power = p.deathYear === null ? EXTRACTION_RATE * sums[p.id] : 0;
 }
 
 /**
  * For every living polity k (in id order), a Dijkstra over the movement graph
  * from k's center gives d_k(j), and Pi_k(j) = Power_k exp(-d_k(j) / lambda)
  * (d and lambda in movement cost units, see COST_UNIT_KM),
- * cut off where Pi falls below projectionFloor. Results land in:
+ * cut off where Pi falls below PROJECTION_FLOOR (sim/constants.ts). Results land in:
  *   state.proj[j]      Pi of j's owner at j (0 if unreachable or unowned)
  *   scratch.bestK[j]   strongest polity *adjacent to j* other than its owner
  *   scratch.bestPi[j]  that polity's Pi at j
@@ -44,7 +45,7 @@ export function projectFields(ctx: SimContext, config: SimConfig): void {
   const { owner, proj, polities } = ctx.state;
   const { bestK, bestPi } = ctx.scratch;
   const lambda = config.adminReachKm / COST_UNIT_KM;
-  const floor = config.projectionFloor;
+  const floor = PROJECTION_FLOOR;
   proj.fill(0);
   bestK.fill(0);
   bestPi.fill(0);
@@ -116,14 +117,15 @@ export function founding(ctx: SimContext, config: SimConfig, log: EventLog): voi
   const { area } = hexScale(map.hexKm);
   const year = ctx.state.year;
   const bar = config.hinterlandThreshold;
-  const floor = config.foundingFloor ? config.foundingFloorShare * config.foundingThreshold * area : 0;
+  const floor = config.foundingFloorShare * config.foundingThreshold * area;
+  const k = kernel(ctx.grid, map.hexKm, config.adminReachKm);
   for (let i = 0; i < owner.length; i++) {
     if (!map.land[i] || owner[i] !== 0) continue;
     // Pooled surplus over the threshold, as (value - bar) / bar.
-    const value = S[i] > 0 ? hinterlandAt(map, ctx.grid, config, S, owner, i) : 0;
+    const value = S[i] > 0 ? hinterlandAt(map, ctx.grid, config, S, owner, i, k) : 0;
     // Cities outlive states: an unclaimed city with people re-founds a polity, whatever the surplus test says.
     const { cityAt, urban } = ctx.state;
-    const city = config.cities && config.cityPersistence && cityAt[i] ? (config.foundingProbability * urban[i]) / config.cityRefoundRef : 0;
+    const city = config.cities && config.cityPersistence && cityAt[i] ? (config.foundingProbability * urban[i]) / CITY_REFOUND_REF : 0;
     // The founder's power is its own cell's surplus, not the pool's: below the floor it could never hold anything.
     const viable = S[i] >= floor;
     if ((value <= bar || !viable) && city <= 0) continue;

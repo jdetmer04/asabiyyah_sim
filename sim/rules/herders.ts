@@ -8,6 +8,7 @@ import { ChangeKind, recordChange } from "../state";
 import { conquestBar } from "./allegiance";
 import { kernel, type Kernel } from "./hinterland";
 import { capacityPerLabor, output } from "./production";
+import { FOOD_PER_PERSON, HERDER_MIGRATION, MAX_OUTFLOW_FRACTION, OUTSIDER_YEARS, SWITCH_MEMORY, SWITCH_RATE } from "../constants";
 
 /**
  * Herders (docs/pastoralists-design.md, sections 4–5): a second population per
@@ -81,7 +82,7 @@ export function pasture(ctx: SimContext, config: SimConfig, G: Float64Array): vo
 /**
  * Herders' year: growth as Rule 2 (dH = r (Yh (1 - sigma) - c H) / c with
  * Yh = G (1 - e^(-H/Lh))), then migration down the same pressure gradient as
- * farmers, at herderMigration times the farmers' rate (flocks move; the
+ * farmers, at HERDER_MIGRATION times the farmers' rate (flocks move; the
  * seasonal round is folded into one yearly average per cell), but never onto
  * land without pasture. Creates the
  * herders the first time (initialPopFraction of Lh, as farmers start).
@@ -100,7 +101,7 @@ export function herders(ctx: SimContext, config: SimConfig): void {
   const G = ctx.scratch.pasture;
   pasture(ctx, config, G);
   const { Lh } = ps;
-  const c = config.foodPerPerson;
+  const c = FOOD_PER_PERSON;
   const k = config.growthRate / c;
   const keep = 1 - config.setAsideShare;
 
@@ -117,7 +118,7 @@ export function herders(ctx: SimContext, config: SimConfig): void {
   for (let i = 0; i < n; i++) u[i] = H[i] > 0 ? (c * H[i]) / (output(G[i], Lh[i], H[i]) + eps) : 0;
   dP.fill(0);
   const { start, to, cost } = ctx.statics.migrationLinks;
-  const m = config.migrationRate * config.herderMigration;
+  const m = config.migrationRate * HERDER_MIGRATION;
   const out = new Float64Array(6);
   for (let i = 0; i < n; i++) {
     if (H[i] <= 0 || !ctx.map.land[i]) continue;
@@ -132,7 +133,7 @@ export function herders(ctx: SimContext, config: SimConfig): void {
       total += f;
     }
     if (total <= 0) continue;
-    const s = Math.min(1, (config.maxOutflowFraction * H[i]) / total);
+    const s = Math.min(1, (MAX_OUTFLOW_FRACTION * H[i]) / total);
     for (let q = q0; q < q1; q++) {
       if (out[q - q0] <= 0) continue;
       dP[i] -= out[q - q0] * s;
@@ -149,9 +150,9 @@ export function herders(ctx: SimContext, config: SimConfig): void {
  *   farming: dY/dP = Ymax k / L e^(-P/L), k this year's harvest x devastation,
  *   herding: dYh/dH = G / Lh e^(-H/Lh),
  * compared as a relative gap g = (herd - farm) / (herd + farm) in -1..1 and
- * averaged over ~switchMemory years (people don't give up their fields after
- * one bad season). Each year switchRate g of the farmers turn to herding if
- * g > 0, or switchRate |g| of the herders settle if g < 0.
+ * averaged over ~SWITCH_MEMORY years (people don't give up their fields after
+ * one bad season). Each year SWITCH_RATE g of the farmers turn to herding if
+ * g > 0, or SWITCH_RATE |g| of the herders settle if g < 0.
  * Both livelihoods share laborPerFood, so at their own carrying capacities
  * the returns are equal and nobody switches: only droughts (which cut
  * rain-fed harvests far more than pasture), devastation, or emptied farmland
@@ -172,8 +173,8 @@ export function switching(ctx: SimContext, config: SimConfig): void {
   const { Gmax, Lh } = ps;
   const G = ctx.scratch.pasture;
   const scale = config.harvests || config.devastation ? ctx.scratch.yieldScale : null;
-  const a = 1 / Math.max(1, config.switchMemory);
-  const s = config.switchRate;
+  const a = 1 / SWITCH_MEMORY;
+  const s = SWITCH_RATE;
   // With takeovers: settled herders keep an outsider identity (state.outsiders) for a few generations.
   let O = ctx.state.outsiders;
   if (config.takeovers && (!O || O.length !== n)) {
@@ -201,8 +202,8 @@ export function switching(ctx: SimContext, config: SimConfig): void {
     }
   }
   if (track) {
-    // Identity fades over ~outsiderYears (Ibn Khaldun's three or four generations); never more than the cell's farmers.
-    const keep = Math.exp(-1 / Math.max(1, config.outsiderYears));
+    // Identity fades over ~OUTSIDER_YEARS (Ibn Khaldun's three or four generations); never more than the cell's farmers.
+    const keep = Math.exp(-1 / OUTSIDER_YEARS);
     for (let i = 0; i < n; i++) if (track[i] > 0) track[i] = Math.min(P[i], track[i] * keep);
   }
 }
@@ -222,6 +223,8 @@ export function switching(ctx: SimContext, config: SimConfig): void {
 export function raidShares(ctx: SimContext, config: SimConfig): void {
   const H = ctx.state.herders;
   if (!H) return;
+  // Between recomputations the last shares (and their payouts) stand.
+  if (ctx.state.raid && Math.round(ctx.state.year / config.fieldInterval) % RAID_EVERY !== 0) return;
   const { grid, map } = ctx;
   const n = grid.cellCount;
   if (!ctx.state.raid || ctx.state.raid.length !== n) ctx.state.raid = new Float32Array(n);
@@ -297,6 +300,18 @@ function withinReach(ctx: SimContext, w: Float64Array, km: number): Uint8Array {
   for (let j = 0; j < n; j++) near[j] = dist[j] >= 0 ? 1 : 0;
   return near;
 }
+
+/**
+ * Raid shares are recomputed on every RAID_EVERY-th field pass (10 years at
+ * the default interval). They are the most expensive rule (a ~240-cell kernel
+ * at every farmed cell: ~20% of run time) and move slowly; on 24 seeds, every
+ * 2nd pass changed no target or measure beyond noise and saved ~10%; every
+ * 4th cut the largest city by 3% (z -2.8) and consolidation by 0.4 (z -2.0)
+ * for ~5% more (docs/history/2026-10-22-audit.md, section 1; decisions.md,
+ * "Pastoralists"). Takeovers still run on every pass: checking half as often
+ * cut them by 16% (a quarter as often, by 35%).
+ */
+export const RAID_EVERY = 2;
 
 /**
  * Tribal strength sums herders out to this many herderReachKm. 2 rather than

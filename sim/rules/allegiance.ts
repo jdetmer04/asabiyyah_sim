@@ -2,6 +2,7 @@ import { hexScale, type SimConfig } from "../config";
 import type { EventLog } from "../events";
 import { ChangeKind, recordChange, type SimContext } from "../state";
 import { resistance } from "./asabiyya";
+import { CENTER_LOSS_PENALTY, MICROSTATE_CELLS } from "../constants";
 
 /**
  * Rule 4: each cell goes to whoever projects the most power there, with
@@ -115,12 +116,12 @@ export function settlePolities(ctx: SimContext, config: SimConfig, log: EventLog
   }
   const penalized = new Uint8Array(polities.length + 1);
   // Microstates: a polity this small whose cells are too poor to found it lapses, as a breakaway group below theta does in fission.
-  const lapseBelow = config.foundingFloor && config.microstateCells > 0 ? config.microstateLapseShare * config.foundingFloorShare * config.foundingThreshold * hexScale(ctx.map.hexKm).area : 0;
+  const lapseBelow = config.microstateLapseShare * config.foundingFloorShare * config.foundingThreshold * hexScale(ctx.map.hexKm).area;
   const lapsed = new Uint8Array(polities.length + 1);
   const lapsedTotal = new Float64Array(polities.length + 1);
   for (const p of polities) {
     if (p.deathYear !== null) continue;
-    if (lapseBelow > 0 && count[p.id] > 0 && count[p.id] <= config.microstateCells && total[p.id] < lapseBelow && bigCity[p.id] < 0) {
+    if (lapseBelow > 0 && count[p.id] > 0 && count[p.id] <= MICROSTATE_CELLS && total[p.id] < lapseBelow && bigCity[p.id] < 0) {
       lapsed[p.id] = 1;
       lapsedTotal[p.id] = total[p.id];
       p.deathYear = year;
@@ -145,7 +146,7 @@ export function settlePolities(ctx: SimContext, config: SimConfig, log: EventLog
     recordChange(ctx.state.change, i, year, ChangeKind.Dissolved, owner[i], lapsedTotal[owner[i]], lapseBelow);
     owner[i] = 0;
   }
-  const keep = 1 - config.centerLossPenalty;
+  const keep = 1 - CENTER_LOSS_PENALTY;
   for (let i = 0; i < n; i++) {
     if (penalized[owner[i]]) A[i] = Math.max(config.asabiyyaMin, A[i] * keep);
   }

@@ -533,7 +533,7 @@ what was done:
     bit-identical.
 11. **Validation.** *Done:* "Egypt unifies easily" in `sim/validation.ts`, and
     `checks/neareast.test.ts` (map structure and that the target is scored).
-    Speed was ~75 simulated years/s per process on Oct 18; it is ~110 now (baseline in [STATUS.md](STATUS.md)).
+    Speed was ~75 simulated years/s per process on Oct 18; it was ~110 on Oct 21 (current numbers in [STATUS.md](STATUS.md)).
 
 **Result (Oct 18):** with the wind rule Egypt passed 4/24 held-out seeds. It unified first
 but didn't hold it. A hand-set Nile discount (rejected) passed 23/24, and cheaper

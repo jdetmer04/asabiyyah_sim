@@ -20,7 +20,7 @@ export const GROUPS: Group[] = PARAM_GROUPS.map((g) => ({
   title: g.title,
   open: g.open,
   params: (Object.entries(PARAMS) as [Key, NumDef | BoolDef][])
-    .filter(([, p]) => p.group === g.id)
+    .filter(([, p]) => p.group === g.id && !p.fixed)
     .map(([key, p]) => ({ key, ...p })),
 }));
 

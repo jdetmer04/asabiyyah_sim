@@ -16,6 +16,7 @@ import type { Fields, FromWorker, ToWorker } from "./protocol";
 import { borderLines } from "./render/edgeLayer";
 import { Palette, type HexStyle } from "./render/hexLayer";
 import { Renderer } from "./render/renderer";
+import { FOOD_PER_PERSON } from "../sim/constants";
 
 // ?map=<name> loads public/maps/<name>.chmap (default near_east); ?map=test uses the synthetic map.
 const params = new URLSearchParams(location.search);
@@ -561,7 +562,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       );
     }
     inspectEl.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
-    explainEl.innerHTML = explainHtml(c, { year: fields?.year ?? 0, hysteresis: config.hysteresis, foodPerPerson: config.foodPerPerson, wallStrength: config.walls && config.cities ? config.wallStrength : 0, fmt, fmtBig });
+    explainEl.innerHTML = explainHtml(c, { year: fields?.year ?? 0, hysteresis: config.hysteresis, foodPerPerson: FOOD_PER_PERSON, wallStrength: config.walls && config.cities ? config.wallStrength : 0, fmt, fmtBig });
   }
 };
 

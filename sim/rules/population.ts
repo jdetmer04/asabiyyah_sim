@@ -2,6 +2,7 @@ import type { SimConfig } from "../config";
 import type { HexGrid } from "../grid";
 import type { SimContext } from "../state";
 import { output } from "./production";
+import { FOOD_PER_PERSON, MAX_OUTFLOW_FRACTION } from "../constants";
 
 /**
  * Rule 2, growth: dP = r (Y (1 - sigma) - c P) / c.
@@ -14,9 +15,9 @@ import { output } from "./production";
 export function growth(ctx: SimContext, config: SimConfig): void {
   const { P } = ctx.state;
   const Y = ctx.scratch.Y;
-  const k = config.growthRate / config.foodPerPerson;
+  const k = config.growthRate / FOOD_PER_PERSON;
   const keep = 1 - config.setAsideShare;
-  const c = config.foodPerPerson;
+  const c = FOOD_PER_PERSON;
   for (let i = 0; i < P.length; i++) {
     P[i] = Math.max(0, P[i] + k * (Y[i] * keep - c * P[i]));
   }
@@ -26,7 +27,7 @@ export function growth(ctx: SimContext, config: SimConfig): void {
  * Rule 2, migration down pressure gradients:
  *   u_i = c P_i / (Y_i + eps)
  *   flux i->j = m * max(0, u_i - u_j) * P_i / crossCost_ij
- * A cell's total outflow is capped at maxOutflowFraction of its people.
+ * A cell's total outflow is capped at MAX_OUTFLOW_FRACTION of its people.
  * Flows are summed into a scratch buffer and applied at once, so cell order
  * doesn't matter.
  */
@@ -36,7 +37,7 @@ export function migration(ctx: SimContext, config: SimConfig): void {
   const { start, to, cost } = ctx.statics.migrationLinks;
   const { P } = ctx.state;
   const { u, dP } = ctx.scratch;
-  const c = config.foodPerPerson;
+  const c = FOOD_PER_PERSON;
   const m = config.migrationRate;
   const eps = 1e-3;
   const n = P.length;
@@ -60,7 +61,7 @@ export function migration(ctx: SimContext, config: SimConfig): void {
       total += f;
     }
     if (total <= 0) continue;
-    const scale = Math.min(1, (config.maxOutflowFraction * P[i]) / total);
+    const scale = Math.min(1, (MAX_OUTFLOW_FRACTION * P[i]) / total);
     for (let q = q0; q < q1; q++) {
       if (out[q - q0] <= 0) continue;
       const f = out[q - q0] * scale;

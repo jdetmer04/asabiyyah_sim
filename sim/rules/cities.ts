@@ -5,6 +5,7 @@ import { nucleationShare } from "./nucleation";
 import { moveCapitals } from "./persistence";
 import { collectTribute, type Dest } from "./tribute";
 import { buildWalls } from "./walls";
+import { FOOD_PER_PERSON, URBAN_GROWTH } from "../constants";
 
 /**
  * Cities (docs/cities-design.md): cities are where surplus goes. One field
@@ -16,7 +17,7 @@ import { buildWalls } from "./walls";
  * - Nucleation: farmers near an insecure city live in it (nucleation.ts).
  * - A polity's capital is a tribute seat. It becomes a city once its tribute
  *   could feed cityFoundMin people. Cities never move.
- * - Urban people approach what tribute feeds, U* = T / c, at rate urbanGrowth:
+ * - Urban people approach what tribute feeds, U* = T / c, at rate URBAN_GROWTH:
  *   dU = r_U (T - c U) / c, integrated exactly over the field interval. A
  *   city whose holder died, or that lost its hinterland, empties at that rate.
  * - A city below cityAbandonMin people whose tribute can't feed that many
@@ -33,7 +34,7 @@ import { buildWalls } from "./walls";
 export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void {
   const s = ctx.state;
   const { owner, P, polities, cityAt, urban, catchment, walls, residents } = s;
-  const c = config.foodPerPerson;
+  const c = FOOD_PER_PERSON;
   if (config.cityPersistence) moveCapitals(ctx, config, log);
 
   // Cities held by each polity.
@@ -71,10 +72,8 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
   }
 
   // Urban people relax toward T / c; walls follow tribute and insecurity.
-  const relax = 1 - Math.exp(-config.urbanGrowth * config.fieldInterval);
-  // Farmers move into town at once when war comes, but leave over ~townLeaveYears (0: at once).
-  const before = config.townLeaveYears > 0 ? residents.slice() : null;
-  const leave = before ? 1 - Math.exp(-config.fieldInterval / config.townLeaveYears) : 1;
+  const relax = 1 - Math.exp(-URBAN_GROWTH * config.fieldInterval);
+  // Farmers move into town at once when war comes, and leave at once when it passes.
   residents.fill(0);
   const byCity = new Map<number, Dest>();
   for (const d of fed) byCity.set(d.cityId, d);
@@ -84,11 +83,7 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
     city.tribute = d?.tribute ?? 0;
     const target = city.tribute / c;
     urban[city.cell] += (target - urban[city.cell]) * relax;
-    const want = d?.residents ?? 0;
-    const had = before ? before[city.cell] : 0;
-    const left = had + (want - had) * leave;
-    // Never more than the farmers nearby; an unclaimed town (no tribute destination) keeps leaving slowly.
-    residents[city.cell] = want >= had ? want : d ? Math.min(left, d.farmers) : left;
+    residents[city.cell] = d?.residents ?? 0;
     // A city that has shrunk below cityAbandonMin and can't grow back is abandoned: its people farm again.
     if (citySize(s, city.cell) < config.cityAbandonMin && target < config.cityAbandonMin) {
       residents[city.cell] = 0;
