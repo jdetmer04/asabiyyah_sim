@@ -62,6 +62,31 @@ let fields: Fields | null = null;
 /** Inspected cell, or -1. */
 let selected = -1;
 
+// Run state from the worker. Declared up here because code that runs at load (showOverlay, the labels) reads it.
+let events: SimEvent[] = [];
+let cities: CityRecord[] = [];
+let chronicle: ChronicleEntry[] = [];
+/** Culture regions (ui/chronicle.ts) and their names, from the run's year-0 culture */
+let regions: Regions | null = null;
+let regionNames: string[] = [];
+/** Per region, the current king and the state that has united it (from the chronicle so far) */
+const kings = new Map<number, number>();
+const united = new Map<number, number>();
+function updateKings(): void {
+  kings.clear();
+  united.clear();
+  for (const e of chronicle) {
+    if (e.kind === "kingship") kings.set(e.region, e.polity);
+    else if (e.kind === "unite") united.set(e.region, e.polity);
+    else if (e.kind === "disunite") united.delete(e.region);
+  }
+}
+/** Place and polity names for this run (ui/names.ts); empty until the worker sends the run's year-0 culture. */
+const names = new PolityNames(grid, []);
+setLabels((id) => names.name(id), (cell) => names.cell(cell));
+const place = (cell: number) => names.cell(cell) || `cell ${cell}`;
+
+
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const canvas = $<HTMLCanvasElement>("#map");
 const yearEl = $<HTMLSpanElement>("#year");
@@ -502,29 +527,6 @@ const EVENT_TYPES: { type: SimEvent["type"]; label: string; on: boolean }[] = [
 ];
 const eventsEl = $<HTMLOListElement>("#events");
 const MAX_SHOWN = 300;
-let events: SimEvent[] = [];
-let cities: CityRecord[] = [];
-let chronicle: ChronicleEntry[] = [];
-/** Culture regions (ui/chronicle.ts) and their names, from the run's year-0 culture */
-let regions: Regions | null = null;
-let regionNames: string[] = [];
-/** Per region, the current king and the state that has united it (from the chronicle so far) */
-const kings = new Map<number, number>();
-const united = new Map<number, number>();
-function updateKings(): void {
-  kings.clear();
-  united.clear();
-  for (const e of chronicle) {
-    if (e.kind === "kingship") kings.set(e.region, e.polity);
-    else if (e.kind === "unite") united.set(e.region, e.polity);
-    else if (e.kind === "disunite") united.delete(e.region);
-  }
-}
-/** Place and polity names for this run (ui/names.ts); empty until the worker sends the run's year-0 culture. */
-const names = new PolityNames(grid, []);
-setLabels((id) => names.name(id), (cell) => names.cell(cell));
-const place = (cell: number) => names.cell(cell) || `cell ${cell}`;
-
 // Chronicle (headlines, the default) or every event with per-type filters.
 let chronicleMode = true;
 const modeSel = document.createElement("select");
