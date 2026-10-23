@@ -1,5 +1,6 @@
 import { init, Timeline, type SimConfig, type WorldMap } from "../sim/index";
 import { fieldBuffers, fieldsOf } from "./fields";
+import { board, RecordBook } from "./leaderboard";
 import type { FromWorker, ToWorker } from "./protocol";
 
 // Typed minimally so the UI tsconfig doesn't need the WebWorker lib (which clashes with DOM).
@@ -14,6 +15,17 @@ let config: Partial<SimConfig> = {};
 /** How many events and cities the UI already has. */
 let sentEvents = 0;
 let sentCities = 0;
+/** Records sampled every few years of this run (ui/leaderboard.ts) */
+let records = new RecordBook();
+
+/** A new run: a fresh timeline and record book, sampled at year 0. */
+function start(seed: number): void {
+  timeline = new Timeline(init(map!, config, seed));
+  records = new RecordBook();
+  records.sample(timeline.sim.state);
+  postWorld(seed);
+  postState(true);
+}
 
 /** Posts the run's year-0 culture, which place names are built from (call right after init or reset). */
 function postWorld(seed: number): void {
@@ -41,6 +53,7 @@ function postState(replace: boolean): void {
       events: { replace, items },
       history: replace ? timeline.statsHistory() : undefined,
       cities: { replace, items: newCities },
+      board: board(sim.state, records),
     },
     fieldBuffers(fields),
   );
@@ -52,19 +65,19 @@ ctx.onmessage = (e) => {
     case "init":
       map = msg.map;
       config = { ...msg.config };
-      timeline = new Timeline(init(map, config, msg.seed));
-      postWorld(msg.seed);
-      postState(true);
+      start(msg.seed);
       break;
     case "reset":
       if (!map) return;
-      timeline = new Timeline(init(map, config, msg.seed));
-      postWorld(msg.seed);
-      postState(true);
+      start(msg.seed);
       break;
     case "step":
       if (!timeline) return;
-      timeline.step(msg.years);
+      // One year at a time, so records are sampled on fixed years whatever the playback speed.
+      for (let k = 0; k < msg.years; k++) {
+        timeline.step(1);
+        records.sample(timeline.sim.state);
+      }
       postState(false);
       break;
     case "seek":
@@ -76,6 +89,7 @@ ctx.onmessage = (e) => {
       if (!timeline) return;
       Object.assign(config, msg.changes);
       timeline.setConfig(msg.changes);
+      records.truncateAfter(timeline.year);
       postState(true);
       break;
     case "query":

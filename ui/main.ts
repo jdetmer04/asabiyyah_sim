@@ -13,6 +13,7 @@ import { buildParamPanel } from "./params";
 import { TimePlot } from "./plot";
 import type { SimEvent, SimStats } from "../sim/index";
 import { explainHtml, setLabels, swatch } from "./explain";
+import { RECORD_EVERY, type Board } from "./leaderboard";
 import { cellNames, PolityNames, polityOrigin, polityTitle, type CityRecord } from "./names";
 import type { Fields, FromWorker, ToWorker } from "./protocol";
 import { borderLines } from "./render/edgeLayer";
@@ -523,6 +524,66 @@ eventsEl.addEventListener("click", (ev) => {
   send({ type: "query", cell });
 });
 
+// ---- Leaders (ui/leaderboard.ts) ----
+
+const boardEl = $<HTMLTableElement>("#board");
+let boardTab = "polities";
+let lastBoard: Board | null = null;
+for (const b of document.querySelectorAll<HTMLButtonElement>("#board-tabs button")) {
+  b.onclick = () => {
+    boardTab = b.dataset.tab!;
+    for (const o of document.querySelectorAll("#board-tabs button")) o.classList.toggle("on", o === b);
+    renderBoard();
+  };
+}
+
+/** One clickable row (jumps to `cell`); cells are HTML. */
+const boardRow = (cell: number, tds: string[]) => `<tr data-cell="${cell}">${tds.join("")}</tr>`;
+const td = (html: string, cls = "") => `<td${cls ? ` class="${cls}"` : ""}>${html}</td>`;
+
+function renderBoard(): void {
+  const b = lastBoard;
+  if (!b) return;
+  const rows: string[] = [];
+  if (boardTab === "polities") {
+    b.polities.forEach((p, k) =>
+      rows.push(boardRow(p.center, [td(`${k + 1}`, "muted"), td(swatch(p.id)), td(fmtBig(p.people), "num"), td(`${p.cells} cells`, "num muted")])),
+    );
+  } else if (boardTab === "cities") {
+    b.cities.forEach((c, k) =>
+      rows.push(boardRow(c.cell, [td(`${k + 1}`, "muted"), td(place(c.cell)), td(fmtBig(c.people), "num"), td(c.holder ? swatch(c.holder) : "unclaimed", "muted")])),
+    );
+  } else {
+    const r = b.records;
+    const rec = (label: string, cell: number, what: string, value: string, year: number | null) =>
+      rows.push(boardRow(cell, [td(label, "muted"), td(what), td(value, "num"), td(year === null ? "" : `year ${year}`, "num muted")]));
+    if (r.polityPeople) rec("most people", r.polityPeople.cell, swatch(r.polityPeople.polity), fmtBig(r.polityPeople.value), r.polityPeople.year);
+    if (r.polityCells) rec("most land", r.polityCells.cell, swatch(r.polityCells.polity), `${r.polityCells.value} cells`, r.polityCells.year);
+    if (r.city) rec("biggest city", r.city.cell, place(r.city.cell), fmtBig(r.city.value), r.city.year);
+    if (b.longestLived) {
+      const p = b.longestLived;
+      rec("longest-lived", names.get(p.polity)?.seat ?? -1, swatch(p.polity), `${p.years} years`, null);
+    }
+    let sack: (SimEvent & { type: "sacked" }) | null = null;
+    for (const e of events) if (e.type === "sacked" && (!sack || e.lost > sack.lost)) sack = e;
+    if (sack) rec("worst sack", sack.center, `${place(sack.center)} by ${swatch(sack.polity)}`, `${fmtBig(sack.lost)} lost`, sack.year);
+    const seat = names.mostSeated();
+    if (seat && seat.count > 1) rec("most states", seat.place, place(seat.place), `${seat.count}`, null);
+    rows.push(`<tr><td colspan="4" class="muted">Records are sampled every ${RECORD_EVERY} years.</td></tr>`);
+  }
+  boardEl.innerHTML = rows.join("") || `<tr><td class="muted">Nothing yet.</td></tr>`;
+}
+
+boardEl.addEventListener("click", (ev) => {
+  const tr = (ev.target as HTMLElement).closest("tr[data-cell]") as HTMLTableRowElement | null;
+  const cell = tr ? Number(tr.dataset.cell) : -1;
+  if (cell < 0) return;
+  selected = cell;
+  renderer.setHighlight(cell);
+  renderer.focusCell(cell);
+  send({ type: "query", cell });
+});
+
 // ---- Worker messages ----
 
 const plots = [
@@ -553,6 +614,8 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     for (let k = 0; k < fields.capitals.length; k++) capitalOf.set(fields.capitalIds[k], fields.capitals[k]);
     names.sync(events, cities, (id) => capitalOf.get(id) ?? -1);
     renderEvents();
+    lastBoard = msg.board;
+    renderBoard();
 
     scrub.max = String(msg.maxYear);
     scrub.value = String(stats.year);

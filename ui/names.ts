@@ -292,6 +292,13 @@ export class PolityNames {
     return seat;
   }
 
+  /** The place most polities have been seated at so far (ties: lowest cell), with how many. */
+  mostSeated(): { place: number; count: number } | null {
+    let best: { place: number; count: number } | null = null;
+    for (const [place, count] of this.placeCount) if (!best || count > best.count || (count === best.count && place < best.place)) best = { place, count };
+    return best;
+  }
+
   get(id: number): PolityName | undefined {
     return this.polities.get(id);
   }

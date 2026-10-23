@@ -1,3 +1,4 @@
+import type { Board } from "./leaderboard";
 import type { CityRecord } from "./names";
 import type { CellInfo, SimConfig, SimEvent, SimStats, WorldMap } from "../sim/index";
 
@@ -69,6 +70,8 @@ export type FromWorker =
       history?: SimStats[];
       /** Cities founded so far (ruins included), in id order; like `events`, full with `replace`, else only new ones. */
       cities: { replace: boolean; items: CityRecord[] };
+      /** Leaderboards at the current year and records so far (ui/leaderboard.ts) */
+      board: Board;
     }
   /** Sent on init and reset, before the first state: what the run's place names are built from (ui/names.ts). */
   | { type: "world"; seed: number; culture: Float32Array[] }

@@ -256,6 +256,39 @@ aside {
   vertical-align: middle;
 }
 
+/* ---- Leaders ---- */
+#board-tabs {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 0.35rem;
+}
+#board-tabs button.on {
+  background: #3a3a44;
+  border-color: #888;
+}
+#board {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#board td {
+  padding: 2px 4px;
+  white-space: nowrap;
+}
+#board td.num {
+  text-align: right;
+}
+#board td.muted {
+  color: #888;
+}
+#board tr[data-cell] {
+  cursor: pointer;
+}
+#board tr[data-cell]:hover {
+  background: #1f1f24;
+}
+
 /* ---- Parameter groups ---- */
 #params details {
   margin-bottom: 0.4rem;

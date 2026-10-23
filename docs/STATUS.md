@@ -4,7 +4,7 @@ Current state only; last updated 2026-10-22 after the audit follow-up. Next: [RO
 
 ## Where we are
 
-Two maps (Mesopotamia 10 km, the Near East 15 km, the default) with the five core rules, wind-based river travel, marsh, oases, culture and cultural frontiers, cities (walls, war losses, persistence, nucleation), yearly harvests and devastation, a map cleanup, the founding floor, and Phase 3 (herders, switching, the outer frontier, raids, outsider takeovers). Names for places and polities (display only, `ui/names.ts`) are in. Phases 4–7 (trade, climate events, technology, rest of the story layer) are ahead ([ROADMAP.md](ROADMAP.md)). Still missing: an Uruk-class city (~40,000 people; the biggest seen is ~29,000), outsider dynasties at the cores, and a united Egypt.
+Two maps (Mesopotamia 10 km, the Near East 15 km, the default) with the five core rules, wind-based river travel, marsh, oases, culture and cultural frontiers, cities (walls, war losses, persistence, nucleation), yearly harvests and devastation, a map cleanup, the founding floor, and Phase 3 (herders, switching, the outer frontier, raids, outsider takeovers). Names for places and polities, city labels, leaderboards and records (display only, `ui/names.ts`, `ui/leaderboard.ts`) are in. Phases 4–7 (trade, climate events, technology, rest of the story layer) are ahead ([ROADMAP.md](ROADMAP.md)). Still missing: an Uruk-class city (~40,000 people; the biggest seen is ~29,000), outsider dynasties at the cores, and a united Egypt.
 
 ## Validation (Near East, seeds 13–36, 2,000 years; year 0 = 3000 BCE)
 
