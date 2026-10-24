@@ -85,7 +85,7 @@ Already done well:
 - a strict line between forcing (climate data) and outcome (no rule names a place).
 
 Missing or worth adding:
-- **A transient check**: which targets pass only during the start-up transient? (A session brief exists for this.)
+- **A transient check**: which targets pass only during the start-up transient? Done Oct 24: [history/2026-10-24-transient-check.md](history/2026-10-24-transient-check.md).
 - **Spin-up**, so year 0 is not a population boom.
 - **A held-out target** that is never tuned toward, only checked.
 - **Pre-registration** in each mechanism's design doc: expected direction, measure and falsifier, written before the first batch.

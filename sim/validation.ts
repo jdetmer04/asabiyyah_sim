@@ -9,7 +9,7 @@
  */
 import { cellCenter, type HexGrid } from "./grid";
 import type { WorldMap } from "./map";
-import type { Sim } from "./index";
+import type { Sim, SimEvent } from "./index";
 import { capacityPerLabor } from "./rules/production";
 
 export const SAMPLE_EVERY = 25;
@@ -194,9 +194,16 @@ export class RunRecorder {
   private readonly tileOf: Int32Array;
   private readonly tileCount: number;
 
+  /**
+   * `from`: the year this recorder starts at. Sample years are re-based to it
+   * and scoreRun() scores events and polities from it on, so a recorder
+   * attached at year `from` scores the stretch after it as if it were a run
+   * starting at year 0 (scripts/transient.ts). 0 for a whole run.
+   */
   constructor(
     private readonly map: WorldMap,
     private readonly grid: HexGrid,
+    readonly from = 0,
   ) {
     this.regions = regions(map);
     this.borderAge = new Int32Array(grid.edgeCount);
@@ -232,7 +239,7 @@ export class RunRecorder {
    * SYNCHRONY_FROM; one per polity.
    */
   private recordCollapses(sim: Sim, pop: Float64Array): void {
-    const year = sim.year;
+    const year = sim.year - this.from;
     const km = this.map.hexKm;
     for (const p of sim.state.polities) {
       const k = p.id;
@@ -382,7 +389,7 @@ export class RunRecorder {
       // Resident farmers are already in the region's P; tribute-fed people aren't.
       coreUrban: coreUrban / Math.max(1, coreFed + coreTotal),
       egyptUrban: egyptUrban / Math.max(1, egyptFed + egyptTotal),
-      year: sim.year,
+      year: sim.year - this.from,
       coreLargest,
       coreLeader,
       coreDensity: this.coreK > 0 ? coreTotal / this.coreK : 0,
@@ -402,7 +409,7 @@ export class RunRecorder {
       highlandUrban: hlTotal > 0 ? hlUrban / (hlTotal + hlUrban) : 0,
     });
 
-    if (sim.year >= SYNCHRONY_FROM) {
+    if (sim.year - this.from >= SYNCHRONY_FROM) {
       const { A } = sim.state;
       const w = new Float64Array(this.tileCount);
       const a = new Float64Array(this.tileCount);
@@ -591,6 +598,9 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
   const { core, egypt, egyptCells } = regions(map);
   const s = rec.samples;
   const after = (y: number) => s.filter((x) => x.year >= y);
+  // Years since the recorder started, and the events since then.
+  const span = sim.year - rec.from;
+  const events = rec.from ? sim.events.filter((e) => e.year >= rec.from) : sim.events;
 
   // 1. Alluvial concentration: densest 100 cells, share in the alluvium (or, on
   // maps with the Nile, in the alluvium or Egypt: the spec's "and along the Nile").
@@ -626,7 +636,7 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
   const longRate = rec.longBordersOnRiver / Math.max(1, rec.longBorders);
   const riverX = riverRate > 0 ? longRate / riverRate : 0;
 
-  const births = sim.events.filter((e) => e.type === "founded" || e.type === "split" || e.type === "takeover").length;
+  const births = events.filter((e) => e.type === "founded" || e.type === "split" || e.type === "takeover").length;
   const shares = s.map((x) => x.largest);
   const mean = shares.reduce((a, b) => a + b, 0) / Math.max(1, shares.length);
   const sd = Math.sqrt(shares.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, shares.length));
@@ -659,7 +669,7 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
     : [];
   return {
     seed,
-    years: sim.year,
+    years: span,
     targets: [
       {
         name: "Alluvial concentration",
@@ -725,22 +735,22 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
         value: `${(100 * stasis).toFixed(1)}% of ${SAMPLE_EVERY}-year polity windows without border change`,
       },
     ],
-    birthsPerCentury: (100 * births) / Math.max(1, sim.year),
+    birthsPerCentury: (100 * births) / Math.max(1, span),
     largestShareSd: sd,
     lifetimes: life,
     synchrony: synchrony(rec.tileA),
     urban: urbanScore(after(300)),
     stasis,
     population,
-    sacksPerCentury: (100 * sim.events.filter((e) => e.type === "sacked").length) / Math.max(1, sim.year),
-    rainfedFoundings: rainfedShare(sim, map),
-    outsiders: outsiderScore(s, rec, sim),
+    sacksPerCentury: (100 * events.filter((e) => e.type === "sacked").length) / Math.max(1, span),
+    rainfedFoundings: rainfedShare(sim, map, events),
+    outsiders: outsiderScore(s, rec, events),
   };
 }
 
 /** Phase 3 measures, reported only (docs/pastoralists-design.md, section 9). */
-function outsiderScore(s: Sample[], rec: RunRecorder, sim: Sim): OutsiderScore {
-  const taken = sim.events.filter((e) => e.type === "takeover");
+function outsiderScore(s: Sample[], rec: RunRecorder, events: readonly SimEvent[]): OutsiderScore {
+  const taken = events.filter((e) => e.type === "takeover");
   const ids = new Set(taken.map((e) => e.polity));
   const core = new Set<number>();
   for (const x of s) {
@@ -816,11 +826,11 @@ function hegemony(samples: Sample[], share: (x: Sample) => number, leader: (x: S
   return longest;
 }
 
-function rainfedShare(sim: Sim, map: WorldMap): number {
+function rainfedShare(sim: Sim, map: WorldMap, events: readonly SimEvent[]): number {
   const { riverAccess } = sim.statics;
   let n = 0;
   let rainfed = 0;
-  for (const e of sim.events) {
+  for (const e of events) {
     if (e.type !== "founded") continue;
     n++;
     const c = e.center;
@@ -844,7 +854,8 @@ function urbanScore(s: Sample[]): UrbanScore {
 function lifetimes(sim: Sim, rec: RunRecorder): Lifetimes {
   const spans: number[] = [];
   for (const p of sim.state.polities) {
-    if ((rec.peakShare[p.id] ?? 0) < SIGNIFICANT_SHARE) continue;
+    // Polities born before the recorder started are left out (their lifetimes would be cut off at the start).
+    if (p.birthYear < rec.from || (rec.peakShare[p.id] ?? 0) < SIGNIFICANT_SHARE) continue;
     spans.push((p.deathYear ?? sim.year) - p.birthYear);
   }
   spans.sort((a, b) => a - b);

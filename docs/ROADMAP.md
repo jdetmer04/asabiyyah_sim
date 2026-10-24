@@ -85,6 +85,7 @@ Patterns across seeds, checked on held-out seeds 13–36 over 2,000 years; a tar
 
 - **Targets** (spec): alluvial concentration, city-states before territorial states, consolidation then fragmentation, rivers as frontiers, Egypt unifies easily (judged by seeds passing), population swing (median tile's largest fall ≥ 25%; Adams' surveys, broadly).
 - **Guards:** state lifetimes (median 150–450 y), collapse synchrony (≤ 1.5× chance), alluvial density (≥ 0.6 of carrying capacity from year 500), stasis (≥ 13% of 25-year windows, polities of 3+ cells), highland resistance (a sanity check at its cap, not reported).
+- Done (Oct 24): the transient check (`scripts/transient.ts`, [history/2026-10-24-transient-check.md](history/2026-10-24-transient-check.md)): city-states first and Egypt lean on the start-up transient, the rest hold in steady state; a spin-up would need ~2,000 years and a stationary form of those two targets.
 - **Urbanization:** measured (rank-size slope, largest city, alluvium vs Egypt), no bar. Reba et al. 2016 (city populations over 6,000 years) is the main source; Seshat is a later option (its CC BY-NC-SA licence would carry over).
 
 ## Decisions (Oct 19)
