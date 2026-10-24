@@ -33,6 +33,7 @@ Session logs and archives. Run lengths and the form of results differ from today
 
 | File | What it holds |
 | --- | --- |
+| [history/2026-10-24-transient-check.md](history/2026-10-24-transient-check.md) | Which validation targets pass only during the start-up transient: four 2,000-year windows of 8,000-year runs, the transient's end, what it means for a spin-up |
 | [history/2026-10-22-audit.md](history/2026-10-22-audit.md) | **Start here for cleanup work.** Simplification and performance audit: profile, parameter sensitivity sweep, map modes, dead code, stale docs, where the ablation workflow fell short. Evidence: [params A](history/2026-10-22-audit/params_A.md), [params B](history/2026-10-22-audit/params_B.md), [map modes](history/2026-10-22-audit/mapmodes.md), [dead code](history/2026-10-22-audit/deadcode.md), [stale docs](history/2026-10-22-audit/staledocs.md) |
 | [history/2026-10-22-core-rules-archive.md](history/2026-10-22-core-rules-archive.md) | Sections cut from core-rules: milestones, Oct 18 validation results, Egypt target history, old backlog |
 | [history/2026-10-22-roadmap-before-diet.md](history/2026-10-22-roadmap-before-diet.md), [history/2026-10-22-status-before-diet.md](history/2026-10-22-status-before-diet.md) | The old ROADMAP (observed gaps, long Done list, validation table) and STATUS (old known-issues and performance notes) |
