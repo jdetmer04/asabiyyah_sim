@@ -285,7 +285,7 @@ then each array at an 8-byte-aligned offset from the start of the file
 Header: `name`, `width`, `height`, `hexKm`, `projection` (proj4), `box`
 (`latMin/latMax/lonMin/lonMax`), `sources`, `params` (`runoffModel`, `runoffThreshold`,
 `runoffCoef`, `minFlow`, `routePercentile`, `guides`, `burnDepth`, `coast`, `rainStations`, `lakes`,
-`inflows`, `marsh`, `oases`, `playas`, `cataracts`, `paint`: file names, null when disabled), `paintEdits` (the full
+`inflows`, `marsh`, `oases`, `playas`, `cataracts`, `steppe`, `paint`: file names, null when disabled), `paintEdits` (the full
 paint.json that was applied, or null), `landmarks` (`{name, lon, lat, x, y}`),
 `cultureSeeds` (see section 7), `version: 1`, and
 `arrays: {name: {dtype, offset, length}}` (length in elements). The writer iterates
@@ -305,6 +305,9 @@ until the header length is stable, since offsets depend on it.
 | `runoffMm`, `runoffSlope` | f32 | cells | water-balance runoff, mm/yr, and extra runoff per extra mm of rain (optional; the sim's yearly floods use them, else the linear rule) |
 | `cataract` | u8 | vertices | 1 = cuts the river travel network (optional) |
 | `windX`, `windY` | f32 | cells | prevailing wind, m/s, grid frame (x right, y down; optional) |
+| `gdd5` | f32 | cells | growing degree days above 5 °C per year (optional; `climate_layers.py`) |
+| `forest` | f32 | cells | potential closed-forest share 0..1 (optional) |
+| `offmapSteppe` | f32 | cells | km of full pasture beyond the map behind an edge cell (optional; `steppe_edges.json`) |
 
 Only `float32`, `int32`, `uint8` are supported (`DTYPES`; anything else is a
 `KeyError`). The reader checks magic and `version === 1`, copies each array into its
@@ -312,7 +315,7 @@ own buffer, and returns a `WorldMap` ([sim/map.ts](../sim/map.ts); `validateMap`
 checks lengths). It uses only `name`, `width`, `height`, `hexKm`, `landmarks` and
 `arrays`, plus `paintEdits` for the paint tool. It ignores unknown arrays and throws
 on any missing required one, including `lon` and `lat`, which `WorldMap` declares
-optional. `marsh`, `oasis`, `playa`, `runoffMm`, `runoffSlope`, `cataract`, `windX` and `windY` are read with an optional getter, so maps
+optional. `marsh`, `oasis`, `playa`, `runoffMm`, `runoffSlope`, `cataract`, `windX`, `windY`, `gdd5`, `forest` and `offmapSteppe` are read with an optional getter, so maps
 built before them still load; new layers should do the same.
 
 ## 6. River check report
@@ -561,11 +564,13 @@ Historical corrections live in `tools/pipeline/corrections/`:
 
 Rerun the pipeline after changing any of them and check its river report.
 
-Layers added after the first maps (`marsh`, `oasis`, `playa`, `cataract`, `windX`/`windY`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
+Layers added after the first maps (`marsh`, `oasis`, `playa`, `cataract`, `windX`/`windY`, `gdd5`, `forest`, `offmapSteppe`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
 
 Two maps: `mesopotamia` (10 km) and `near_east` (15 km, the app's default). The "Map" dropdown lists `public/maps/index.json`, which `build_map` updates. Both are built with all defaults; every correction file applies to both (entries off a box's grid are ignored). The others:
 - `lakes.json`: lakes become sea, `sinks` end closed basins, and `riverEnds` end rivers on sloping ground (inland deltas). WorldClim has data over lakes, and the priority flood spills every closed basin as a fake river.
 - `inflows.json`: the Nile enters at Wadi Halfa.
+
+Growing season, forest and off-map steppe (`climate_layers.py`, Oct 29; docs/urbanization-design.md, section 4): `gdd5` from the WorldClim monthly temperatures the runoff stage already reads; `forest` = ramp(rain / PET; 0.6, 1.1) × ramp(summer rain / PET; 0.10, 0.25), faded out from 2,000 to 2,500 m, calibrated on places (closed: Rasht, Lankaran, Colchis, Trabzon, Samsun; open: Konya, Ankara, the Jezira, Yerevan, the Kura lowland, the Troad, the Zagros oak belt; misses: the Mazandaran lowland east of Babol reads dry, the Erzurum plain wooded); `offmapSteppe` from `corrections/steppe_edges.json` (Thrace, the Caucasus passes, the Derbent corridor; segments by side, lon and lat). `--no-climate-layers` and `--no-steppe` leave them out. The sim reads them only with its `thermal`, `forest` and `offmapSteppe` switches.
 
 The prevailing wind (`wind.py`) is the per-cell annual mean wind vector from NCEP/NCAR reanalysis (`uwnd`/`vwnd.mon.ltm.nc` in tools/data/raw), rotated into grid coordinates (`windX`/`windY`, m/s, y down).
 

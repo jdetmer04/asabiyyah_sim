@@ -163,6 +163,12 @@ Surplus S is hump-shaped in population: low with too few workers, negative past 
 > - Why: population sat at 0.92–0.99 of K with ~1% variation from year 600 on. With both, regional populations swing by about a third over centuries, and churn falls compared with harvests alone.
 > - Tried and rejected: famine (deaths once the set-aside is eaten), which overshot and failed the stasis guard. History: [history/2026-10-21-phase2-step2-harvests.md](history/2026-10-21-phase2-step2-harvests.md), [step 3](history/2026-10-21-phase2-step3-devastation.md).
 
+> **Added (Oct 29, 2026, Jack approved the equation change; under test, switches off by default). Map layers for uneven urbanization** ([urbanization-design.md](urbanization-design.md), section 4): Ymax = yieldPerKm2 · area · [(1 − m)(1 − p)(1 − φ F) t · farm + m · Y_marsh + fish], where
+> - t = t₀ + (1 − t₀) ramp(gdd5; gddLow, gddFull) is the growing season's factor (`thermal`; t₀ `coldYieldFloor` 0.5, 1,500–4,500 °C-days above 5 °C, map layer `gdd5`);
+> - F is the cell's potential closed forest (map layer `forest`) and φ (`forestUncleared`, 0.7) the share Bronze Age farmers left standing (`forest`);
+> - fish = `fishYieldPerKm` (3) × km of sea coast, over yieldPerKm2 · area (`fishing`); like marsh food, harvests don't vary it.
+> Harvests scale the same farmed part (climate.ts reads `cellParts`). Herders beyond the map edge (`offmapSteppe`): Rule 4 and 5 notes in the design doc.
+
 ### Rule 2 — Population growth and migration
 
 Growth follows surplus, so logistic behavior falls out of Rule 1. A fixed share σ of output (granaries, temples, elites) never turns into population growth. Migration flows down pressure gradients, slowed by edge cost.

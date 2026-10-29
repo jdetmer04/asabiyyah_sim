@@ -86,6 +86,15 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
     out.push(`<p>Sends its tribute to ${cityRef(c.feeds.id, c.feeds.cell)} (${fmtBig(c.feeds.urban + c.feeds.residents)} people).</p>`);
   }
 
+  const ly = c.layers;
+  const parts = [
+    ly.cold !== null && ly.cold < 0.995 ? `×${ly.cold.toFixed(2)} for a cold season` : "",
+    ly.forest !== null && ly.forest < 0.995 ? `×${ly.forest.toFixed(2)} for uncleared forest` : "",
+    ly.fish !== null ? `+${fmt(ly.fish)} food from fishing` : "",
+  ].filter(Boolean);
+  if (parts.length) out.push(`<p>Land: farm yield ${parts.join(", ")} <span class="muted">(map layers; in Ymax = ${fmt(c.Ymax)})</span>.</p>`);
+  if (ly.steppeKm !== null) out.push(`<p>Backed by steppe beyond the map edge (${ly.steppeKm.toFixed(0)} km of full pasture): its herders join raids and takeovers here.</p>`);
+
   const hv = c.harvest;
   if (hv && c.Ymax > 0) {
     const flood = c.riverAccess > 0 ? `, its river's flood ×${hv.flood.toFixed(2)}` : "";

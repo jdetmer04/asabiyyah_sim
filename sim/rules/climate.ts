@@ -3,6 +3,7 @@ import { cellCenter, vertexCount, vertexId, type HexGrid } from "../grid";
 import { RUNOFF_DEFAULTS, type Runoff, type WorldMap } from "../map";
 import { Rng } from "../rng";
 import type { SimContext } from "../state";
+import { cellParts } from "./production";
 
 /**
  * Harvests: the yearly climate input (docs/shocks-design.md, section 6.1).
@@ -194,17 +195,16 @@ export function computeClimateStatics(map: WorldMap, grid: HexGrid, config: SimC
   farmed.forEach((i, q) => {
     const g = 1 / (1 + (map.slope[i] / config.slopeScale) ** 2);
     const f = Math.min(1, Math.max(0, (map.rainfall[i] - config.rainMin) / span));
-    const m = config.marsh && map.marsh ? map.marsh[i] : 0;
     const o = config.oasis && map.oasis ? map.oasis[i] : 0;
-    // The farmed share: not marsh, not playa (production.ts).
-    const dry = (1 - m) * (1 - (config.playa && map.playa ? map.playa[i] : 0));
+    // The farmed share and the food harvests don't vary (marsh, fish): production.ts.
+    const { farmed: dry, fixed } = cellParts(map, grid, config, i);
     const access = riverAccess[i] + o * (1 - riverAccess[i]);
-    const normal = dry * (f * g + config.irrigationBonus * access * (1 - f)) + m * config.marshYield;
+    const normal = dry * (f * g + config.irrigationBonus * access * (1 - f)) + fixed;
     const k = normal > 0 ? 1 / normal : 0;
     farmRain[q] = map.rainfall[i] / span;
     farmA[q] = dry * g * k;
     farmB[q] = dry * config.irrigationBonus * k;
-    farmC[q] = normal > 0 ? m * config.marshYield * k : 1;
+    farmC[q] = normal > 0 ? fixed * k : 1;
     farmAccess[q] = riverAccess[i];
     farmOasis[q] = o;
     farmSource[q] = irrigationSource[i] >= 0 ? sourceIndex[irrigationSource[i]] : -1;

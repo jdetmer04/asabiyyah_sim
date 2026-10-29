@@ -1,6 +1,48 @@
 # Design: uneven urbanization (draft for review)
 
-> **Status: proposal, Oct 29, 2026; nothing built.** For Jack before any of it is built: it changes Rule 1's equation (sections 4 and 6) and the start condition (section 5). Current numbers: [STATUS.md](STATUS.md); rules: [core-rules.md](core-rules.md) Rules 1 and 2 and "Sensitivities"; why values are what they are: [decisions.md](decisions.md), "Production", "Population", "Cities, walls and war".
+> **Status: Jack answered on Oct 29 (below); step A (map layers) is built behind switches, off by default, and measured in "As built".** It changes Rule 1's equation (sections 4 and 6) and the start condition (section 5). Current numbers: [STATUS.md](STATUS.md); rules: [core-rules.md](core-rules.md) Rules 1 and 2 and "Sensitivities"; why values are what they are: [decisions.md](decisions.md), "Production", "Population", "Cities, walls and war".
+
+## Jack's answers (Oct 29)
+
+1. Rule 1's equation change: approved.
+2. `canalStart`: probably one natural share everywhere.
+3. Clearing as capital: open to it, but it may be minor. Measured: static forest alone cuts the Pontic coast's density 0.52 → 0.18 and the Caspian coast's 0.54 → 0.31 of the alluvium's, and Anatolia and the Kura by 0.04–0.07 ("As built" below). Clearing over time would change only how fast the coasts fill, so forest stays static.
+4. The Kura lowland: expects off-map herders and the map layers together to hit it harder than either alone; accept it as a finding only if it still keeps pace after that.
+5. Fishing: build it in step A. (There is no Levant coast food adjustment in the sim or the map today, only the station rain correction.)
+6. The three measures of section 7 become targets.
+7. Keep the absolute-year skips for now and watch the data, synchrony above all (likely spin-up dependent).
+
+## As built: step A, map layers (Oct 29)
+
+Built as section 4 proposes, each behind a switch that is **off by default** until Jack decides (statehash pins unchanged): `thermal`, `forest`, `fishing`, `offmapSteppe`; `given` rows in `ABLATIONS`; overlays "Growing season", "Forest", "Steppe beyond the map edge"; an inspector line ("Land: farm yield ×0.62 for a cold season ..."). Pipeline: `tools/pipeline/climate_layers.py` and `corrections/steppe_edges.json` (Thrace at half depth, the Caucasus passes thin, the Derbent corridor full; the Karakum edge rejected, its herders arrive c. 2000 BCE). Both maps rebuilt; every older array is byte-identical. Cost ~2% (69 against 71 years/s).
+
+Measures (`scripts/urbanization.ts`), medians over seeds 13–36, then paired change; all four layers on:
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Growth 0–300 / 0–1000 | 6.7× / 8.8× | 6.3× / 8.7× |
+| Density × alluvium: Anatolian plateau | 0.32 | 0.18 |
+| Armenian highland | 0.22 | 0.09 |
+| Kura–Aras lowland | 0.49 | 0.34 |
+| Caspian coast | 0.52 | 0.30 |
+| Pontic coast | 0.51 | 0.14 |
+| Upper Mesopotamia | 0.38 | 0.39 |
+| Urban % years 0–1000: alluvium | 18.4 | 18.1 |
+| Anatolia | 7.1 | 2.2 |
+| Troad | 5.3 | 2.1 |
+| Kura–Araxes | 7.1 | 6.9 |
+| First 10k city: alluvium / Anatolia / Kura–Araxes | 150 / 818 / 283 | 155 / never / 248 |
+
+Each layer alone (8 seeds, density change): thermal −0.10 to −0.13 on the plateaus, Kura and Pontic coast (Anatolia's urban share 7.8 → 3.2%); forest −0.34 Pontic, −0.23 Caspian, −0.04 to −0.07 elsewhere; off-map steppe −0.06 Kura, −0.03 Pontic; fishing nothing measurable (+1–3 points of urban share in Susiana and Egypt, within noise).
+
+Validation (`npm run batch`, seeds 13–36, all four on): every target still holds. Significant: population swing 1.55 → 1.66, stasis 16.6% → 14.5% (bar 13%; 21/24 seeds), births per century 119 → 74, herders 10.7% → 14.3% of people, raid load 1.7 → 2.6%, highland urban share 7.2 → 4.4%, takeovers 49 → 36 (significant ones 4.8 → 7.1), sacks 24 → 18 per century. Consolidation 1.29 → 1.79 (z 2.1).
+
+What it means:
+- **Anatolia, Armenia and the Pontic and Caspian coasts drop into or near the bands of section 7** (≤ 0.3, ≤ 0.2); Anatolia stops making cities of 10,000 in the first 1,500 years.
+- **The Kura lowland falls 0.49 → 0.34, more from the layers together than from any one (Jack's question 4), but the Kura–Araxes regions still urbanize as before** (7% urban, first 10k city ~250). Not the steppe edge's frontier cohesion: without it nothing changes. Section 6 (canals) is next to try.
+- **Births per century fall by a third**, the best single health number in core-rules "Sensitivities": the cold and forested lands found fewer, smaller polities. Stasis falls with it but holds.
+- **No change to the boom** (step B's job) or to the alluvium.
+- Upper Mesopotamia sits at 0.38–0.39 with or without the layers, under section 7's ≥ 0.4, a bar taken from the Oct 22 sanity check's people per farmed km² on one seed (0.5), a different measure. The bar needs Jack's call, not the layers.
 
 ## 1. Why
 
@@ -10,7 +52,7 @@ This is not about the birth of farming (the Near East had farmed for millennia b
 
 ## 2. What the sim does today (measured)
 
-Near East, seeds 13–20, 2,000 years, default config, medians over seeds. Regions are `cultureRegions` (`ui/chronicle.ts`: each land cell joins the nearest culture seed by terrain), used here as a display partition; the sim never names a place. Region notes: Transcaucasia holds the Kura lowland and Colchis, "Central Anatolia" the Pontic coast east of Sinop, "NE Iran" the Mazandaran–Gorgan coast, the Kopet Dag piedmont and the Murghab delta. Script: `urbmeasure.ts` (sessions' notes folder, not committed; section 8 proposes committing it).
+Near East, seeds 13–20, 2,000 years, default config, medians over seeds. Regions are `cultureRegions` (`ui/chronicle.ts`: each land cell joins the nearest culture seed by terrain), used here as a display partition; the sim never names a place. Region notes: Transcaucasia holds the Kura lowland and Colchis, "Central Anatolia" the Pontic coast east of Sinop, "NE Iran" the Mazandaran–Gorgan coast, the Kopet Dag piedmont and the Murghab delta. Script: `scripts/urbanization.ts` (committed Oct 29; `--compare` gives paired medians).
 
 **Population boom.** All people (farmers, herders, fed urban), millions:
 
@@ -83,7 +125,7 @@ Pipeline work in `tools/pipeline` ([worldgen.md](worldgen.md)); new arrays optio
 
 ### 4.2 Forest
 
-- **Data:** `forest` per cell (f32, potential closed-forest share 0–1 under the 3000 BCE climate), from MI and summer moisture (closed forest needs no long summer drought: Hyrcanian and Colchic yes, Mediterranean oak woodland mostly no), zero above a treeline (~2,400 m). Calibrated by place, not tuned on targets: closed at Colchis, Rasht, Trabzon, Samsun and the Mazandaran lowland (Sari reads MI 0.61, so MI alone misses it); open at Konya, the Jezira, Yerevan and the Kura lowland; partial in the Zagros oak belt and the Troad. KK10's 3000 BCE map is the cross-check.
+- **Data:** `forest` per cell (f32, potential closed-forest share 0–1 under the 3000 BCE climate), from MI and summer moisture (closed forest needs no long summer drought: Hyrcanian and Colchic yes, Mediterranean oak woodland mostly no), zero above a treeline. Calibrated by place, not tuned on targets. *As built:* ramp(MI; 0.6, 1.1) × ramp(summer MI; 0.10, 0.25), faded from 2,000 to 2,500 m; closed at Colchis, Rasht, Lankaran, Trabzon, Zonguldak and Samsun; open at Konya, Ankara, the Jezira, Yerevan, the Kura lowland, the Troad and the Zagros oak belt (open park woodland). Misses: the Mazandaran lowland east of Babol reads dry, the Erzurum plain wooded. KK10's 3000 BCE map is the cross-check still to do.
 - **Rule 1:** the farmable share of a cell becomes (1 − m)(1 − p)(1 − φ F), with φ = `forestUncleared` ≈ 0.7 (the share of closed forest Bronze Age farmers did not clear). Forest still grazes (pasture unchanged) and doesn't change travel cost in this step.
 - **Clearing as capital:** clearing is to forest what canals are to rivers. Section 6's law could later grow the cleared share by labour; static first (question 3).
 

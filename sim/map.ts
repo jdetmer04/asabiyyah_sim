@@ -40,6 +40,12 @@ export interface WorldMap {
   /** Optional per-cell prevailing wind, m/s, in grid coordinates (x right, y down): the direction it blows toward. Missing = calm. */
   windX?: Float32Array;
   windY?: Float32Array;
+  /** Optional per-cell growing degree days above 5 C per year (tools/pipeline/climate_layers.py); missing = warm everywhere. */
+  gdd5?: Float32Array;
+  /** Optional per-cell potential closed-forest share, 0..1; missing = no forest. */
+  forest?: Float32Array;
+  /** Optional per-cell km of full pasture beyond the map behind an edge cell (corrections/steppe_edges.json); missing = none. */
+  offmapSteppe?: Float32Array;
   /** Optional historical culture seeds for year 0; missing = random seeds. */
   cultureSeeds?: CultureSeed[];
   /**
@@ -84,7 +90,7 @@ export function gridFor(map: WorldMap): HexGrid {
 
 export function validateMap(map: WorldMap): void {
   const n = map.width * map.height;
-  const perCell = { elevation: map.elevation, rainfall: map.rainfall, slope: map.slope, land: map.land, marsh: map.marsh, oasis: map.oasis, playa: map.playa, runoffMm: map.runoffMm, runoffSlope: map.runoffSlope, windX: map.windX, windY: map.windY };
+  const perCell = { elevation: map.elevation, rainfall: map.rainfall, slope: map.slope, land: map.land, marsh: map.marsh, oasis: map.oasis, playa: map.playa, runoffMm: map.runoffMm, runoffSlope: map.runoffSlope, windX: map.windX, windY: map.windY, gdd5: map.gdd5, forest: map.forest, offmapSteppe: map.offmapSteppe };
   for (const [name, arr] of Object.entries(perCell)) {
     if (arr && arr.length !== n) throw new Error(`map.${name} has length ${arr.length}, expected ${n}`);
   }

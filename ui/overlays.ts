@@ -3,6 +3,7 @@ import type { HexGrid } from "../sim/grid";
 import { cultureDistance, frontierStrength } from "../sim/rules/culture";
 import { hinterlandSurplus } from "../sim/rules/hinterland";
 import type { WorldMap } from "../sim/map";
+import { thermalFactor } from "../sim/rules/production";
 import type { DerivedStatics } from "../sim/state";
 import type { Fields } from "./protocol";
 import { Palette, type HexStyle } from "./render/hexLayer";
@@ -58,7 +59,7 @@ export const OVERLAY_GROUPS: { title: string; ids: string[] }[] = [
   { title: "Cities", ids: ["urban", "residents", "walls", "catchment", "hinterland"] },
   { title: "People and economy", ids: ["density", "surplus", "harvest", "insecurity"] },
   { title: "Herders", ids: ["herders", "herderShare", "switchGap", "raid", "outsiders"] },
-  { title: "Land and climate (inputs)", ids: ["terrain", "rainfall", "runoff", "marsh", "oasis", "playa", "ymax", "pasture", "moveCost", "riverNet", "wind"] },
+  { title: "Land and climate (inputs)", ids: ["terrain", "rainfall", "runoff", "marsh", "oasis", "playa", "growingSeason", "forest", "offmapSteppe", "ymax", "pasture", "moveCost", "riverNet", "wind"] },
 ];
 
 export const overlays: Overlay[] = [
@@ -118,6 +119,27 @@ export const overlays: Overlay[] = [
     unit: "salt-flat share",
     values: ({ map }) => map.playa ?? new Float32Array(map.land.length),
     style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
+  },
+  {
+    id: "growingSeason",
+    label: "Growing season (yield factor)",
+    unit: "× farm yield from cold (thermal; 1 = warm)",
+    values: ({ map, config }) => (map.gdd5 ? Float32Array.from(map.gdd5, (g, i) => (map.land[i] ? thermalFactor(config, g) : 0)) : new Float32Array(map.land.length).fill(1)),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
+  },
+  {
+    id: "forest",
+    label: "Forest",
+    unit: "potential closed-forest share (forestUncleared of it is not farmed)",
+    values: ({ map }) => map.forest ?? new Float32Array(map.land.length),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
+  },
+  {
+    id: "offmapSteppe",
+    label: "Steppe beyond the map edge",
+    unit: "km of full pasture behind the edge cell",
+    values: ({ map }) => map.offmapSteppe ?? new Float32Array(map.land.length),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 120, log: false }),
   },
   {
     id: "runoff",

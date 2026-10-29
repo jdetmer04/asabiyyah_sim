@@ -219,18 +219,19 @@ export function raidShares(ctx: SimContext, config: SimConfig): void {
   const R0 = config.baseResistance * hexScale(map.hexKm).area;
   const k = kernel(grid, map.hexKm, config.herderReachKm, TRIBAL_CUTOFF);
   const w = raiderWeights(ctx);
-  const near = withinReach(ctx, w, TRIBAL_CUTOFF * config.herderReachKm);
+  const off = offmapWeights(ctx, config);
+  const near = withinReach(ctx, off ? w.map((x, j) => x + off.w[j]) : w, TRIBAL_CUTOFF * config.herderReachKm);
   const { width, height } = grid;
   for (let i = 0; i < n; i++) {
     if (!near[i] || !map.land[i] || Ymax[i] <= 0) continue;
-    const T = tribalStrength(ctx, config, k, w, i, owner[i]);
+    const T = tribalStrength(ctx, config, k, w, i, owner[i], undefined, off?.w);
     if (T <= 0) continue;
     const pi = owner[i] !== 0 && owner[i] === atField[i] ? proj[i] : 0;
     const R = R0 + rho * P[i] * A[i];
     raid[i] = (config.raidMax * T) / (T + pi + R);
     const take = raid[i] * Math.max(0, S[i]);
     if (take <= 0) continue;
-    // Pay the raiders: each pastoral cell's share of T.
+    // Pay the raiders: each pastoral cell's share of T (the off-map herders' share leaves the map).
     const target = owner[i];
     const row = Math.floor(i / width);
     const col = i - row * width;
@@ -300,6 +301,33 @@ export const RAID_EVERY = 2;
  */
 const TRIBAL_CUTOFF = 2;
 
+/**
+ * Herders beyond the map edge (docs/urbanization-design.md, section 4.3;
+ * `offmapSteppe`): per edge cell backed by steppe, the herders of a strip as
+ * wide as the cell and offmapSteppe km deep at full pasture's density, each
+ * discounted by its distance behind the edge as tribal strength discounts
+ * distance: density * hexKm * lambda_h (1 - exp(-depth / lambda_h)). They
+ * never move, grow or found, and are never anyone's subjects. H is their
+ * number, w = H * offmapCohesion their weight in tribal strength. Null when
+ * off or without the layer.
+ */
+export function offmapWeights(ctx: SimContext, config: SimConfig): { H: Float64Array; w: Float64Array } | null {
+  const depth = ctx.map.offmapSteppe;
+  if (!config.offmapSteppe || !depth || !ctx.state.herders) return null;
+  const n = depth.length;
+  const H = new Float64Array(n);
+  const w = new Float64Array(n);
+  // People per km^2 of full pasture at carrying capacity (herders' K = capacityPerLabor * laborPerFood * Gmax).
+  const density = capacityPerLabor(config) * config.laborPerFood * config.yieldPerKm2 * config.pastureYield;
+  const lam = config.herderReachKm;
+  for (let j = 0; j < n; j++) {
+    if (!(depth[j] > 0)) continue;
+    H[j] = density * ctx.map.hexKm * lam * (1 - Math.exp(-depth[j] / lam));
+    w[j] = H[j] * config.offmapCohesion;
+  }
+  return { H, w };
+}
+
 /** Per cell, H A where most people herd (a raider), else 0. */
 function raiderWeights(ctx: SimContext): Float64Array {
   const H = ctx.state.herders!;
@@ -318,9 +346,10 @@ function raiderWeights(ctx: SimContext): Float64Array {
  * is wider than a state's lambda. `w` is raiderWeights(). With `inside`
  * (takeovers: state.outsiders), settled outsiders anywhere within reach count
  * too, at full cohesion, even inside the target: the Amorite and Kassite
- * settlers and mercenaries who seized power from within.
+ * settlers and mercenaries who seized power from within. With `off`
+ * (offmapWeights), herders beyond the map edge count too, whoever holds the edge cell.
  */
-function tribalStrength(ctx: SimContext, config: SimConfig, k: Kernel, w: Float64Array, i: number, target: number, inside?: Float32Array): number {
+function tribalStrength(ctx: SimContext, config: SimConfig, k: Kernel, w: Float64Array, i: number, target: number, inside?: Float32Array, off?: Float64Array): number {
   const { width, height } = ctx.grid;
   const { owner } = ctx.state;
   const row = Math.floor(i / width);
@@ -334,6 +363,7 @@ function tribalStrength(ctx: SimContext, config: SimConfig, k: Kernel, w: Float6
     const j = r * width + c;
     if (w[j] > 0 && (target === 0 || owner[j] !== target)) sum += w[j] * offs[q + 2];
     if (inside && inside[j] > 0) sum += inside[j] * offs[q + 2];
+    if (off && off[j] > 0) sum += off[j] * offs[q + 2];
   }
   return config.resistancePerPerson * sum;
 }
@@ -387,8 +417,10 @@ export function takeovers(ctx: SimContext, config: SimConfig, log: EventLog): vo
   const k = kernel(grid, map.hexKm, config.herderReachKm, TRIBAL_CUTOFF);
   const w = raiderWeights(ctx);
   const O = ctx.state.outsiders;
+  const off = offmapWeights(ctx, config);
   const seed = Float64Array.from(w);
   if (O) for (let j = 0; j < n; j++) seed[j] += O[j];
+  if (off) for (let j = 0; j < n; j++) seed[j] += off.w[j];
   const near = withinReach(ctx, seed, TRIBAL_CUTOFF * config.herderReachKm);
   const fallen = new Uint8Array(n);
   const tribeA = new Float32Array(n);
@@ -396,7 +428,7 @@ export function takeovers(ctx: SimContext, config: SimConfig, log: EventLog): vo
   for (let j = 0; j < n; j++) {
     const o = owner[j];
     if (!near[j] || o === 0 || ownerAtField[j] !== o) continue;
-    const T = tribalStrength(ctx, config, k, w, j, o, O);
+    const T = tribalStrength(ctx, config, k, w, j, o, O, off?.w);
     if (T <= config.takeoverHardness * conquestBar(ctx, config, j)) continue;
     fallen[j] = 1;
     // The tribes' cohesion: H-weighted mean A of the raiders within reach.
@@ -417,6 +449,10 @@ export function takeovers(ctx: SimContext, config: SimConfig, log: EventLog): vo
       if (O && O[i] > 0) {
         hw += O[i] * offs[q + 2];
         haw += O[i] * offs[q + 2];
+      }
+      if (off && off.H[i] > 0) {
+        hw += off.H[i] * offs[q + 2];
+        haw += off.w[i] * offs[q + 2];
       }
     }
     tribeA[j] = hw > 0 ? haw / hw : 0;

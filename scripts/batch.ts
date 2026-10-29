@@ -79,6 +79,10 @@ export const ABLATIONS: { name: string; what: string; tier: "doubt" | "adopted" 
   { name: "no playas", what: "salt flats farm like any land (canals spread onto them)", tier: "given", config: { playa: false } },
   { name: "no wind rule", what: "every river is towed upstream (windAssistRef 0)", tier: "given", config: { windAssistRef: 0 } },
   { name: "no culture", what: "both culture switches off: the pre-culture sim", tier: "given", config: { culture: false, cultureFrontier: false } },
+  { name: "no growing season", what: "cold costs farmland nothing (map layer gdd5 unused)", tier: "given", config: { thermal: false } },
+  { name: "no forest", what: "closed forest is farmed like open land (map layer forest unused)", tier: "given", config: { forest: false } },
+  { name: "no fishing", what: "sea coasts feed nobody by fishing", tier: "given", config: { fishing: false } },
+  { name: "no off-map steppe", what: "no herders beyond the map edge (map layer offmapSteppe unused)", tier: "given", config: { offmapSteppe: false } },
   { name: "nearest-city tribute", what: "no gravity: cells pay their nearest city (cityAttraction 0)", tier: "given", config: { cityAttraction: 0 } },
 ];
 

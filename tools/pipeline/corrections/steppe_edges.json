@@ -1,0 +1,23 @@
+{
+  "description": "Steppe beyond the map's edge (climate_layers.py, offmapSteppe; docs/urbanization-design.md, section 4.3). Each segment marks the land cells on one side of the cropped grid within a lon (and lat) range; the sim places virtual herders there who count in raids, takeovers and the outer frontier but never move, grow or found. depthKm is how far herders within reach live behind the edge (the sim's tribal pool reaches 2 x 60 km, so more than ~120 km adds little); rainMm the steppe's rain (pasture is full at 300 mm). The latMin bounds keep segments off the Mesopotamia box's north edge (37.9 N). Rejected: the Karakum edge north of the Kopet Dag (Turan): before the Andronovo and Sintashta herders of c. 2000 BCE its 3000 BCE neighbours were Kelteminar foragers and the Namazga farmers themselves (Kohl 2007, ch. 5). The Black Sea coast between Zonguldak and Sinop touches the north edge too, with sea behind it.",
+  "segments": [
+    {
+      "name": "Thrace (Yamnaya kurgans in the Balkans)",
+      "side": "north", "lonMin": 25.5, "lonMax": 29.3, "latMin": 40.5,
+      "depthKm": 60, "rainMm": 550,
+      "notes": "Yamnaya herders moved up the west Black Sea coast into Bulgaria and Romania c. 3100-2800 BCE (Anthony 2007, ch. 14; kurgans near Plachidol and Kovachevo). Thrace itself stayed a farming land, so half depth."
+    },
+    {
+      "name": "Greater Caucasus passes (Darial, Mamison)",
+      "side": "north", "lonMin": 41.8, "lonMax": 47.5, "latMin": 41.0,
+      "depthKm": 30, "rainMm": 450,
+      "notes": "North of the crest lay the Maykop and then the Novotitorovka and Yamnaya steppe (Anthony 2007, ch. 12; Kohl 2007, ch. 3). The main range is crossed only by high passes, so a thin share."
+    },
+    {
+      "name": "Derbent corridor (Caspian shore of Dagestan)",
+      "side": "north", "lonMin": 47.5, "lonMax": 49.0, "latMin": 41.0,
+      "depthKm": 120, "rainMm": 400,
+      "notes": "The coastal plain between the Caucasus and the Caspian is the open road from the North Caucasus and Kalmyk steppes into the Kura basin (Kohl 2007, ch. 3; Sagona 2018 on Kura-Araxes and steppe contacts)."
+    }
+  ]
+}

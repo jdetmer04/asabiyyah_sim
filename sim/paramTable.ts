@@ -154,6 +154,55 @@ export const PARAMS = {
     doc: "Playas on: the salt-flat share of a cell grows nothing and canals don't spread onto it (Rule 1); off farms it like any land",
     def: true,
   }),
+  // Map layers for uneven urbanization (docs/urbanization-design.md, section 4); under test, off by default.
+  thermal: bool({
+    group: "production",
+    label: "growing season on (cold lowers yield)",
+    doc: "Farmland yield times t = coldYieldFloor + (1 - coldYieldFloor) ramp(gdd5; gddLow, gddFull): a shorter, colder season means one crop, winter kill and late sowing (map layer gdd5)",
+    def: false,
+  }),
+  coldYieldFloor: num({
+    group: "production",
+    label: "t₀ yield at the coldest (× warm)",
+    doc: "Thermal factor at or below gddLow degree days; warm land (gddFull and above) gets 1",
+    def: 0.5, min: 0, max: 1, step: 0.05,
+  }),
+  gddLow: num({
+    group: "production",
+    label: "degree days for t₀ (°C·d > 5 °C)",
+    doc: "Growing degree days above 5 C at or below which farmland yields coldYieldFloor (Erzurum ~1,700, Hattusa ~2,000)",
+    def: 1500, min: 0, max: 4000, step: 100,
+  }),
+  gddFull: num({
+    group: "production",
+    label: "degree days for full yield",
+    doc: "Growing degree days above 5 C from which cold costs nothing (the Troad ~3,500, the Jezira ~5,000, the alluvium ~6,800)",
+    def: 4500, min: 1000, max: 8000, step: 100,
+  }),
+  forest: bool({
+    group: "production",
+    label: "forest on (uncleared share unfarmed)",
+    doc: "The uncleared share of potential closed forest (map layer forest: Hyrcanian, Colchic, Pontic) is not farmed: farmable share (1 - m)(1 - p)(1 - forestUncleared F)",
+    def: false,
+  }),
+  forestUncleared: num({
+    group: "production",
+    label: "φ forest left standing",
+    doc: "phi: share of closed forest Bronze Age farmers with stone and copper tools had not cleared",
+    def: 0.7, min: 0, max: 1, step: 0.05,
+  }),
+  fishing: bool({
+    group: "production",
+    label: "coastal fishing on",
+    doc: "Sea-coast cells get fishYieldPerKm food per km of coast, whatever the rain (the Gulf, Red Sea and Makran Ichthyophagi; Beech 2004)",
+    def: false,
+  }),
+  fishYieldPerKm: num({
+    group: "production",
+    label: "fish per km of coast",
+    doc: "Food per year per km of sea coast (people eat 1 each): 3 feeds ~25 people on a 15 km hex's two sea-facing sides, a few % of good farmland",
+    def: 3, min: 0, max: 30, step: 0.5,
+  }),
   // ---- Rule 2 · Population ----
   growthRate: num({
     group: "population",
@@ -598,6 +647,18 @@ export const PARAMS = {
     label: "raids",
     doc: "Herders take part of the surplus of farmland their tribes outmatch: raid = raidMax T / (T + Pi_owner + R), T = rho sum H A exp(-d / lambda_h) over pastoral cells within reach (needs herders on)",
     def: true,
+  }),
+  offmapSteppe: bool({
+    group: "pastoralists",
+    label: "steppe beyond the map edge",
+    doc: "Edge cells backed by steppe (map layer offmapSteppe, from corrections/steppe_edges.json) hold virtual herders who join raids and takeovers and face farmers as an outer frontier; they never move, grow or found (needs herders on)",
+    def: false,
+  }),
+  offmapCohesion: num({
+    group: "pastoralists",
+    label: "off-map herders' cohesion",
+    doc: "Asabiyya of the virtual herders beyond the map edge (on-map frontier tribes run ~0.3-0.6)",
+    def: 0.5, min: 0, max: 1, step: 0.05,
   }),
   herderReachKm: num({
     group: "pastoralists",

@@ -7,7 +7,7 @@ import { FOOD_PER_PERSON } from "../constants";
 /**
  * Rule 1, static part: each cell's maximum food output.
  *
- *   Ymax = yieldPerKm2 * area * ( (1 - marsh) * (1 - playa) * farm + marsh * marshYield )
+ *   Ymax = yieldPerKm2 * area * ( (1 - marsh) * (1 - playa) * farm + marsh * marshYield )  (plus the map layers below)
  *   farm = f(rain) * g(slope) + beta * access * (1 - f),  access = riverAccess + oasis (1 - riverAccess)
  * Irrigation tops up the water rain doesn't supply, so it doesn't stack on
  * rain-fed yield (core-rules.md, Rule 1, "Revised").
@@ -29,6 +29,12 @@ import { FOOD_PER_PERSON } from "../constants";
  * The playa share of a cell (map.playa: salt flats of closed basins, from
  * corrections/playas.json) grows nothing whatever the water, and canals
  * don't spread onto a cell that is mostly playa: the Kavir, Namak, Gavkhouni.
+ * Map layers (docs/urbanization-design.md, section 4), each behind a switch:
+ * the farmed part is times t = coldYieldFloor + (1 - coldYieldFloor)
+ * ramp(gdd5; gddLow, gddFull) (`thermal`: cold seasons feed fewer people), and
+ * the farmable share loses forestUncleared of the cell's potential closed
+ * forest (`forest`); sea-coast cells get fishYieldPerKm per km of coast
+ * whatever the rain (`fishing`). See cellParts.
  * L, the labor scale, is proportional to Ymax so carrying capacity is too.
  */
 export interface ProductionStatics {
@@ -102,12 +108,50 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
     const access = riverAccess[i] + o * (1 - riverAccess[i]);
     // Canals supply only the water rain doesn't.
     const farm = f * g + config.irrigationBonus * access * (1 - f);
-    const m = config.marsh ? (map.marsh?.[i] ?? 0) : 0;
-    Ymax[i] = config.yieldPerKm2 * areaKm2 * ((1 - m) * (1 - playaAt(i)) * farm + m * config.marshYield);
+    const { farmed, fixed } = cellParts(map, grid, config, i);
+    Ymax[i] = config.yieldPerKm2 * areaKm2 * (farmed * farm + fixed);
     L[i] = config.laborPerFood * Ymax[i];
   }
 
   return { Ymax, L, riverAccess, irrigationSource: source };
+}
+
+/**
+ * Rule 1's weights for cell i, in units of ideal flat rain-fed land per km^2:
+ * Ymax = yieldPerKm2 * area * (farmed * farm + fixed).
+ *   farmed = (1 - marsh)(1 - playa)(1 - forestUncleared forest) t
+ *   fixed  = marsh * marshYield + fish (food that harvests don't vary)
+ * Shared with the harvest (climate.ts), so a year's harvest scales the same farmed part.
+ */
+export function cellParts(map: WorldMap, grid: HexGrid, config: SimConfig, i: number): { farmed: number; fixed: number } {
+  const m = config.marsh ? (map.marsh?.[i] ?? 0) : 0;
+  const p = config.playa ? (map.playa?.[i] ?? 0) : 0;
+  const forest = config.forest ? (map.forest?.[i] ?? 0) : 0;
+  const t = config.thermal && map.gdd5 ? thermalFactor(config, map.gdd5[i]) : 1;
+  let fixed = m * config.marshYield;
+  if (config.fishing && config.fishYieldPerKm > 0) {
+    const km = coastKm(map, grid, i);
+    if (km > 0) fixed += (config.fishYieldPerKm * km) / (config.yieldPerKm2 * (Math.sqrt(3) / 2) * map.hexKm * map.hexKm);
+  }
+  return { farmed: (1 - m) * (1 - p) * (1 - config.forestUncleared * forest) * t, fixed };
+}
+
+/** Growing-season factor: coldYieldFloor at or below gddLow degree days, 1 from gddFull, linear between. */
+export function thermalFactor(config: SimConfig, gdd: number): number {
+  const span = Math.max(1e-6, config.gddFull - config.gddLow);
+  const r = Math.min(1, Math.max(0, (gdd - config.gddLow) / span));
+  return config.coldYieldFloor + (1 - config.coldYieldFloor) * r;
+}
+
+/** Km of sea coast on a land cell: its sea-facing sides, each hexKm / sqrt(3) long (hexKm is the flat-to-flat width). */
+export function coastKm(map: WorldMap, grid: HexGrid, i: number): number {
+  if (!map.land[i]) return 0;
+  let sides = 0;
+  for (let d = 0; d < 6; d++) {
+    const j = grid.neighbors[i * 6 + d];
+    if (j >= 0 && !map.land[j]) sides++;
+  }
+  return (sides * map.hexKm) / Math.sqrt(3);
 }
 
 /** The upstream end of cell i's edge in direction d: the vertex that drains across it (its flow is the edge's). */

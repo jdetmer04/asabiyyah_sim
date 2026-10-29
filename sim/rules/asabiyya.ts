@@ -15,7 +15,9 @@ import type { SimContext } from "../state";
  * frontier). Unfarmed land (Ymax = 0) has nobody on it, so it never makes a
  * frontier: facing empty desert is not facing "others". With the outer
  * frontier, unfarmed land with herders does (see frontierStrength). A never
- * drops below asabiyyaMin, so logistic growth can restart.
+ * drops below asabiyyaMin, so logistic growth can restart. With offmapSteppe,
+ * a settled edge cell backed by steppe beyond the map is a full frontier
+ * (docs/urbanization-design.md, section 4.3).
  * Computed from this year's owners in one pass; cell order doesn't matter.
  */
 export function asabiyya(ctx: SimContext, config: SimConfig): void {
@@ -23,12 +25,14 @@ export function asabiyya(ctx: SimContext, config: SimConfig): void {
   const { owner, A, culture, P, herders } = ctx.state;
   const herd = config.outerFrontier && herders ? { P, H: herders } : undefined;
   const { Ymax } = ctx.statics;
+  const steppe = config.offmapSteppe ? map.offmapSteppe : undefined;
   const rA = config.asabiyyaGrowth;
   const delta = config.asabiyyaDecay;
   const floor = config.asabiyyaMin;
   for (let i = 0; i < A.length; i++) {
     if (!map.land[i]) continue;
-    const f = frontierStrength(map, grid, Ymax, owner, culture, config, i, herd);
+    // A settled cell backed by steppe beyond the map edge faces herders there: a full steppe-sown frontier.
+    const f = herd && steppe && steppe[i] > 0 && herd.H[i] <= herd.P[i] ? 1 : frontierStrength(map, grid, Ymax, owner, culture, config, i, herd);
     const a = A[i];
     A[i] = Math.max(floor, a + rA * a * (1 - a) * f - delta * a * (1 - f));
   }

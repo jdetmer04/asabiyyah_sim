@@ -27,6 +27,7 @@ from .export import write_chmap
 from .fetch import RAW
 from .frame import Frame, make_frame
 from .grid import ROW_H, cell_centers, corner_offset, edge_corners, neighbor_table, vertex_count, vertex_position
+from .climate_layers import DEFAULT_STEPPE, forest_potential, gdd5, load_steppe_edges, offmap_steppe_layer
 from .cataracts import DEFAULT_CATARACTS, cataract_layer, load_cataracts, parse_cataracts, vertex_positions
 from .coast import DEFAULT_COAST, apply_coast, load_coast
 from .cultures import DEFAULT_CULTURES, culture_seeds
@@ -201,6 +202,9 @@ def main() -> None:
     parser.add_argument("--no-playas", action="store_true", help="no playa layer (all zeros)")
     parser.add_argument("--cataracts", type=Path, default=DEFAULT_CATARACTS, help="cataract marks JSON")
     parser.add_argument("--no-cataracts", action="store_true", help="no cataract marks")
+    parser.add_argument("--steppe", type=Path, default=DEFAULT_STEPPE, help="steppe beyond the map edges JSON")
+    parser.add_argument("--no-steppe", action="store_true", help="no off-map steppe")
+    parser.add_argument("--no-climate-layers", action="store_true", help="no gdd5 or forest layers")
     parser.add_argument(
         "--paint", type=Path, default=DEFAULT_PAINT, help="edits exported by the app's paint tool (used if the file exists)"
     )
@@ -273,13 +277,21 @@ def main() -> None:
     print(f"  sampled rasters ({time.time() - t0:.1f}s)")
 
     runoff_slope = None
-    if args.runoff_model == "waterbalance":
+    climate_layers = {}
+    if args.runoff_model == "waterbalance" or not args.no_climate_layers:
         prec_m = np.nan_to_num(monthly_hex_means(args.rainfall, frame, fine, n_full))
         tavg_m = monthly_hex_means(args.temperature, frame, fine, n_full)
         tavg_m = np.where(np.isfinite(tavg_m), tavg_m, np.nanmean(tavg_m, axis=1, keepdims=True))
         # Monthly rain scaled to the corrected (and painted) yearly total.
         raw = prec_m.sum(axis=0)
         prec_m *= np.where(raw > 0, rainfall / np.maximum(raw, 1e-9), 0.0)
+    if not args.no_climate_layers:
+        g = np.where(land, gdd5(tavg_m), 0.0)
+        f = np.where(land, forest_potential(prec_m, tavg_m, full_lat, elevation), 0.0)
+        climate_layers = {"gdd5": crop_cells(frame, g).astype(np.float32), "forest": crop_cells(frame, f).astype(np.float32)}
+        inner = crop_mask(frame) & land
+        print(f"  growing season: land GDD5 median {np.median(g[inner]):.0f}; forest: {float(f[inner].sum()):.0f} hex-equivalents on the map")
+    if args.runoff_model == "waterbalance":
         r_mm, runoff_slope = runoff_mm(prec_m, tavg_m, full_lat)
         r_mm[~land] = 0
         runoff_slope[~land] = 0
@@ -350,6 +362,10 @@ def main() -> None:
         for (name, lo, la), x, y in zip(SITES, sx, sy)
     ]
 
+    land_inner = crop_cells(frame, land)
+    steppe = None if args.no_steppe else offmap_steppe_layer(load_steppe_edges(args.steppe), w, h, lon, lat, land_inner)
+    if steppe is not None:
+        print(f"  off-map steppe: {int((steppe > 0).sum())} edge cells")
     seeds = [] if args.no_cultures else culture_seeds(args.cultures, frame)
     print(f"  culture seeds: {len(seeds)} on the map")
     header = {
@@ -377,6 +393,7 @@ def main() -> None:
             "oases": None if args.no_oases else args.oases.name,
             "playas": None if args.no_playas else args.playas.name,
             "cataracts": None if args.no_cataracts else args.cataracts.name,
+            "steppe": None if args.no_steppe else args.steppe.name,
             "paint": args.paint.name if paint else None,
         },
         # The applied edits themselves, so the app's paint tool starts from them.
@@ -408,6 +425,8 @@ def main() -> None:
         ),
         "windX": wind_x,
         "windY": wind_y,
+        **climate_layers,
+        **({"offmapSteppe": steppe} if steppe is not None else {}),
     }
     out = args.out or REPO / "public" / "maps" / f"{box.name}.chmap"
     write_chmap(out, header, arrays)

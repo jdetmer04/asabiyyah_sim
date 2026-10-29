@@ -11,6 +11,8 @@ import { ChangeKind, copyState, createDynamicState, createScratch, restoreState,
 import { computeStats, type SimStats } from "./stats";
 import { tick } from "./tick";
 import { EXTRACTION_RATE } from "./constants";
+import { coastKm, thermalFactor } from "./rules/production";
+import type { HexGrid } from "./grid";
 
 export type { SimConfig } from "./config";
 export type { SimEvent } from "./events";
@@ -103,6 +105,8 @@ export interface CellInfo {
   harvest: { total: number; rain: number; flood: number } | null;
   /** Devastation's output factor, 1 - epsilon I; null with devastation off */
   devastation: number | null;
+  /** Map layers' parts of Ymax (docs/urbanization-design.md, section 4): growing-season factor, farmable share left by forest, fish food a year, km of steppe beyond the map edge; each null with its switch off or without the layer */
+  layers: { cold: number | null; forest: number | null; fish: number | null; steppeKm: number | null };
   /** Herders here, this year's pasture and its potential (food/yr); null with pastoralists off */
   herders: { H: number; pasture: number; Gmax: number; gap: number | null; raid: number; outsiders: number } | null;
   /** What it would take to change hands now: the strongest neighbour's Pi here and the bar it must beat (R if unclaimed, (1 + h) Pi_owner if owned); null before the first field pass */
@@ -231,9 +235,21 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         now: challenge(ctx, cfg, cell),
         harvest: harvestInfo(ctx, cfg, cell),
         devastation: cfg.devastation && map.land[cell] ? 1 - cfg.devastationLoss * s.insecurity[cell] : null,
+        layers: layerInfo(map, grid, cfg, cell),
         herders: ctx.statics.pasture && map.land[cell] ? { H: s.herders?.[cell] ?? 0, pasture: ctx.scratch.pasture[cell], Gmax: ctx.statics.pasture.Gmax[cell], gap: cfg.switching && s.switchGap ? s.switchGap[cell] : null, raid: cfg.raids && s.raid ? s.raid[cell] : 0, outsiders: s.outsiders?.[cell] ?? 0 } : null,
       };
     },
+  };
+}
+
+function layerInfo(map: WorldMap, grid: HexGrid, cfg: SimConfig, cell: number): CellInfo["layers"] {
+  const land = map.land[cell] === 1;
+  const km = cfg.fishing && land ? coastKm(map, grid, cell) : 0;
+  return {
+    cold: cfg.thermal && map.gdd5 && land ? thermalFactor(cfg, map.gdd5[cell]) : null,
+    forest: cfg.forest && map.forest && land ? 1 - cfg.forestUncleared * map.forest[cell] : null,
+    fish: km > 0 ? cfg.fishYieldPerKm * km : null,
+    steppeKm: cfg.offmapSteppe && map.offmapSteppe && map.offmapSteppe[cell] > 0 ? map.offmapSteppe[cell] : null,
   };
 }
 

@@ -87,6 +87,20 @@ describe("herders (Phase 3 step 1)", () => {
     expect(any).toBeGreaterThan(0);
   });
 
+  it("off-map steppe: edge herders raid the farmland beside them, and nothing changes while it's off", () => {
+    const map = makeTestMap(32, 24);
+    map.offmapSteppe = new Float32Array(map.land.length);
+    // Steppe behind the land cells of the top row.
+    for (let x = 0; x < map.width; x++) if (map.land[x]) map.offmapSteppe[x] = 120;
+    const base = init(makeTestMap(32, 24), { ...STATIC, raids: true }, 4);
+    const off = init(map, { ...STATIC, raids: true }, 4);
+    const on = init(map, { ...STATIC, raids: true, offmapSteppe: true }, 4);
+    for (const s of [base, off, on]) s.step(50);
+    expect(Array.from(off.state.raid!)).toEqual(Array.from(base.state.raid!));
+    const top = (s: typeof on) => Array.from({ length: map.width }, (_, x) => s.state.raid![x]).reduce((a, b) => a + b, 0);
+    expect(top(on)).toBeGreaterThan(top(off));
+  });
+
   it("takeovers found polities whose parent is the old owner; a whole takeover keeps the capital", () => {
     const map = makeTestMap(32, 24);
     const sim = init(map, { ...STATIC, harvests: true, devastation: true, switching: true, outerFrontier: true, raids: true, takeovers: true }, 5);

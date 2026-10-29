@@ -163,3 +163,36 @@ def test_water_balance_runs_off_more_where_it_is_cold():
     assert r[0] > 150  # snowmelt over a cold spring
     assert r[3] < 1  # 100 mm of rain in a hot climate all evaporates
     assert np.all((0 <= slope) & (slope <= 1))
+
+
+def test_gdd5_counts_degree_days_above_five():
+    from pipeline.climate_layers import gdd5
+
+    t = np.full((12, 2), 5.0)
+    t[:, 1] = 15.0
+    assert gdd5(t).tolist() == [0.0, 3650.0]
+
+
+def test_forest_needs_a_wet_year_a_wet_summer_and_low_ground():
+    from pipeline.climate_layers import forest_potential
+
+    tavg = np.tile(np.array([2, 3, 7, 12, 17, 21, 24, 24, 20, 14, 8, 4], float)[:, None], (1, 4))
+    wet = np.full(12, 120.0)
+    dry_summer = wet.copy()
+    dry_summer[5:8] = 0.0
+    prec = np.stack([wet, dry_summer, wet / 4, wet], axis=1)
+    f = forest_potential(prec, tavg, np.full(4, 40.0), np.array([0.0, 0.0, 0.0, 3000.0]))
+    assert f[0] == 1.0 and f[1] == 0.0 and f[2] == 0.0 and f[3] == 0.0
+
+
+def test_offmap_steppe_marks_edge_land_in_the_segment():
+    from pipeline.climate_layers import offmap_steppe_layer
+
+    w, h = 4, 3
+    lon = np.tile(np.arange(w, dtype=float), h)
+    lat = np.repeat(np.array([42.0, 41.0, 40.0]), w)
+    land = np.ones(w * h, dtype=np.uint8)
+    land[1] = 0
+    seg = [{"side": "north", "lonMin": 0.0, "lonMax": 2.5, "latMin": 41.5, "depthKm": 100, "rainMm": 150}]
+    out = offmap_steppe_layer(seg, w, h, lon, lat, land)
+    assert out.tolist() == [50.0, 0.0, 50.0, 0.0] + [0.0] * 8

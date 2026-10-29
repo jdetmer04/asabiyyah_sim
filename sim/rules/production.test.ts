@@ -3,7 +3,7 @@ import { defaultConfig } from "../config";
 import { createGrid } from "../grid";
 import { makeTestMap } from "../testMap";
 import { computeStatics } from "../statics";
-import { capacityPerLabor, output } from "./production";
+import { capacityPerLabor, cellParts, coastKm, output, thermalFactor } from "./production";
 import { FOOD_PER_PERSON } from "../constants";
 
 describe("Rule 1 statics", () => {
@@ -78,5 +78,41 @@ describe("carrying capacity", () => {
     const keep = 1 - defaultConfig.setAsideShare;
     expect(keep * output(Ymax, L, K)).toBeCloseTo(FOOD_PER_PERSON * K, 3);
     expect(K).toBeGreaterThan(0);
+  });
+});
+
+describe("Rule 1 map layers (docs/urbanization-design.md, section 4)", () => {
+  const grid = createGrid(32, 24);
+
+  it("cold, forest and fishing scale Ymax as cellParts says, and do nothing when off", () => {
+    const map = makeTestMap(32, 24);
+    const base = computeStatics(map, grid, defaultConfig).Ymax;
+    map.gdd5 = new Float32Array(grid.cellCount).fill(1000);
+    map.forest = new Float32Array(grid.cellCount).fill(0.5);
+    expect(computeStatics(map, grid, defaultConfig).Ymax).toEqual(base);
+    const cfg = { ...defaultConfig, thermal: true, coldYieldFloor: 0.5, forest: true, forestUncleared: 0.6 };
+    const { Ymax } = computeStatics(map, grid, cfg);
+    const inland = map.land.findIndex((l, i) => l === 1 && base[i] > 0 && coastKm(map, grid, i) === 0 && !(map.marsh?.[i]));
+    expect(Ymax[inland]).toBeCloseTo(base[inland] * 0.5 * (1 - 0.6 * 0.5), 3);
+  });
+
+  it("thermal factor ramps from the floor to 1", () => {
+    const cfg = { ...defaultConfig, coldYieldFloor: 0.4, gddLow: 1000, gddFull: 3000 };
+    expect(thermalFactor(cfg, 500)).toBe(0.4);
+    expect(thermalFactor(cfg, 2000)).toBeCloseTo(0.7);
+    expect(thermalFactor(cfg, 9000)).toBe(1);
+  });
+
+  it("fishing feeds sea-coast cells per km of coast, even desert ones", () => {
+    const map = makeTestMap(32, 24);
+    map.rainfall.fill(0);
+    map.riverFlow.fill(0);
+    const coast = map.land.findIndex((l, i) => l === 1 && coastKm(map, grid, i) > 0);
+    expect(coast).toBeGreaterThanOrEqual(0);
+    expect(computeStatics(map, grid, defaultConfig).Ymax[coast]).toBe(0);
+    const cfg = { ...defaultConfig, fishing: true, fishYieldPerKm: 3 };
+    expect(computeStatics(map, grid, cfg).Ymax[coast]).toBeCloseTo(3 * coastKm(map, grid, coast), 3);
+    const { fixed } = cellParts(map, grid, cfg, coast);
+    expect(fixed).toBeGreaterThan(0);
   });
 });
