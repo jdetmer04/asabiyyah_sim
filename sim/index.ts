@@ -10,6 +10,7 @@ import { cultureDistance, frontierStrength, seedCulture } from "./rules/culture"
 import { ChangeKind, copyState, createDynamicState, createScratch, restoreState, type City, type DerivedStatics, type DynamicState, type Polity, type SimContext } from "./state";
 import { computeStats, type SimStats } from "./stats";
 import { tick } from "./tick";
+import { spinUp } from "./rules/spinup";
 import { EXTRACTION_RATE } from "./constants";
 import { coastKm, thermalFactor } from "./rules/production";
 import type { HexGrid } from "./grid";
@@ -152,6 +153,7 @@ export function createContext(map: WorldMap, cfg: SimConfig, seed: number): SimC
     if (map.land[i]) A[i] = cfg.initialAsabiyya;
   }
   seedCulture(ctx, cfg);
+  if (cfg.spinUp) spinUp(ctx, cfg);
   return ctx;
 }
 

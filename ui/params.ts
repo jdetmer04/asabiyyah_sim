@@ -68,6 +68,10 @@ export function buildParamPanel(
       row.title = p.doc;
       const name = document.createElement("span");
       name.textContent = p.label;
+      if (p.onReset) {
+        name.textContent += " ↺";
+        row.title += " (Takes effect on Reset.)";
+      }
       if (isBool(p)) {
         row.classList.add("toggle");
         const box = document.createElement("input");
@@ -77,10 +81,6 @@ export function buildParamPanel(
         setters.push((cfg) => (box.checked = cfg[p.key] as boolean));
         row.append(box, name);
       } else {
-        if (p.onReset) {
-          name.textContent += " ↺";
-          row.title += " (Takes effect on Reset.)";
-        }
         const value = document.createElement("output");
         const input = document.createElement("input");
         input.type = "range";

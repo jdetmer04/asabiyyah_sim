@@ -1,6 +1,6 @@
 # Design: uneven urbanization (draft for review)
 
-> **Status: Jack answered on Oct 29 (below); step A (map layers) is built, measured in "As built" and on by default since Oct 29 (Jack adopted all four).** It changes Rule 1's equation (sections 4 and 6) and the start condition (section 5). Current numbers: [STATUS.md](STATUS.md); rules: [core-rules.md](core-rules.md) Rules 1 and 2 and "Sensitivities"; why values are what they are: [decisions.md](decisions.md), "Production", "Population", "Cities, walls and war".
+> **Status: Jack answered on Oct 29 (below); step A (map layers) is built, measured in "As built" and on by default since Oct 29 (Jack adopted all four). Step B (spin-up) is built behind `spinUp`, off: it ends the boom but halves Egypt's unification ("As built: step B").** It changes Rule 1's equation (sections 4 and 6) and the start condition (section 5). Current numbers: [STATUS.md](STATUS.md); rules: [core-rules.md](core-rules.md) Rules 1 and 2 and "Sensitivities"; why values are what they are: [decisions.md](decisions.md), "Production", "Population", "Cities, walls and war".
 
 ## Jack's answers (Oct 29)
 
@@ -43,6 +43,28 @@ What it means:
 - **Births per century fall by a third**, the best single health number in core-rules "Sensitivities": the cold and forested lands found fewer, smaller polities. Stasis falls with it but holds.
 - **No change to the boom** (step B's job) or to the alluvium.
 - Upper Mesopotamia sits at 0.38–0.39 with or without the layers, under section 7's ≥ 0.4, a bar taken from the Oct 22 sanity check's people per farmed km² on one seed (0.5), a different measure. The bar needs Jack's call, not the layers.
+
+## As built: step B, spin-up (Oct 29)
+
+Built as section 5 says (`sim/rules/spinup.ts`, switch `spinUp`, off; `doubt` row "with spin-up"; `SPIN_UP_YEARS` 200 in constants.ts; ~0.9 s per run). The no-state years also run without outsider identity, so herders who settle before year 0 are natives. Seeds 13–36, paired against the layers-on default (`reports/spin-24`, `urbanization-spin-24`):
+
+| Measure | Default | Spin-up |
+| --- | --- | --- |
+| People, year 300 over year 0 | 6.3× | 0.83× |
+| First 10,000 city: alluvium, Susiana, Egypt, Kura–Araxes, NE Iran | 155, 253, 368, 248, 203 | 15–38 everywhere |
+| Living polities at year 25 (seed 13) | 21 | 394 |
+| Egypt unifies easily | 21/24 | **11/24** (z −4.1) |
+| Consolidation, then fragmentation | 2.0 (24/24) | 1.0 (19/24) |
+| Stasis | 14.5% | 16.8% |
+| Births per century | 74 | 110 |
+| Cohesion synchrony φ_A | 0.163 | **0.045** |
+| Densities against the alluvium | | unchanged (±0.02) |
+
+- **The boom is gone** and people sit at ~5 M from year 0, as predicted.
+- **Simultaneity got worse, as section 10 feared.** Every peopled plain founds in the first decades. Section 6 is meant to stagger that.
+- **Egypt fails.** Without spin-up a few founders in a near-empty valley grow along the Nile unopposed: unified ~40% of the time from year ~100. At full density dozens of polities found at once along the valley and it stays split: ~18% of the time, first unification often not before year 400–1,000. Part of Egypt's pass came from the fill-up (the Oct 24 transient check found the same: ~50% in steady state).
+- **φ_A is the transient**, as Jack expected for synchrony: with spin-up it falls to the transient check's steady-state value (~0.04). Collapse synchrony (the guard) doesn't move.
+- **The Kura–Araxes** keeps its density (0.34) and urban share (~8%); spin-up doesn't separate it from the cores, it brings everyone's first city forward together.
 
 ## 1. Why
 

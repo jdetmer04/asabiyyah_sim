@@ -206,7 +206,11 @@ export function production(ctx: SimContext, config: SimConfig): void {
  * Returns 0 if k >= 1 (land can never feed its workers).
  */
 export function capacityPerLabor(config: SimConfig): number {
-  const k = (FOOD_PER_PERSON * config.laborPerFood) / (1 - config.setAsideShare);
+  return capacityRoot((FOOD_PER_PERSON * config.laborPerFood) / (1 - config.setAsideShare));
+}
+
+/** The x > 0 with 1 - e^(-x) = k x; 0 if k >= 1. */
+export function capacityRoot(k: number): number {
   if (k >= 1 || k <= 0) return 0;
   // f(x) = 1 - e^-x - k x is positive on (0, x*) and negative after; bisect on (0, 1/k].
   let lo = 1e-9;

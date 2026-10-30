@@ -39,6 +39,9 @@ export const MICROSTATE_CELLS = 2;
 /** Share of asabiyya a polity loses on all its cells when its center falls. */
 export const CENTER_LOSS_PENALTY = 0.2;
 
+/** Years of Rules 1-2 (farmers, herders, switching; no states, no weather) the spin-up runs before year 0 (docs/urbanization-design.md, section 5). Migration and switching settle within ~100. */
+export const SPIN_UP_YEARS = 200;
+
 /** Herders migrate this many times faster than farmers: flocks move. */
 export const HERDER_MIGRATION = 4;
 

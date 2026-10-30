@@ -48,6 +48,8 @@ interface DefBase {
   label: string;
   /** What it means, in a sentence; shown as the slider's tooltip */
   doc: string;
+  /** Only read when a run starts: takes effect on Reset. */
+  onReset?: boolean;
 }
 export interface NumDef extends DefBase {
   kind: "number";
@@ -56,8 +58,6 @@ export interface NumDef extends DefBase {
   min: number;
   max: number;
   step: number;
-  /** Only read when a run starts: takes effect on Reset. */
-  onReset?: boolean;
 }
 export interface BoolDef extends DefBase {
   kind: "boolean";
@@ -227,6 +227,12 @@ export const PARAMS = {
     label: "starting population (× L)",
     doc: "Starting population as a fraction of L, on cells that can produce food",
     def: 0.1, min: 0.01, max: 1, step: 0.01, onReset: true,
+  }),
+  spinUp: bool({
+    group: "population",
+    label: "spin-up (start at equilibrium)",
+    doc: "Start farmers and herders at the year-0 land's equilibrium, settled by 200 years of growth, migration and switching without states or weather, instead of at initialPopFraction (docs/urbanization-design.md, section 5); under test",
+    def: false, onReset: true,
   }),
   // ---- Movement and rivers (sim/rules/movement.ts) ----
   crossSlopeCost: num({
