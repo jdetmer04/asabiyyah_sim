@@ -51,8 +51,10 @@ export interface DerivedStatics {
   Ymax: Float32Array;
   /** Labor scale: people needed to work the land */
   L: Float32Array;
-  /** 0..1 irrigation access from nearby rivers */
+  /** 0..1 irrigation access from nearby rivers (with canals on, the ceiling of the canal stock) */
   riverAccess: Float32Array;
+  /** River access at year 0 (production.ts): riverAccess, or canalStart of it with canals on */
+  access0: Float32Array;
   /** Per cell: the river vertex its irrigation access comes from, or -1 (production.ts) */
   irrigationSource: Int32Array;
   /** Climate lattice, drainage and Rule 1 parts; only while harvests are on (climate.ts) */
@@ -235,6 +237,8 @@ export interface DynamicState {
   raidIncome?: Float32Array;
   /** Takeovers: per cell, farmers who settled from herding and still hold an outsider identity (fades over ~outsiderYears; herders.ts) */
   outsiders?: Float32Array;
+  /** Canals (canals.ts): per cell, the built irrigation access, canalStart x riverAccess up to riverAccess; present only with canals on */
+  canals?: Float32Array;
 }
 
 export interface SimContext {

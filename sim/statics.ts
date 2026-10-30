@@ -16,7 +16,7 @@ export function computeStatics(map: WorldMap, grid: HexGrid, config: SimConfig):
   const production = computeProductionStatics(map, grid, config);
   return {
     ...production,
-    climate: config.harvests ? computeClimateStatics(map, grid, config, production.Ymax, production.riverAccess, production.irrigationSource) : undefined,
+    climate: config.harvests ? computeClimateStatics(map, grid, config, production.Ymax, production.access0, production.irrigationSource, config.canals ? production.riverAccess : undefined) : undefined,
     crossCost,
     migrationLinks: migrationLinks(grid, crossCost),
     moveGraph,

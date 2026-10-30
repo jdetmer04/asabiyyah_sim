@@ -11,6 +11,7 @@ import { ChangeKind, copyState, createDynamicState, createScratch, restoreState,
 import { computeStats, type SimStats } from "./stats";
 import { tick } from "./tick";
 import { spinUp } from "./rules/spinup";
+import { applyCanals } from "./rules/canals";
 import { EXTRACTION_RATE } from "./constants";
 import { coastKm, thermalFactor } from "./rules/production";
 import type { HexGrid } from "./grid";
@@ -83,6 +84,8 @@ export interface CellInfo {
   Ymax: number;
   L: number;
   riverAccess: number;
+  /** Canals (canals.ts): built irrigation access, its ceiling (riverAccess) and the natural share it never falls below; null with canals off or off river land */
+  canals: { built: number; ceiling: number; start: number } | null;
   P: number;
   S: number;
   A: number;
@@ -153,6 +156,7 @@ export function createContext(map: WorldMap, cfg: SimConfig, seed: number): SimC
     if (map.land[i]) A[i] = cfg.initialAsabiyya;
   }
   seedCulture(ctx, cfg);
+  if (cfg.canals) ctx.state.canals = ctx.statics.access0.slice();
   if (cfg.spinUp) spinUp(ctx, cfg);
   return ctx;
 }
@@ -181,6 +185,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
     setConfig(changes: Partial<SimConfig>) {
       Object.assign(cfg, changes);
       ctx.statics = computeStatics(map, grid, cfg);
+      applyCanals(ctx, cfg);
     },
 
     stats() {
@@ -205,6 +210,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
       for (const [k, v] of Object.entries(state)) if (!(k in dst) || k === "climate") dst[k] = copyState(v);
       restoreState(ctx.state, state);
       ctx.rng.setState(rng);
+      applyCanals(ctx, cfg);
       log.truncateAfter(snap.year);
     },
 
@@ -222,6 +228,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         Ymax: ctx.statics.Ymax[cell],
         L: ctx.statics.L[cell],
         riverAccess: ctx.statics.riverAccess[cell],
+        canals: cfg.canals && s.canals && ctx.statics.riverAccess[cell] > 0 ? { built: s.canals[cell], ceiling: ctx.statics.riverAccess[cell], start: ctx.statics.access0[cell] } : null,
         P: s.P[cell],
         S: s.S[cell],
         A: s.A[cell],

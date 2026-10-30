@@ -99,6 +99,10 @@ export interface ClimateStatics {
    * otherwise raise the margins' and lower wet land's; Jensen's inequality).
    */
   farmNorm: Float32Array;
+  /** With canals: per cell its index in `farmed` (-1 if none), and per farmed cell the mean output at the start access and at the ceiling (canalMeans) */
+  farmOf?: Int32Array;
+  canalMean0?: Float32Array;
+  canalMean1?: Float32Array;
   /** Working buffers: rain multiplier per cell, flow per source */
   rain: Float32Array;
   flow: Float64Array;
@@ -116,7 +120,7 @@ export interface ClimateState {
   harvest: Float32Array;
 }
 
-export function computeClimateStatics(map: WorldMap, grid: HexGrid, config: SimConfig, Ymax: Float32Array, riverAccess: Float32Array, irrigationSource: Int32Array): ClimateStatics {
+export function computeClimateStatics(map: WorldMap, grid: HexGrid, config: SimConfig, Ymax: Float32Array, riverAccess: Float32Array, irrigationSource: Int32Array, ceiling?: Float32Array): ClimateStatics {
   const n = grid.cellCount;
   const runoff = map.runoff ?? RUNOFF_DEFAULTS;
 
@@ -257,7 +261,72 @@ export function computeClimateStatics(map: WorldMap, grid: HexGrid, config: SimC
   };
   yearFlow(map, st, null, null, st.normalFlow);
   st.farmNorm.set(meanNorm(map, config, st, n));
+  if (ceiling) canalMeans(map, grid, config, st, n, ceiling);
   return st;
+}
+
+/** A farmed cell's normal-year output with river access ra, in units of yieldPerKm2 x area (Rule 1, production.ts). */
+function normalOutput(map: WorldMap, grid: HexGrid, config: SimConfig, i: number, ra: number): number {
+  const span = Math.max(1e-6, config.rainFull - config.rainMin);
+  const g = 1 / (1 + (map.slope[i] / config.slopeScale) ** 2);
+  const f = Math.min(1, Math.max(0, (map.rainfall[i] - config.rainMin) / span));
+  const o = config.oasis && map.oasis ? map.oasis[i] : 0;
+  const { farmed: dry, fixed } = cellParts(map, grid, config, i);
+  return dry * (f * g + config.irrigationBonus * (ra + o * (1 - ra)) * (1 - f)) + fixed;
+}
+
+/**
+ * With canals (canals.ts): the mean output of each canal cell at its start
+ * access and at its ceiling, so setCanalAccess keeps harvests mean-preserving
+ * as the stock grows (interpolated linearly between the two; exact but for
+ * the flood's cap at full access).
+ */
+function canalMeans(map: WorldMap, grid: HexGrid, config: SimConfig, st: ClimateStatics, n: number, ceiling: Float32Array): void {
+  const { farmed, farmA, farmB, farmC, farmAccess, farmNorm } = st;
+  const nf = farmed.length;
+  const farmOf = new Int32Array(n).fill(-1);
+  const m0 = new Float32Array(nf);
+  const m1 = new Float32Array(nf);
+  const saved = [farmA, farmB, farmC, farmAccess].map((a) => a.slice());
+  for (let q = 0; q < nf; q++) {
+    const i = farmed[q];
+    farmOf[i] = q;
+    m0[q] = normalOutput(map, grid, config, i, farmAccess[q]) / farmNorm[q];
+    setParts(map, grid, config, st, q, ceiling[i]);
+  }
+  // meanNorm samples computeHarvest, which applies farmNorm: sample with it at 1, as the first pass does.
+  const norm0 = farmNorm.slice();
+  farmNorm.fill(1);
+  const norm1 = meanNorm(map, config, st, n);
+  farmNorm.set(norm0);
+  for (let q = 0; q < nf; q++) m1[q] = normalOutput(map, grid, config, farmed[q], ceiling[farmed[q]]) / norm1[q];
+  [farmA, farmB, farmC, farmAccess].forEach((a, k) => a.set(saved[k]));
+  st.farmOf = farmOf;
+  st.canalMean0 = m0;
+  st.canalMean1 = m1;
+}
+
+/** Rule 1's parts of farmed cell q (index into st.farmed) at river access ra, normalized to that access's normal year. */
+function setParts(map: WorldMap, grid: HexGrid, config: SimConfig, st: ClimateStatics, q: number, ra: number): void {
+  const i = st.farmed[q];
+  const { farmed: dry, fixed } = cellParts(map, grid, config, i);
+  const normal = normalOutput(map, grid, config, i, ra);
+  const k = normal > 0 ? 1 / normal : 0;
+  const g = 1 / (1 + (map.slope[i] / config.slopeScale) ** 2);
+  st.farmA[q] = dry * g * k;
+  st.farmB[q] = dry * config.irrigationBonus * k;
+  st.farmC[q] = normal > 0 ? fixed * k : 1;
+  st.farmAccess[q] = ra;
+}
+
+/** Canals (canals.ts): cell i's harvest parts at canal stock a, between its start a0 and ceiling A, still mean-preserving. */
+export function setCanalAccess(map: WorldMap, grid: HexGrid, config: SimConfig, st: ClimateStatics, i: number, a: number, a0: number, A: number): void {
+  const q = st.farmOf?.[i] ?? -1;
+  if (q < 0 || !st.canalMean0 || !st.canalMean1) return;
+  setParts(map, grid, config, st, q, a);
+  const t = A > a0 ? (a - a0) / (A - a0) : 0;
+  const mean = st.canalMean0[q] + (st.canalMean1[q] - st.canalMean0[q]) * t;
+  st.farmNorm[q] = mean > 0 ? normalOutput(map, grid, config, i, a) / mean : 1;
 }
 
 /** Irrigated cells' mean harvest is sampled over this many years of weather from its own seed. */

@@ -1,3 +1,4 @@
+import { canals } from "./rules/canals";
 import type { SimConfig } from "./config";
 import type { EventLog } from "./events";
 import { allegiance, settlePolities } from "./rules/allegiance";
@@ -44,6 +45,7 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
     founding(ctx, config, log); //                polity formation (Rule 3)
     if (config.pastoralists && config.raids) raidShares(ctx, config); //   raids on farmland next to herders
     if ((config.cities && config.walls) || config.devastation) updateInsecurity(ctx, config);
+    if (config.canals) canals(ctx, config); //   canals built or lost (Rule 1's irrigation stock)
     if (config.cities) cities(ctx, config, log); //     cities: capitals, tribute, urban people, walls
     if (config.culture) culture(ctx, config); // 7. Culture: contact, drift, assimilation
   }

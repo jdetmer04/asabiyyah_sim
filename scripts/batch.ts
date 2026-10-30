@@ -59,6 +59,7 @@ const root = new URL("..", import.meta.url);
  */
 export const ABLATIONS: { name: string; what: string; tier: "doubt" | "adopted" | "given"; config: Partial<SimConfig> }[] = [
   { name: "baseline", what: "everything on", tier: "doubt", config: {} },
+  { name: "with canals", what: "canals built over time from canalStart of river access (under test, off by default)", tier: "doubt", config: { canals: true } },
   { name: "with spin-up", what: "start at the year-0 equilibrium instead of initialPopFraction (under test, off by default)", tier: "doubt", config: { spinUp: true } },
   { name: "no culture dynamics", what: "the year-0 culture map never changes (still keys frontiers)", tier: "doubt", config: { culture: false } },
   { name: "no cultural frontier", what: "any different owner is a full frontier (culture still evolves)", tier: "adopted", config: { cultureFrontier: false } },

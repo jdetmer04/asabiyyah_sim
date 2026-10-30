@@ -203,6 +203,43 @@ export const PARAMS = {
     doc: "Food per year per km of sea coast (people eat 1 each): 3 feeds ~25 people on a 15 km hex's two sea-facing sides, a few % of good farmland",
     def: 3, min: 0, max: 30, step: 0.5,
   }),
+  // Canals as built capital (docs/urbanization-design.md, section 6); under test, off by default.
+  canals: bool({
+    group: "production",
+    label: "canals built over time",
+    doc: "River access is the ceiling of a canal stock that starts at canalStart of it and grows with labour on hand (faster under a state), silting where people leave and wrecked by insecurity (sim/rules/canals.ts)",
+    def: false, onReset: true,
+  }),
+  canalStart: num({
+    group: "production",
+    label: "a₀ natural irrigation (× canal ceiling)",
+    doc: "Share of the river access every cell has at year 0 and never loses: flood and levee irrigation, the same everywhere",
+    def: 0.4, min: 0, max: 1, step: 0.05, onReset: true,
+  }),
+  canalBuild: num({
+    group: "production",
+    label: "κ canal building (per year)",
+    doc: "kappa: yearly share of the gap to the ceiling a fully peopled cell closes without a state (0.004: ~85% in 500 years)",
+    def: 0.004, min: 0, max: 0.05, step: 0.001,
+  }),
+  canalStateBoost: num({
+    group: "production",
+    label: "γ state boost to canal building",
+    doc: "gamma: held cells build 1 + gamma times as fast (2.5: ~85% in 140 years)",
+    def: 2.5, min: 0, max: 10, step: 0.5,
+  }),
+  canalSilt: num({
+    group: "production",
+    label: "δ₀ silting where people leave (per year)",
+    doc: "delta0: yearly share of built canals (above a0) lost at an empty cell, in proportion to the missing labour",
+    def: 0.01, min: 0, max: 0.1, step: 0.005,
+  }),
+  canalWreck: num({
+    group: "production",
+    label: "δ_I canals wrecked by insecurity (per year)",
+    doc: "deltaI: yearly share of built canals (above a0) lost at insecurity 1 (land changing hands)",
+    def: 0.02, min: 0, max: 0.2, step: 0.005,
+  }),
   // ---- Rule 2 · Population ----
   growthRate: num({
     group: "population",

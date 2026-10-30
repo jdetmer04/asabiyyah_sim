@@ -93,6 +93,7 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
     ly.fish !== null ? `+${fmt(ly.fish)} food from fishing` : "",
   ].filter(Boolean);
   if (parts.length) out.push(`<p>Land: farm yield ${parts.join(", ")} <span class="muted">(map layers; in Ymax = ${fmt(c.Ymax)})</span>.</p>`);
+  if (c.canals) out.push(`<p>Canals: <b>${c.canals.built.toFixed(2)}</b> of ${c.canals.ceiling.toFixed(2)} possible access built <span class="muted">(never below ${c.canals.start.toFixed(2)}, natural flood irrigation; built by labour on hand, faster under a state)</span>.</p>`);
   if (ly.steppeKm !== null) out.push(`<p>Backed by steppe beyond the map edge (${ly.steppeKm.toFixed(0)} km of full pasture): its herders join raids and takeovers here.</p>`);
 
   const hv = c.harvest;

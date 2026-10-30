@@ -57,7 +57,7 @@ function landRange(values: Float32Array, map: WorldMap): [number, number] {
 export const OVERLAY_GROUPS: { title: string; ids: string[] }[] = [
   { title: "Politics", ids: ["terrainPolitical", "political", "projection", "asabiyya", "polityAsabiyya", "stability", "culture", "culturalFrontier", "cultureRegion"] },
   { title: "Cities", ids: ["urban", "residents", "walls", "catchment", "hinterland"] },
-  { title: "People and economy", ids: ["density", "surplus", "harvest", "insecurity"] },
+  { title: "People and economy", ids: ["density", "surplus", "harvest", "insecurity", "canals"] },
   { title: "Herders", ids: ["herders", "herderShare", "switchGap", "raid", "outsiders"] },
   { title: "Land and climate (inputs)", ids: ["terrain", "rainfall", "runoff", "marsh", "oasis", "playa", "growingSeason", "forest", "offmapSteppe", "ymax", "pasture", "moveCost", "riverNet", "wind"] },
 ];
@@ -314,6 +314,18 @@ export const overlays: Overlay[] = [
     dynamic: true,
     values: ({ map, fields }) => fields?.raid ?? new Float32Array(map.land.length),
     style: () => ({ palette: Palette.Sequential, min: 0, max: 0.3, log: false }),
+  },
+  {
+    id: "canals",
+    label: "Canals built",
+    unit: "share of the canal ceiling built (riverAccess; 1 everywhere with canals off)",
+    dynamic: true,
+    values: ({ map, statics, fields }) => {
+      const v = new Float32Array(map.land.length);
+      if (fields) for (let i = 0; i < v.length; i++) v[i] = statics.riverAccess[i] > 0 ? fields.canals[i] / statics.riverAccess[i] : 0;
+      return v;
+    },
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
   {
     id: "outsiders",

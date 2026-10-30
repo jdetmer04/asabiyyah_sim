@@ -41,6 +41,8 @@ export interface ProductionStatics {
   Ymax: Float32Array;
   L: Float32Array;
   riverAccess: Float32Array;
+  /** River access at year 0: riverAccess, or canalStart of it with canals on (the same array when off) */
+  access0: Float32Array;
   /**
    * Per cell, the river vertex its access comes from (the upstream end of the
    * bank edge it spread from), or -1 without river access. Floods vary
@@ -98,22 +100,29 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
   }
   for (let i = 0; i < n; i++) riverAccess[i] /= 1 + (map.slope[i] / config.irrigationSlopeScale) ** 2;
 
-  const areaKm2 = (Math.sqrt(3) / 2) * map.hexKm * map.hexKm;
-  const rainSpan = Math.max(1e-6, config.rainFull - config.rainMin);
+  // With canals (canals.ts), riverAccess is the ceiling and year 0 starts at canalStart of it.
+  const access0 = config.canals ? riverAccess.map((a) => config.canalStart * a) : riverAccess;
   for (let i = 0; i < n; i++) {
     if (!map.land[i]) continue;
-    const f = Math.min(1, Math.max(0, (map.rainfall[i] - config.rainMin) / rainSpan));
-    const g = 1 / (1 + (map.slope[i] / config.slopeScale) ** 2);
-    const o = config.oasis ? (map.oasis?.[i] ?? 0) : 0;
-    const access = riverAccess[i] + o * (1 - riverAccess[i]);
-    // Canals supply only the water rain doesn't.
-    const farm = f * g + config.irrigationBonus * access * (1 - f);
-    const { farmed, fixed } = cellParts(map, grid, config, i);
-    Ymax[i] = config.yieldPerKm2 * areaKm2 * (farmed * farm + fixed);
+    Ymax[i] = cellYield(map, grid, config, i, access0[i]);
     L[i] = config.laborPerFood * Ymax[i];
   }
 
-  return { Ymax, L, riverAccess, irrigationSource: source };
+  return { Ymax, L, riverAccess, access0, irrigationSource: source };
+}
+
+/** Rule 1's Ymax for land cell i with river access ra (riverAccess, or the canal stock). */
+export function cellYield(map: WorldMap, grid: HexGrid, config: SimConfig, i: number, ra: number): number {
+  const areaKm2 = (Math.sqrt(3) / 2) * map.hexKm * map.hexKm;
+  const rainSpan = Math.max(1e-6, config.rainFull - config.rainMin);
+  const f = Math.min(1, Math.max(0, (map.rainfall[i] - config.rainMin) / rainSpan));
+  const g = 1 / (1 + (map.slope[i] / config.slopeScale) ** 2);
+  const o = config.oasis ? (map.oasis?.[i] ?? 0) : 0;
+  const access = ra + o * (1 - ra);
+  // Canals supply only the water rain doesn't.
+  const farm = f * g + config.irrigationBonus * access * (1 - f);
+  const { farmed, fixed } = cellParts(map, grid, config, i);
+  return config.yieldPerKm2 * areaKm2 * (farmed * farm + fixed);
 }
 
 /**

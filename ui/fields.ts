@@ -23,6 +23,7 @@ export function fieldsOf(sim: Sim): Fields {
     switchGap: s.switchGap ? s.switchGap.slice() : new Float32Array(s.P.length),
     raid: s.raid ? s.raid.slice() : new Float32Array(s.P.length),
     outsiders: s.outsiders ? s.outsiders.slice() : new Float32Array(s.P.length),
+    canals: s.canals && sim.config.canals ? s.canals.slice() : sim.statics.riverAccess.slice(),
     capitals: Int32Array.from(s.polities.filter((p) => p.deathYear === null).map((p) => p.center)),
     capitalIds: Int32Array.from(s.polities.filter((p) => p.deathYear === null).map((p) => p.id)),
     year: sim.year,

@@ -47,6 +47,8 @@ export interface Fields {
   raid: Float32Array;
   /** Settled outsiders per cell (0 with takeovers off) */
   outsiders: Float32Array;
+  /** Canals: built irrigation access per cell (riverAccess itself with canals off) */
+  canals: Float32Array;
   /** Capital cell of every living polity */
   capitals: Int32Array;
   /** The polity id of each entry in `capitals` */

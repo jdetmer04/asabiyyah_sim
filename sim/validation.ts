@@ -183,6 +183,16 @@ export class RunRecorder {
   readonly tileMarginRain: Float64Array[] = [];
   /** The alluvium's static carrying capacity (set at the first sample). */
   private coreK = 0;
+  /** The alluvium's carrying capacity now: the year-0 value, unless canals (canals.ts) change L as the run goes. */
+  private coreKNow(sim: Sim): number {
+    if (!sim.config.canals) return this.coreK;
+    const x = capacityPerLabor(sim.config);
+    const { L } = sim.statics;
+    let K = 0;
+    for (let i = 0; i < L.length; i++) if (this.regions.core[i]) K += x * L[i];
+    return K;
+  }
+
   /** Tiles holding >= HEAVY_TILE of the map's carrying capacity (set at the first sample). */
   heavyTiles: number[] = [];
   /** Per polity id: most people it held at any sample. */
@@ -392,7 +402,7 @@ export class RunRecorder {
       year: sim.year - this.from,
       coreLargest,
       coreLeader,
-      coreDensity: this.coreK > 0 ? coreTotal / this.coreK : 0,
+      coreDensity: this.coreKNow(sim) > 0 ? coreTotal / this.coreKNow(sim) : 0,
       coreSignificant,
       largest,
       highlandForeign: hlTotal > 0 ? hlForeign / hlTotal : 0,

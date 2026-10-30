@@ -1,6 +1,6 @@
 # Design: uneven urbanization (draft for review)
 
-> **Status: Jack answered on Oct 29 (below); step A (map layers) is built, measured in "As built" and on by default since Oct 29 (Jack adopted all four). Step B (spin-up) is built behind `spinUp`, off: it ends the boom but halves Egypt's unification ("As built: step B").** It changes Rule 1's equation (sections 4 and 6) and the start condition (section 5). Current numbers: [STATUS.md](STATUS.md); rules: [core-rules.md](core-rules.md) Rules 1 and 2 and "Sensitivities"; why values are what they are: [decisions.md](decisions.md), "Production", "Population", "Cities, walls and war".
+> **Status: Jack answered on Oct 29 (below); step A (map layers) is built, measured in "As built" and on by default since Oct 29 (Jack adopted all four). Step B (spin-up) is built behind `spinUp`, off: it ends the boom but halves Egypt's unification ("As built: step B"). Step C (canals) is built behind `canals`, off: it staggers cities but lets one early state take a thinly peopled alluvium ("As built: step C").** It changes Rule 1's equation (sections 4 and 6) and the start condition (section 5). Current numbers: [STATUS.md](STATUS.md); rules: [core-rules.md](core-rules.md) Rules 1 and 2 and "Sensitivities"; why values are what they are: [decisions.md](decisions.md), "Production", "Population", "Cities, walls and war".
 
 ## Jack's answers (Oct 29)
 
@@ -43,6 +43,26 @@ What it means:
 - **Births per century fall by a third**, the best single health number in core-rules "Sensitivities": the cold and forested lands found fewer, smaller polities. Stasis falls with it but holds.
 - **No change to the boom** (step B's job) or to the alluvium.
 - Upper Mesopotamia sits at 0.38–0.39 with or without the layers, under section 7's ≥ 0.4, a bar taken from the Oct 22 sanity check's people per farmed km² on one seed (0.5), a different measure. The bar needs Jack's call, not the layers.
+
+## As built: step C, canals (Oct 29)
+
+Built as section 6 says (`sim/rules/canals.ts`, switch `canals`, off; `doubt` row "with canals"; sliders canalStart 0.4, canalBuild 0.004, canalStateBoost 2.5, canalSilt 0.01, canalWreck 0.02; overlay "Canals built", inspector line). My choices: the natural share a₀ never silts away (decay acts on a − a₀), so no river cell drops out of farmland; the update runs each field pass after insecurity; the harvest stays mean-preserving by sampling each canal cell's mean at a₀ and at the ceiling and interpolating. The alluvial density guard now divides by the alluvium's current K when canals are on (it read year 0's, which canals raise: 165%). Cost: none measurable (68 years/s).
+
+Seeds 13–36, paired against the layers-on default (`reports/canals-24`, `canspin-24`, `urbanization-canals-24`, `urbanization-canspin-24`; the density guard numbers there predate the guard fix):
+
+| Measure | Default | Canals | Canals + spin-up |
+| --- | --- | --- | --- |
+| People, year 300 over year 0 | 6.3× | 6.7× | 0.94× |
+| Urban % 0–1000: alluvium, N Mesopotamia, Egypt, Kura–Araxes, Anatolia | 18, 13, 13, 6.9, 2.2 | 15, 12, 7.9, 5.3, 2.2 | 18, 12.5, 12, 6.5, 3.7 |
+| First 10,000 city: alluvium, N Meso, Egypt, Kura–Araxes, NE Iran | 155, 273, 368, 248, 203 | 205, 310, 563, 493, 565 | 30, 65, 278, 165, 163 |
+| City-states first | 1.40 (21/24) | **0.97 (12/24)** | 1.47 (16/24) |
+| Egypt unifies easily | 21/24 | **11/24** | 15/24 |
+| Births per century | 74 | 70 | 98 |
+| φ_A | 0.16 | 0.22 | 0.07 |
+
+- **Canals alone stagger cities and order the regions nearly as section 7 wants** (alluvium > N Mesopotamia > Egypt > Kura–Araxes; Anatolia still below the Kura), and the Kura–Araxes' first big city comes ~290 years after the alluvium's (target ≥ 500).
+- **But they break the cores' politics.** On 6 of 24 seeds one polity holds half the alluvium by year 75–100 with no city-states before it. At 0.4 of its canals the alluvium is near-desert at year 0: its few people cluster on the rivers and the first polity takes half of them at once. Not the state boost's rich-get-richer loop (8 seeds, γ = 0: still 3/8) and not the start share alone (canalStart 0.7: 3/8).
+- **With spin-up** the boom is gone and city-states recover, but Egypt is 15/24 and the founding spike of step B is back (352 polities at year 25, seed 13): the rain-fed plains start full whatever the canals do.
 
 ## As built: step B, spin-up (Oct 29)
 
