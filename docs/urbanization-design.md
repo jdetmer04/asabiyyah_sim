@@ -64,6 +64,7 @@ Built as section 5 says (`sim/rules/spinup.ts`, switch `spinUp`, off; `doubt` ro
 - **Simultaneity got worse, as section 10 feared.** Every peopled plain founds in the first decades. Section 6 is meant to stagger that.
 - **Egypt fails.** Without spin-up a few founders in a near-empty valley grow along the Nile unopposed: unified ~40% of the time from year ~100. At full density dozens of polities found at once along the valley and it stays split: ~18% of the time, first unification often not before year 400–1,000. Part of Egypt's pass came from the fill-up (the Oct 24 transient check found the same: ~50% in steady state).
 - **φ_A is the transient**, as Jack expected for synchrony: with spin-up it falls to the transient check's steady-state value (~0.04). Collapse synchrony (the guard) doesn't move.
+- **It busts instead of booming** (Jack, Oct 29: not as a default): polities and cities spike in the first ~50 years, then the small ones fade beside the big ones, and people fall from ~5.7 M at year 25 to ~4.1 M at year 300 (seed 13). One start-up artefact traded for another.
 - **The Kura–Araxes** keeps its density (0.34) and urban share (~8%); spin-up doesn't separate it from the cores, it brings everyone's first city forward together.
 
 ## 1. Why
