@@ -21,7 +21,7 @@ Phases 0–3, the map cleanup and the Oct 22 audit's safe items are done. Jack's
 Unscheduled (pick up when a phase touches them):
 
 - **Gap 9: states radiate evenly** in open terrain (Jack's main concern). Check whether Phase 3 curbed it, then Phase 4 or 6, before adding a rule.
-- **Civilization everywhere at once** and the 6× start-up boom ([urbanization-design.md](urbanization-design.md)): step A (map layers) built Oct 29, off until Jack adopts it; then spin-up, then canals.
+- **Civilization everywhere at once** and the 6× start-up boom ([urbanization-design.md](urbanization-design.md)): step A (map layers) done Oct 29, on by default; next spin-up (step B), then canals (step C).
 - **Delta marsh and Egypt.** The marsh refuge cost in the delta holds Egypt back, and the sim unifies the delta first (history went south to north). [history/2026-10-20-phase0-ablation.md](history/2026-10-20-phase0-ablation.md).
 - **Zagros and Taurus crest rain** (map, small): sourced crest stations would fix the Zabs, Karun and Seyhan flows.
 - **Uruk-class city** (~40,000; seen ~29,000). The audit suggests parking it: the estimate is uncertain and a mechanism for one outlier fits a target. Needs trade (Phase 4) or heavy nucleation if revisited.

@@ -1,6 +1,6 @@
 # Design: uneven urbanization (draft for review)
 
-> **Status: Jack answered on Oct 29 (below); step A (map layers) is built behind switches, off by default, and measured in "As built".** It changes Rule 1's equation (sections 4 and 6) and the start condition (section 5). Current numbers: [STATUS.md](STATUS.md); rules: [core-rules.md](core-rules.md) Rules 1 and 2 and "Sensitivities"; why values are what they are: [decisions.md](decisions.md), "Production", "Population", "Cities, walls and war".
+> **Status: Jack answered on Oct 29 (below); step A (map layers) is built, measured in "As built" and on by default since Oct 29 (Jack adopted all four).** It changes Rule 1's equation (sections 4 and 6) and the start condition (section 5). Current numbers: [STATUS.md](STATUS.md); rules: [core-rules.md](core-rules.md) Rules 1 and 2 and "Sensitivities"; why values are what they are: [decisions.md](decisions.md), "Production", "Population", "Cities, walls and war".
 
 ## Jack's answers (Oct 29)
 
@@ -14,7 +14,7 @@
 
 ## As built: step A, map layers (Oct 29)
 
-Built as section 4 proposes, each behind a switch that is **off by default** until Jack decides (statehash pins unchanged): `thermal`, `forest`, `fishing`, `offmapSteppe`; `given` rows in `ABLATIONS`; overlays "Growing season", "Forest", "Steppe beyond the map edge"; an inspector line ("Land: farm yield ×0.62 for a cold season ..."). Pipeline: `tools/pipeline/climate_layers.py` and `corrections/steppe_edges.json` (Thrace at half depth, the Caucasus passes thin, the Derbent corridor full; the Karakum edge rejected, its herders arrive c. 2000 BCE). Both maps rebuilt; every older array is byte-identical. Cost ~2% (69 against 71 years/s).
+Built as section 4 proposes, each behind a switch, first off by default; Jack adopted all four on Oct 29 and they are now on (statehash pins 1, 2 and 4 re-pinned): `thermal`, `forest`, `fishing`, `offmapSteppe`; `given` rows in `ABLATIONS`; overlays "Growing season", "Forest", "Steppe beyond the map edge"; an inspector line ("Land: farm yield ×0.62 for a cold season ..."). Pipeline: `tools/pipeline/climate_layers.py` and `corrections/steppe_edges.json` (Thrace at half depth, the Caucasus passes thin, the Derbent corridor full; the Karakum edge rejected, its herders arrive c. 2000 BCE). Both maps rebuilt; every older array is byte-identical. Cost ~2% (69 against 71 years/s).
 
 Measures (`scripts/urbanization.ts`), medians over seeds 13–36, then paired change; all four layers on:
 

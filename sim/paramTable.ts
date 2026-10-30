@@ -154,12 +154,12 @@ export const PARAMS = {
     doc: "Playas on: the salt-flat share of a cell grows nothing and canals don't spread onto it (Rule 1); off farms it like any land",
     def: true,
   }),
-  // Map layers for uneven urbanization (docs/urbanization-design.md, section 4); under test, off by default.
+  // Map layers for uneven urbanization (docs/urbanization-design.md, section 4); adopted Oct 29.
   thermal: bool({
     group: "production",
     label: "growing season on (cold lowers yield)",
     doc: "Farmland yield times t = coldYieldFloor + (1 - coldYieldFloor) ramp(gdd5; gddLow, gddFull): a shorter, colder season means one crop, winter kill and late sowing (map layer gdd5)",
-    def: false,
+    def: true,
   }),
   coldYieldFloor: num({
     group: "production",
@@ -183,7 +183,7 @@ export const PARAMS = {
     group: "production",
     label: "forest on (uncleared share unfarmed)",
     doc: "The uncleared share of potential closed forest (map layer forest: Hyrcanian, Colchic, Pontic) is not farmed: farmable share (1 - m)(1 - p)(1 - forestUncleared F)",
-    def: false,
+    def: true,
   }),
   forestUncleared: num({
     group: "production",
@@ -195,7 +195,7 @@ export const PARAMS = {
     group: "production",
     label: "coastal fishing on",
     doc: "Sea-coast cells get fishYieldPerKm food per km of coast, whatever the rain (the Gulf, Red Sea and Makran Ichthyophagi; Beech 2004)",
-    def: false,
+    def: true,
   }),
   fishYieldPerKm: num({
     group: "production",
@@ -652,7 +652,7 @@ export const PARAMS = {
     group: "pastoralists",
     label: "steppe beyond the map edge",
     doc: "Edge cells backed by steppe (map layer offmapSteppe, from corrections/steppe_edges.json) hold virtual herders who join raids and takeovers and face farmers as an outer frontier; they never move, grow or found (needs herders on)",
-    def: false,
+    def: true,
   }),
   offmapCohesion: num({
     group: "pastoralists",

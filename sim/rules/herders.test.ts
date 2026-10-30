@@ -92,8 +92,8 @@ describe("herders (Phase 3 step 1)", () => {
     map.offmapSteppe = new Float32Array(map.land.length);
     // Steppe behind the land cells of the top row.
     for (let x = 0; x < map.width; x++) if (map.land[x]) map.offmapSteppe[x] = 120;
-    const base = init(makeTestMap(32, 24), { ...STATIC, raids: true }, 4);
-    const off = init(map, { ...STATIC, raids: true }, 4);
+    const base = init(makeTestMap(32, 24), { ...STATIC, raids: true, offmapSteppe: false }, 4);
+    const off = init(map, { ...STATIC, raids: true, offmapSteppe: false }, 4);
     const on = init(map, { ...STATIC, raids: true, offmapSteppe: true }, 4);
     for (const s of [base, off, on]) s.step(50);
     expect(Array.from(off.state.raid!)).toEqual(Array.from(base.state.raid!));

@@ -1,31 +1,31 @@
 # Status
 
-Current state only; last updated 2026-10-22 after the audit follow-up. Next: [ROADMAP.md](ROADMAP.md). Rules: [core-rules.md](core-rules.md). Why values are what they are: [decisions.md](decisions.md). Older tables and logs: [history/](history/) (the pre-diet STATUS is [history/2026-10-22-status-before-diet.md](history/2026-10-22-status-before-diet.md)).
+Current state only; last updated 2026-10-29 after the urbanization map layers went on. Next: [ROADMAP.md](ROADMAP.md). Rules: [core-rules.md](core-rules.md). Why values are what they are: [decisions.md](decisions.md). Older tables and logs: [history/](history/) (the pre-diet STATUS is [history/2026-10-22-status-before-diet.md](history/2026-10-22-status-before-diet.md)).
 
 ## Where we are
 
-Two maps (Mesopotamia 10 km, the Near East 15 km, the default) with the five core rules, wind-based river travel, marsh, oases, culture and cultural frontiers, cities (walls, war losses, persistence, nucleation), yearly harvests and devastation, a map cleanup, the founding floor, and Phase 3 (herders, switching, the outer frontier, raids, outsider takeovers). Names for places and polities, city labels, leaderboards and records, and a chronicle with regional king lists (display only, `ui/names.ts`, `ui/leaderboard.ts`, `ui/chronicle.ts`) are in. Phases 4–7 (trade, climate events, technology, rest of the story layer) are ahead ([ROADMAP.md](ROADMAP.md)). Still missing: an Uruk-class city (~40,000 people; the biggest seen is ~29,000), outsider dynasties at the cores, and a united Egypt.
+Two maps (Mesopotamia 10 km, the Near East 15 km, the default) with the five core rules, wind-based river travel, marsh, oases, culture and cultural frontiers, cities (walls, war losses, persistence, nucleation), yearly harvests and devastation, a map cleanup, the founding floor, Phase 3 (herders, switching, the outer frontier, raids, outsider takeovers), and the urbanization map layers (growing season, forest, fishing, steppe beyond the map edge). Names for places and polities, city labels, leaderboards and records, and a chronicle with regional king lists (display only, `ui/names.ts`, `ui/leaderboard.ts`, `ui/chronicle.ts`) are in. Phases 4–7 (trade, climate events, technology, rest of the story layer) are ahead ([ROADMAP.md](ROADMAP.md)). Still missing: an Uruk-class city (~40,000 people; the biggest seen is ~29,000), outsider dynasties at the cores, and a united Egypt.
 
 ## Validation (Near East, seeds 13–36, 2,000 years; year 0 = 3000 BCE)
 
-Score 1 is on the bar, higher is better; a target holds when its median is ≥ 1. Batch: `reports/base-near_east-oct22` (re-run it with `npm run batch -- --seeds 13-36 --label <name>`).
+Score 1 is on the bar, higher is better; a target holds when its median is ≥ 1. Batch: `reports/base-near_east-oct29` (re-run it with `npm run batch -- --seeds 13-36 --label <name>`).
 
 | Target | Median (P25) | Seeds passing |
 | --- | --- | --- |
-| Alluvial concentration | 1.21 (1.17) | 23 |
-| City-states first | 1.74 (1.29) | 20 |
-| Consolidation, then fragmentation | 1.0 (1.0; an episode count) | 20 |
-| Rivers as frontiers | 1.81 (1.60; noisy) | 24 |
-| Egypt unifies easily | n/a | 20/24 |
-| Population swing (median tile's largest fall 38.8%, bar 25%) | 1.53 | 24 |
-| Collapse synchrony (guard; 0.97× chance, bar ≤ 1.5×) | 1.55 | 24 |
-| State lifetimes (guard; median 361 y) | 1.25 | 24 |
-| Alluvial density (guard) | 1.38 | 24 |
-| Stasis (guard; 16.6% of 25-year windows of polities of 3+ cells, bar ≥ 13%) | 1.26 | 24 |
+| Alluvial concentration | 1.22 (1.20) | 24 |
+| City-states first | 1.54 (1.13) | 19 |
+| Consolidation, then fragmentation | 2.0 (1.0; an episode count) | 24 |
+| Rivers as frontiers | 2.02 (1.70; noisy) | 24 |
+| Egypt unifies easily | n/a | 21/24 |
+| Population swing (median tile's largest fall 41.5%, bar 25%) | 1.65 | 24 |
+| Collapse synchrony (guard; 0.99× chance, bar ≤ 1.5×) | 1.50 | 24 |
+| State lifetimes (guard; median 351 y) | 1.29 | 24 |
+| Alluvial density (guard) | 1.37 | 24 |
+| Stasis (guard; 14.5% of 25-year windows of polities of 3+ cells, bar ≥ 13%) | 1.08 | 21 |
 
 Highland resistance sits at its cap on every seed and is no longer reported (`milestone6` still asserts it).
 
-Other measures: 119 polity births per century; largest city 20,100 on average (29,000 at most); rank-size slope −0.65; urban share 18.8% alluvium, 16.9% Egypt. Phase 3: herders 10.7% of people (74% on the dry margins), margins cycle −0.26, raids take 1.7% of farmers' surplus, 49 takeovers a run (30 of whole states, 4.8 significant), **none ever holds half the alluvium or Egypt**; one polity holds ≥ 75% of the alluvium for 100+ years on 2/24 seeds, of Egypt on none. Cohesion synchrony φ_A 0.17.
+Other measures: 74 polity births per century (119 before the map layers); largest city 20,000 on average (29,700 at most); rank-size slope −0.70; urban share 19.4% alluvium, 16.2% Egypt, 4.4% highlands. Phase 3: herders 14.3% of people (74% on the dry margins), margins cycle −0.27, raids take 2.6% of farmers' surplus, 36 takeovers a run (21 of whole states, 7.1 significant), **none ever holds half the alluvium or Egypt**; no polity holds ≥ 75% of the alluvium or Egypt for 100+ years. Cohesion synchrony φ_A 0.16. Density against the alluvium (`scripts/urbanization.ts`): Anatolian plateau 0.18, Armenian highland 0.09, Kura lowland 0.34, Caspian coast 0.30, Pontic coast 0.14.
 
 Mesopotamia (small test map, no Egypt), last measured on Oct 22 before raids went to every 2nd pass: consolidation fails on most seeds since the founding floor (4/24), and stasis fails on every seed (8.9% against the Near East bar; it depends on hex size, so the bar is set on the Near East). [history/2026-10-22-microstates.md](history/2026-10-22-microstates.md).
 
@@ -33,10 +33,10 @@ Mesopotamia (small test map, no Egypt), last measured on Oct 22 before raids wen
 
 Years per second, sim only, 2,000 years, seed 13, Jack's laptop class (alternate runs; ±5–10%): `npx tsx scripts/speed.ts <map> 13 2000`.
 
-| | Oct 21 (Phase 2) | Phase 3 | Now (Oct 22 audit) |
-| --- | --- | --- | --- |
-| Near East (32,494 cells) | ~100 | ~55 | 70 |
-| Mesopotamia (11,730 cells) | ~200 | ~72 | 92 |
+| | Oct 21 (Phase 2) | Phase 3 | Oct 22 audit | Now (map layers) |
+| --- | --- | --- | --- | --- |
+| Near East (32,494 cells) | ~100 | ~55 | 70 | 68 |
+| Mesopotamia (11,730 cells) | ~200 | ~72 | 92 | 85 |
 
 Where the time goes (Near East, before the audit changes): Phase 3 is ~46% (raids 20, herder growth and migration 14, takeovers 8, switching 4), Dijkstra projection 14, farmer migration 10, founding 6, cities 6, asabiyya 6. Raids now run every 2nd field pass (−10%). Further, all behavior-changing and not done: takeovers on every 2nd pass (−4%, but 16% fewer takeovers), skipping near-empty cells in the yearly loops, a coarser tribal-strength field. Details and the profile: [history/2026-10-22-audit.md](history/2026-10-22-audit.md). `npm test` takes ~80 s; a 24-seed batch ~2 min. The speed check left `npm test` (flaky under parallel load): run `npx tsx scripts/speed.ts near_east 13 2000 50` (exits 1 below 50 years/s; it runs 60–70 now) before and after a change that touches a hot loop.
 
@@ -45,7 +45,7 @@ Where the time goes (Near East, before the audit changes): Phase 3 is ~46% (raid
 - **Walls are inert as a military mechanism** (they raise one cell's bar, W averages 0.22); they matter only as a gate for nucleation. Jack wants them to do more ([decisions.md](decisions.md), "Constants and the Oct 22 audit").
 - **Takeovers never reach the cores** and cost ~8% of run time; the pasture on the alluvium and at the desert edge is the first thing to look at ([history/2026-10-22-audit.md](history/2026-10-22-audit.md), section 7).
 - **States radiate evenly** on open terrain (ROADMAP gap 9). **Egypt** passes 20/24 but no polity holds three quarters of it: the delta unifies and the south breaks off, the reverse of history; a reach (λ) limit or the delta marsh are the suspects.
-- **Civilization everywhere at once:** the Kura–Aras lowland, the Caspian coast and Anatolia carry 0.3–0.5 of the alluvium's density, and population grows 6.7× in 300 years from the start. Map layers (growing season, forest, fishing, off-map steppe) are built but off by default: on, they bring Anatolia to 0.18, the Pontic coast to 0.14, the Kura lowland to 0.34, births per century 119 → 74, and every target still holds ([urbanization-design.md](urbanization-design.md), "As built").
+- **Civilization everywhere at once,** partly fixed by the map layers: population still grows ~6× in 300 years from the start (spin-up is next), and the Kura–Araxes regions still urbanize early (~7% urban, a 10,000 city by year ~250, against none historically) while their lowland holds 0.34 of the alluvium's density ([urbanization-design.md](urbanization-design.md), "As built").
 - **Raids make unclaimed margins insecure,** so farmers there turn to herders (farmers −10%, all on the margins). Untested: raids feed insecurity only on held land.
 - **The scored window is inside the start-up transient** (Oct 24, 8 seeds × 8,000–12,000 years): fast variables settle by year ~750, the polity count and mean asabiyya by ~2,000–3,000. In steady state *city-states first* passes 55% of the time (81% from year 0) and *Egypt unifies easily* ~50% (75–83% from year 0); every other target and guard holds; stasis rises to ~19.5%. φ_A (0.17) is mostly the transient's asabiyya trend: ~0.04 in steady state. [history/2026-10-24-transient-check.md](history/2026-10-24-transient-check.md).
 - **Highland towns** (Zagros, Urmia) are more urban than before Phase 2 (7.2%); a slow exit for townsfolk (the removed `townLeaveYears`, tried at 50 years) stopped towns emptying and refilling but raised urbanization everywhere; try it again with trade.

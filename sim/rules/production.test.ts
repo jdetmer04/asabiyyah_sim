@@ -83,14 +83,15 @@ describe("carrying capacity", () => {
 
 describe("Rule 1 map layers (docs/urbanization-design.md, section 4)", () => {
   const grid = createGrid(32, 24);
+  const off = { ...defaultConfig, thermal: false, forest: false, fishing: false };
 
   it("cold, forest and fishing scale Ymax as cellParts says, and do nothing when off", () => {
     const map = makeTestMap(32, 24);
-    const base = computeStatics(map, grid, defaultConfig).Ymax;
+    const base = computeStatics(map, grid, off).Ymax;
     map.gdd5 = new Float32Array(grid.cellCount).fill(1000);
     map.forest = new Float32Array(grid.cellCount).fill(0.5);
-    expect(computeStatics(map, grid, defaultConfig).Ymax).toEqual(base);
-    const cfg = { ...defaultConfig, thermal: true, coldYieldFloor: 0.5, forest: true, forestUncleared: 0.6 };
+    expect(computeStatics(map, grid, off).Ymax).toEqual(base);
+    const cfg = { ...off, thermal: true, coldYieldFloor: 0.5, forest: true, forestUncleared: 0.6 };
     const { Ymax } = computeStatics(map, grid, cfg);
     const inland = map.land.findIndex((l, i) => l === 1 && base[i] > 0 && coastKm(map, grid, i) === 0 && !(map.marsh?.[i]));
     expect(Ymax[inland]).toBeCloseTo(base[inland] * 0.5 * (1 - 0.6 * 0.5), 3);
@@ -109,8 +110,8 @@ describe("Rule 1 map layers (docs/urbanization-design.md, section 4)", () => {
     map.riverFlow.fill(0);
     const coast = map.land.findIndex((l, i) => l === 1 && coastKm(map, grid, i) > 0);
     expect(coast).toBeGreaterThanOrEqual(0);
-    expect(computeStatics(map, grid, defaultConfig).Ymax[coast]).toBe(0);
-    const cfg = { ...defaultConfig, fishing: true, fishYieldPerKm: 3 };
+    expect(computeStatics(map, grid, off).Ymax[coast]).toBe(0);
+    const cfg = { ...off, fishing: true, fishYieldPerKm: 3 };
     expect(computeStatics(map, grid, cfg).Ymax[coast]).toBeCloseTo(3 * coastKm(map, grid, coast), 3);
     const { fixed } = cellParts(map, grid, cfg, coast);
     expect(fixed).toBeGreaterThan(0);
