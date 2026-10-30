@@ -44,6 +44,26 @@ What it means:
 - **No change to the boom** (step B's job) or to the alluvium.
 - Upper Mesopotamia sits at 0.38–0.39 with or without the layers, under section 7's ≥ 0.4, a bar taken from the Oct 22 sanity check's people per farmed km² on one seed (0.5), a different measure. The bar needs Jack's call, not the layers.
 
+## Founding-rate test (Oct 30)
+
+Spin-up with foundingProbability 0.01 (default), 0.003 and 0.001; seeds 13–20, medians (a scratch script, not kept). Living polities, all / alluvium, and people:
+
+| Year | Default (no spin-up) | Spin-up, p 0.01 | p 0.003 | p 0.001 |
+| --- | --- | --- | --- | --- |
+| 10 | 26 / 18, 0.60 M | 566 / 125, 5.37 M | 247 / 70 | 110 / 29 |
+| 50 | 18 / 11, 0.91 M | 250 / 24, 5.28 M | 160 / 18 | 105 / 13 |
+| 200 | 35 / 7, 2.13 M | 150 / 10, 4.42 M | 103 / 8 | 72 / 10 |
+| 500 | 88 / 9, 3.50 M | 125 / 8, 3.88 M | 95 / 9 | 89 / 9 |
+
+Egypt unifies easily (8 seeds): 7/8 default, 2/8, 4/8, 3/8. City-states first holds at every rate.
+
+- **A lower rate shrinks the spike but doesn't stagger it:** the peak is still at year 10–25 everywhere. A region of many cells gets its first founder fast whatever the rate (the soonest of many waits is short).
+- **The bust isn't founding:** people fall from ~5.3 M to ~3.9 M at every rate. The spin-up settles to K without states, raids, war losses or devastation; with them the world holds ~25% fewer people. A spin-up would have to include politics, which is what the earlier start does.
+- **Egypt fails with a full Nile at every rate.** Its pass depends on founders meeting an empty valley.
+- Even the default has an early spike in the alluvium (18 polities at year 10, falling to 7 by year 200).
+
+Jack (Oct 30): prefers an earlier start (~750 more years run before 3000 BCE) to any pre-run mechanism.
+
 ## As built: step C, canals (Oct 29)
 
 Built as section 6 says (`sim/rules/canals.ts`, switch `canals`, off; `doubt` row "with canals"; sliders canalStart 0.4, canalBuild 0.004, canalStateBoost 2.5, canalSilt 0.01, canalWreck 0.02; overlay "Canals built", inspector line). My choices: the natural share a₀ never silts away (decay acts on a − a₀), so no river cell drops out of farmland; the update runs each field pass after insecurity; the harvest stays mean-preserving by sampling each canal cell's mean at a₀ and at the ceiling and interpolating. The alluvial density guard now divides by the alluvium's current K when canals are on (it read year 0's, which canals raise: 165%). Cost: none measurable (68 years/s).
