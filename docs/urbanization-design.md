@@ -44,6 +44,29 @@ What it means:
 - **No change to the boom** (step B's job) or to the alluvium.
 - Upper Mesopotamia sits at 0.38–0.39 with or without the layers, under section 7's ≥ 0.4, a bar taken from the Oct 22 sanity check's people per farmed km² on one seed (0.5), a different measure. The bar needs Jack's call, not the layers.
 
+## Founding sweep (Oct 31)
+
+Why ~20 cities by year 25: at 10% of K the alluvium's surplus is already 44% of output (1.8× what people eat, against 1.3× near K), so sparse settlers look rich. Seven cities of ~280 people exist at year 10, 18 by year 25, the largest ~2,400 (seed 13). Rule 1 says what land could give; it doesn't say anyone can be made to give it while free land lies next door (Carneiro 1970).
+
+Seeds 13–20, medians, default start; living polities all / alluvium, and the largest city. "Pressure" is an unkept prototype: the founding pool counts S × (P/K)^e. "Ramp" moves λ from 10 km to 30 km over 750 years.
+
+| Config | Year 10 | Year 100 | Year 200 | Year 500 | Year 1000 |
+| --- | --- | --- | --- | --- | --- |
+| Default | 26 / 18, 338 | 33 / 9, 7,586 | 35 / 7, 13,894 | 88 / 9, 20,235 | 102 / 11, 18,694 |
+| Θ_h 5,000 | 2 / 2, 244 | 5 / 4, 10,075 | 13 / 4, 15,621 | 41 / 13, 19,063 | 66 / 9, 19,381 |
+| Θ_h 20,000 | 0 | 0 | 0 | 1 / 1, 199 | 10 / 10, 18,303 |
+| λ 15 km, fixed | 0 | 5 / 5, 1,493 | 30 / 28, 9,139 | 127 / 87, 12,170 | 205 / 117, 11,858 |
+| Pressure e = 1 | 0 | 1 / 1, 0 | 16 / 5, 17,604 | 56 / 9, 19,439 | 102 / 12, 20,238 |
+| Pressure e = 2 | 0 | 0 | 10 / 4, 10,956 | 52 / 9, 18,913 | 108 / 12, 20,813 |
+| Ramp | 0 | 0 | 18 / 16, 7,815 | 80 / 18, 17,328 | 104 / 10, 21,045 |
+| Pressure 1 + ramp | 0 | 0 | 0 | 51 / 16, 17,086 | 111 / 10, 21,004 |
+| Start at 3% of L | 0 | 4 / 4, 1,240 | 14 / 5, 8,657 | 77 / 9, 18,332 | 112 / 12, 20,189 |
+
+- A higher Θ_h delays founding but also thins the long run, and the first city still takes everything nearby.
+- Pressure leaves the long run alone (102 polities at year 1000), because P/K nears 1 by then, and orders founding by richness. Alone, it doesn't stop one city reaching ~17,000 by year 200: tribute still reads the sparse settlers' full surplus.
+- Short reach is what makes many small peers: more polities in the alluvium and smaller top cities. The ramp returns to the default's long run.
+- Not scored against the targets; counts only. Applying pressure to tribute is untested.
+
 ## Founding-rate test (Oct 30)
 
 Spin-up with foundingProbability 0.01 (default), 0.003 and 0.001; seeds 13–20, medians (a scratch script, not kept). Living polities, all / alluvium, and people:
