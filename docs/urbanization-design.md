@@ -67,7 +67,7 @@ With all three, seeds 13–20: nothing founds by year 200; at year 300, 16 polit
 
 - **City-states without the spike:** the alluvium has 16 polities at year 500 and no year-10 cities.
 - **Canals work on this start.** The thin alluvium that broke them now has 750 years to build. They give the best Egypt of the mechanised runs and order the regions by canals: alluvium first, the Kura–Araxes ~385 years later (target ≥ 500).
-- **Egypt's remaining failures** are mostly of "first" and "longer" against the alluvium, not of unifying at all: with canals it never falls under the 100-year spell. Without canals it fails because reach is short when the valley fills.
+- **Egypt's remaining failures** are mostly of "first" and "longer" against the alluvium, not of unifying at all: with canals it never falls under the 100-year spell. Without canals it unifies much later (median year 1,138), probably because reach is short when the valley fills; not tested.
 - Still open: Anatolia and western Syria never reach 10,000 in any config; the alluvium's first big state comes earlier than Sargon (~year 1450).
 
 ## Founding sweep (Oct 31)
