@@ -16,7 +16,7 @@ Ask Jack before changing a spec equation. Log every decision in `docs/decisions.
 
 ## Commands
 - `npm test`, `npm run typecheck`, `npm run dev`, `npm run build`
-- Judge a change: `npm run batch -- --compare <saved batch> --config '<change>'` (paired, with z per measure; 8 seeds × 2,000 years ≈ 2 min). Save a baseline with `npm run batch -- --seeds 13-20 --label <name>`; confirm adoption on `--seeds 13-36` (held-out; never judge on one seed). Year 0 = 3000 BCE. Reports go to `reports/` (git-ignored).
+- Judge a change: `npm run batch -- --compare <saved batch> --config '<change>'` (paired, with z per measure; 8 seeds × 2,750 years ≈ 1 min). Save a baseline with `npm run batch -- --seeds 13-20 --label <name>`; confirm adoption on `--seeds 13-36` (held-out; never judge on one seed). Year 0 = 3750 BCE (`START_BCE`); batches run to 1000 BCE and score from year 750 (3000 BCE), but City-states first and Egypt from year 0. Reports go to `reports/` (git-ignored).
 - `npm run batch -- --ablate --quick`: only mechanisms still in doubt (rows tagged `doubt` in `ABLATIONS`, scripts/batch.ts); `--all` adds decided ones, `--givens` the map layers.
 - `npx tsx scripts/statehash.ts <map> <seed> <years>` prints a full-state hash; `npx tsx scripts/speed.ts <map> <seed> <years>` prints years/s (alternate runs: ±5–10%).
 - `checks/statehash.test.ts` pins four full-state hashes. A change meant to alter behavior updates the pins and says why in the commit message; a refactor must change nothing.

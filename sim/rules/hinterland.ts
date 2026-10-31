@@ -20,6 +20,17 @@ export interface Kernel {
   odd: Float64Array;
 }
 
+/**
+ * Administrative reach lambda (km) in `year`: adminReachKm, or with the reach
+ * ramp a straight line up to it from reachStartKm, whole km so founding's
+ * kernels stay few.
+ */
+export function reachKm(config: SimConfig, year: number): number {
+  if (!config.reachRamp) return config.adminReachKm;
+  const t = Math.min(1, year / config.reachRampYears);
+  return Math.round(config.reachStartKm + (config.adminReachKm - config.reachStartKm) * t);
+}
+
 const kernels = new Map<string, Kernel>();
 
 /**
@@ -76,8 +87,9 @@ export function hinterlandAt(map: WorldMap, grid: HexGrid, config: SimConfig, S:
 }
 
 /** S_pool for every land cell (0 elsewhere), for the overlay. */
-export function hinterlandSurplus(map: WorldMap, grid: HexGrid, config: SimConfig, S: ArrayLike<number>, owner: ArrayLike<number>): Float32Array {
+export function hinterlandSurplus(map: WorldMap, grid: HexGrid, config: SimConfig, S: ArrayLike<number>, owner: ArrayLike<number>, year = 0): Float32Array {
   const out = new Float32Array(grid.cellCount);
-  for (let i = 0; i < out.length; i++) if (map.land[i]) out[i] = hinterlandAt(map, grid, config, S, owner, i);
+  const k = kernel(grid, map.hexKm, reachKm(config, year));
+  for (let i = 0; i < out.length; i++) if (map.land[i]) out[i] = hinterlandAt(map, grid, config, S, owner, i, k);
   return out;
 }

@@ -2,7 +2,8 @@ import type { SimConfig } from "../config";
 import { hexScale } from "../config";
 import { COST_UNIT_KM } from "./movement";
 import { costSearch } from "./search";
-import { hinterlandAt, kernel } from "./hinterland";
+import { hinterlandAt, kernel, reachKm } from "./hinterland";
+import { capacityPerLabor, pressureShare } from "./production";
 import type { EventLog } from "../events";
 import { ChangeKind, recordChange, type SimContext } from "../state";
 import { CITY_REFOUND_REF, EXTRACTION_RATE, PROJECTION_FLOOR } from "../constants";
@@ -40,7 +41,7 @@ export function computePower(ctx: SimContext): void {
 export function projectFields(ctx: SimContext, config: SimConfig): void {
   const { owner, proj, polities } = ctx.state;
   const { bestK, bestPi } = ctx.scratch;
-  const lambda = config.adminReachKm / COST_UNIT_KM;
+  const lambda = reachKm(config, ctx.state.year) / COST_UNIT_KM;
   const floor = PROJECTION_FLOOR;
   proj.fill(0);
   bestK.fill(0);
@@ -100,6 +101,7 @@ function touchesPolity(ctx: SimContext, j: number, k: number): boolean {
 }
 
 /**
+ * Land pressure and the reach ramp, when on, narrow the pool (production.ts, hinterland.ts).
  * An unclaimed cell with surplus founds a polity with yearly probability
  * a p (S_pool - Theta_h) / Theta_h (compounded over the field interval), where
  * S_pool is the surplus of unclaimed land within reach (hinterland.ts) and
@@ -114,11 +116,18 @@ export function founding(ctx: SimContext, config: SimConfig, log: EventLog): voi
   const year = ctx.state.year;
   const bar = config.hinterlandThreshold;
   const floor = config.foundingFloorShare * config.foundingThreshold * area;
-  const k = kernel(ctx.grid, map.hexKm, config.adminReachKm);
+  const k = kernel(ctx.grid, map.hexKm, reachKm(config, year));
+  let pool: ArrayLike<number> = S;
+  if (config.landPressure) {
+    const x = capacityPerLabor(config);
+    const { L } = ctx.statics;
+    const { P } = ctx.state;
+    pool = Float32Array.from(S, (v, i) => (v > 0 ? v * pressureShare(config, x, P[i], L[i]) : 0));
+  }
   for (let i = 0; i < owner.length; i++) {
     if (!map.land[i] || owner[i] !== 0) continue;
     // Pooled surplus over the threshold, as (value - bar) / bar.
-    const value = S[i] > 0 ? hinterlandAt(map, ctx.grid, config, S, owner, i, k) : 0;
+    const value = S[i] > 0 ? hinterlandAt(map, ctx.grid, config, pool, owner, i, k) : 0;
     // Cities outlive states: an unclaimed city with people re-founds a polity, whatever the surplus test says.
     const { cityAt, urban } = ctx.state;
     const city = config.cities && config.cityPersistence && cityAt[i] ? (config.foundingProbability * urban[i]) / CITY_REFOUND_REF : 0;

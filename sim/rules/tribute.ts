@@ -1,6 +1,8 @@
 import type { SimConfig } from "../config";
 import type { Polity, SimContext } from "../state";
 import { citySize } from "./cities";
+import { reachKm } from "./hinterland";
+import { capacityPerLabor, pressureShare } from "./production";
 import { COST_UNIT_KM } from "./movement";
 import { costSearch } from "./search";
 import { CAPITAL_SHARE } from "../constants";
@@ -49,8 +51,10 @@ export function collectTribute(ctx: SimContext, config: SimConfig, p: Polity, he
   const s = ctx.state;
   const { owner, S, P, cityAt, catchment, insecurity } = s;
   const commute = config.commuteKm / COST_UNIT_KM;
-  const lambda = config.adminReachKm / COST_UNIT_KM;
+  const lambda = reachKm(config, s.year) / COST_UNIT_KM;
   const { label } = ctx.scratch;
+  const x = capacityPerLabor(config);
+  const { L } = ctx.statics;
   const k = p.id;
   const capitalCity = cityAt[p.center];
   const dests: Dest[] = [{ cityId: capitalCity, cell: p.center, tribute: 0, threat: 0, cells: 0, residents: 0, farmers: 0 }];
@@ -77,7 +81,7 @@ export function collectTribute(ctx: SimContext, config: SimConfig, p: Polity, he
       dest.threat += insecurity[u];
       dest.cells++;
       const d = dist - offset[i];
-      if (S[u] > 0) dest.tribute += S[u] * Math.exp(-d / lambda);
+      if (S[u] > 0) dest.tribute += S[u] * pressureShare(config, x, P[u], L[u]) * Math.exp(-d / lambda);
       // Nucleation: farmers within a commute may live in the city (share set by nucleation.ts).
       if (config.nucleation && d <= commute) dest.residents += P[u];
     },

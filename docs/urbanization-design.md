@@ -44,6 +44,32 @@ What it means:
 - **No change to the boom** (step B's job) or to the alluvium.
 - Upper Mesopotamia sits at 0.38–0.39 with or without the layers, under section 7's ≥ 0.4, a bar taken from the Oct 22 sanity check's people per farmed km² on one seed (0.5), a different measure. The bar needs Jack's call, not the layers.
 
+## Built: the birth of cities (Oct 31)
+
+Year 0 is now 3750 BCE (`START_BCE`; only the display reads it). Batches run 2,750 years and score from year 750 (`SCORE_FROM`, 3000 BCE), with *City-states first* and Egypt scored from the run's start. Rule 3 gains two switches, off until Jack adopts them: `landPressure` (founding and tribute read S × min(1, (P/K) / 0.8)) and `reachRamp` (λ from 10 to 30 km over 750 years, everywhere; a stand-in for Phase 6). My choices: `pressureFull` 0.8, so settled land pays in full (tribute at plain P/K would shrink late cities); power still reads full S. Inspector lines for both; cost none measurable (68 years/s).
+
+Seeds 13–36 (`reports/b3750-24`, `birth-24`, `birthcan-24`; run years):
+
+| Measure | Shift only | Pressure + ramp | + canals |
+| --- | --- | --- | --- |
+| City-states first | 19/24 | 23/24 | 20/24 |
+| Consolidation | 22/24 | 19/24 | 24/24 |
+| Egypt unifies easily | 21/24 | 11/24 | 16/24 |
+| Stasis | 16.3% (24/24) | 15.7% (23/24) | 15.5% (23/24) |
+| Population swing | 1.66 | 1.67 | 1.70 |
+| Egypt first unified (median) | 88 | 1,138 | 613 (c. 3140 BCE) |
+| Alluvium first over half (median) | 463 | 1,250 | 975 (c. 2775 BCE) |
+| First 10,000 city: alluvium, N Meso, Egypt, Kura–Araxes, NE Iran | 155, 273, 368, 248, 203 | 260, 585, 488, 560, 523 | 350, 585, 685, 735, 713 |
+| Urban % from 3000 BCE: alluvium, Egypt, N Meso, Kura–Araxes, Anatolia | 19, 16, 14, 8.4, 4.6 | 18, 15, 14, 7.4, 3.9 | 18, 13, 13, 6.9, 3.9 |
+| Density ×alluvium, Kura lowland | 0.37 | 0.37 | 0.37 |
+
+With all three, seeds 13–20: nothing founds by year 200; at year 300, 16 polities (7 in the alluvium) and the largest city ~8,600; at year 500, 49 polities and ~13,900; Anatolia's first polities after year 500. The shift alone gives φ_A 0.05 and people flat from 3000 BCE (1.0× over 300 years).
+
+- **City-states without the spike:** the alluvium has 16 polities at year 500 and no year-10 cities.
+- **Canals work on this start.** The thin alluvium that broke them now has 750 years to build. They give the best Egypt of the mechanised runs and order the regions by canals: alluvium first, the Kura–Araxes ~385 years later (target ≥ 500).
+- **Egypt's remaining failures** are mostly of "first" and "longer" against the alluvium, not of unifying at all: with canals it never falls under the 100-year spell. Without canals it fails because reach is short when the valley fills.
+- Still open: Anatolia and western Syria never reach 10,000 in any config; the alluvium's first big state comes earlier than Sargon (~year 1450).
+
 ## Founding sweep (Oct 31)
 
 Why ~20 cities by year 25: at 10% of K the alluvium's surplus is already 44% of output (1.8× what people eat, against 1.3× near K), so sparse settlers look rich. Seven cities of ~280 people exist at year 10, 18 by year 25, the largest ~2,400 (seed 13). Rule 1 says what land could give; it doesn't say anyone can be made to give it while free land lies next door (Carneiro 1970).

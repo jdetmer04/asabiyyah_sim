@@ -93,6 +93,8 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
     ly.fish !== null ? `+${fmt(ly.fish)} food from fishing` : "",
   ].filter(Boolean);
   if (parts.length) out.push(`<p>Land: farm yield ${parts.join(", ")} <span class="muted">(map layers; in Ymax = ${fmt(c.Ymax)})</span>.</p>`);
+  if (c.pressure !== null && c.L > 0) out.push(`<p>Land pressure: <b>${(100 * c.pressure).toFixed(0)}%</b> of its surplus can be taken <span class="muted">(with free land near, people can walk away)</span>.</p>`);
+  if (c.reachKm !== null) out.push(`<p>Administrative reach this year: <b>${c.reachKm} km</b>.</p>`);
   if (c.canals) out.push(`<p>Canals: <b>${c.canals.built.toFixed(2)}</b> of ${c.canals.ceiling.toFixed(2)} possible access built <span class="muted">(never below ${c.canals.start.toFixed(2)}, natural flood irrigation; built by labour on hand, faster under a state)</span>.</p>`);
   if (ly.steppeKm !== null) out.push(`<p>Backed by steppe beyond the map edge (${ly.steppeKm.toFixed(0)} km of full pasture): its herders join raids and takeovers here.</p>`);
 

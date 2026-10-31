@@ -7,8 +7,10 @@
  *
  * Options:
  *   --seeds   list or range, e.g. "1-12" or "1,5,9" (default 1-8)
- *   --years   years per run (default 2000: year 0 is 3000 BCE, so this covers
- *             the Bronze Age up to the collapse at ~year 1,800)
+ *   --years   years per run (default 2750: year 0 is 3750 BCE, so this runs to
+ *             1000 BCE, past the Bronze Age collapse)
+ *   --from    year scoring starts (default 750, 3000 BCE; City-states first
+ *             and Egypt are always scored from the run's start)
  *   --config  JSON of config overrides (as copied from the app's "Copy JSON")
  *   --map     map name in public/maps (default near_east)
  *   --jobs    parallel processes (default: CPU count - 1)
@@ -44,6 +46,7 @@ import { fileURLToPath } from "node:url";
 import { createGrid } from "../sim/grid";
 import { defaultConfig, init, type SimConfig } from "../sim/index";
 import { RunRecorder, SAMPLE_EVERY, scoreRun, type RunScore } from "../sim/validation";
+import { SCORE_FROM } from "../sim/constants";
 import { loadMap } from "./hash";
 import { HIDDEN_TARGETS, SIGN_P, ablationCell, comparisonTable, hasScore, summarize } from "./targets";
 
@@ -59,6 +62,8 @@ const root = new URL("..", import.meta.url);
  */
 export const ABLATIONS: { name: string; what: string; tier: "doubt" | "adopted" | "given"; config: Partial<SimConfig> }[] = [
   { name: "baseline", what: "everything on", tier: "doubt", config: {} },
+  { name: "with land pressure", what: "founding and tribute read surplus times P/K (under test, off by default)", tier: "doubt", config: { landPressure: true } },
+  { name: "with reach ramp", what: "administrative reach grows from 10 km over 750 years (under test, off by default)", tier: "doubt", config: { reachRamp: true } },
   { name: "with canals", what: "canals built over time from canalStart of river access (under test, off by default)", tier: "doubt", config: { canals: true } },
   { name: "with spin-up", what: "start at the year-0 equilibrium instead of initialPopFraction (under test, off by default)", tier: "doubt", config: { spinUp: true } },
   { name: "no culture dynamics", what: "the year-0 culture map never changes (still keys frontiers)", tier: "doubt", config: { culture: false } },
@@ -118,17 +123,21 @@ async function runWorker(args: Record<string, string>): Promise<void> {
   const map = loadMap(args.map);
   const grid = createGrid(map.width, map.height);
   const years = Number(args.years);
+  const from = Number(args.from) < years ? Number(args.from) : 0; // a run too short to reach it is scored whole
   const lines = createInterface({ input: process.stdin });
   for await (const line of lines) {
     if (!line) continue;
     const task = JSON.parse(line) as Task;
     const sim = init(map, JSON.parse(task.config) as Partial<SimConfig>, task.seed);
-    const rec = new RunRecorder(map, grid);
+    const origin = new RunRecorder(map, grid);
+    let rec = from ? null : origin;
     while (sim.year < years) {
       sim.step(SAMPLE_EVERY);
-      rec.sample(sim);
+      origin.sample(sim);
+      if (rec && rec !== origin) rec.sample(sim);
+      if (!rec && sim.year >= from) rec = new RunRecorder(map, grid, from);
     }
-    process.stdout.write(JSON.stringify(scoreRun(task.seed, sim, rec, map)) + "\n");
+    process.stdout.write(JSON.stringify(scoreRun(task.seed, sim, rec!, map, origin)) + "\n");
   }
 }
 
@@ -144,7 +153,7 @@ async function runTasks(tasks: Task[], years: number, map: string, jobs: number,
   let next = 0;
   const worker = () =>
     new Promise<void>((resolve, reject) => {
-      const child = spawn(process.execPath, ["--import", "tsx", self, "--worker", "--years", `${years}`, "--map", map], {
+      const child = spawn(process.execPath, ["--import", "tsx", self, "--worker", "--years", `${years}`, "--from", args.from ?? `${SCORE_FROM}`, "--map", map], {
         stdio: ["pipe", "pipe", "inherit"],
       });
       let current = -1;
@@ -179,7 +188,7 @@ async function runParent(args: Record<string, string>): Promise<void> {
   const before = args.compare ? loadBatch(args.compare) : null;
   if (before && ablate) throw new Error("--compare works on batches, not ablations");
   const seeds = parseSeeds(args.seeds ?? (before ? seedSpec(before.seeds) : quick ? "13-20" : ablate ? "13-36" : "1-8"));
-  const years = Number(args.years ?? before?.years ?? 2000);
+  const years = Number(args.years ?? before?.years ?? 2750);
   const config = args.config ?? "{}";
   const map = args.map ?? before?.map ?? "near_east";
   if (before && (before.years !== years || before.map !== map)) throw new Error(`--compare: ${args.compare} ran ${before.years} years on ${before.map}`);

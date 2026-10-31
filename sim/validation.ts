@@ -604,9 +604,11 @@ export interface Lifetimes {
 }
 
 /** Scores a finished run. `densestInCore` is computed from the final state. */
-export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap): RunScore {
+export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap, origin = rec): RunScore {
   const { core, egypt, egyptCells } = regions(map);
   const s = rec.samples;
+  // City-states first and Egypt are about the start of state formation: `origin` records from the run's start.
+  const whole = origin.samples;
   const after = (y: number) => s.filter((x) => x.year >= y);
   // Years since the recorder started, and the events since then.
   const span = sim.year - rec.from;
@@ -621,8 +623,8 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
   const inCore = top.filter((i) => core[i] || egypt[i]).length / top.length;
 
   // 2. City-states before territorial states.
-  const firstLarge = s.find((x) => x.coreLargest >= 0.5)?.year ?? Infinity;
-  const before = s.filter((x) => x.year >= 100 && x.year < firstLarge);
+  const firstLarge = whole.find((x) => x.coreLargest >= 0.5)?.year ?? Infinity;
+  const before = whole.filter((x) => x.year >= 100 && x.year < firstLarge);
   const meanCityStates = before.length ? before.reduce((a, x) => a + x.coreSignificant, 0) / before.length : 0;
 
   // 3. Consolidation, then fragmentation: core largest share >= 50%, later < 25%.
@@ -656,8 +658,8 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
   // >= 50% of the region's people, as for consolidation). Egypt's longest
   // spell must also last EGYPT_MIN_SPELL years, so a brief crossing of 50% on
   // a map where the alluvium never unifies doesn't count.
-  const egyptUnity = unity(s, (x) => x.egyptLargest);
-  const coreUnity = unity(s, (x) => x.coreLargest);
+  const egyptUnity = unity(whole, (x) => x.egyptLargest);
+  const coreUnity = unity(whole, (x) => x.coreLargest);
 
   const fmtYear = (y: number) => (y === Infinity ? "never" : `year ${y}`);
   const population = populationScore(rec);

@@ -1,3 +1,4 @@
+import { START_BCE } from "../sim/constants";
 import { defaultConfig, type SimConfig } from "../sim/config";
 import { cellAt, cellCenter, createGrid, vertexPosition } from "../sim/grid";
 import type { WorldMap } from "../sim/map";
@@ -86,6 +87,9 @@ const names = new PolityNames(grid, []);
 setLabels((id) => names.name(id), (cell) => names.cell(cell));
 const place = (cell: number) => names.cell(cell) || `cell ${cell}`;
 
+
+/** A run's year on the calendar (sim/constants.ts). */
+const calendarYear = (year: number) => (year < START_BCE ? `${START_BCE - year} BCE` : `${year - START_BCE + 1} CE`);
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const canvas = $<HTMLCanvasElement>("#map");
@@ -679,7 +683,7 @@ function renderEvents(): void {
   const items: string[] = [];
   shownCells = [];
   const push = (year: number, html: string, cell: number) => {
-    items.push(`<li data-k="${shownCells.length}"><span class="yr">${year}</span>${html}</li>`);
+    items.push(`<li data-k="${shownCells.length}"><span class="yr" title="${calendarYear(year)}">${year}</span>${html}</li>`);
     shownCells.push(cell);
   };
   const h = historyPolity;
@@ -849,7 +853,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     scrubLabel.textContent = `Year ${stats.year} of ${msg.maxYear}`;
     if (current.id !== "cultureRegion") renderer.setBorders(borderLines(grid, map.land, fields.owner));
     showCities(fields);
-    yearEl.textContent = `Year ${stats.year}`;
+    yearEl.textContent = `${calendarYear(stats.year)} (year ${stats.year})`;
     statsEl.innerHTML = `
       <dt>population</dt><dd>${fmtBig(stats.totalPopulation)}</dd>
       <dt>in irrigated cells</dt><dd>${(stats.riverShare * 100).toFixed(1)}%</dd>

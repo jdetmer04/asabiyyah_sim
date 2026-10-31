@@ -21,7 +21,7 @@ Phases 0–3, the map cleanup and the Oct 22 audit's safe items are done. Jack's
 Unscheduled (pick up when a phase touches them):
 
 - **Gap 9: states radiate evenly** in open terrain (Jack's main concern). Check whether Phase 3 curbed it, then Phase 4 or 6, before adding a rule.
-- **Civilization everywhere at once** and the 6× start-up boom ([urbanization-design.md](urbanization-design.md)): step A (map layers) done Oct 29, on by default; steps B (spin-up) and C (canals) built, both off: each breaks the cores' politics (Egypt, city-states first); a lower founding rate doesn't stagger founding (Oct 30); next: an earlier start (~3750 BCE, scored from 3000 BCE).
+- **Civilization everywhere at once** and the 6× start-up boom ([urbanization-design.md](urbanization-design.md)): step A (map layers) done Oct 29, on by default; steps B (spin-up) and C (canals) built, both off: each breaks the cores' politics (Egypt, city-states first); year 0 moved to 3750 BCE and land pressure and a reach ramp built Oct 31 (off); with canals they give city-states first without the spike. Next: Jack's call on adopting them, then Egypt's spell.
 - **Delta marsh and Egypt.** The marsh refuge cost in the delta holds Egypt back, and the sim unifies the delta first (history went south to north). [history/2026-10-20-phase0-ablation.md](history/2026-10-20-phase0-ablation.md).
 - **Zagros and Taurus crest rain** (map, small): sourced crest stations would fix the Zabs, Karun and Seyhan flows.
 - **Uruk-class city** (~40,000; seen ~29,000). The audit suggests parking it: the estimate is uncertain and a mechanism for one outlier fits a target. Needs trade (Phase 4) or heavy nucleation if revisited.
@@ -81,7 +81,7 @@ Writing and administration lengthen λ and spread through connected population; 
 
 ## Targets and guards
 
-Patterns across seeds, checked on held-out seeds 13–36 over 2,000 years; a target holds when its median score is ≥ 1. Current values: [STATUS.md](STATUS.md). The bars:
+Patterns across seeds, checked on held-out seeds 13–36 over 2,750 years (scored from 3000 BCE); a target holds when its median score is ≥ 1. Current values: [STATUS.md](STATUS.md). The bars:
 
 - **Targets** (spec): alluvial concentration, city-states before territorial states, consolidation then fragmentation, rivers as frontiers, Egypt unifies easily (judged by seeds passing), population swing (median tile's largest fall ≥ 25%; Adams' surveys, broadly).
 - **Guards:** state lifetimes (median 150–450 y), collapse synchrony (≤ 1.5× chance), alluvial density (≥ 0.6 of carrying capacity from year 500), stasis (≥ 13% of 25-year windows, polities of 3+ cells), highland resistance (a sanity check at its cap, not reported).

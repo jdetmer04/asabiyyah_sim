@@ -1,15 +1,16 @@
 /**
  * Urbanization measures (docs/urbanization-design.md, sections 2 and 7), per
  * seed in parallel:
- *   1. growth: all people (farmers, herders, fed urban) at years 300 and 1000
- *      over year 0;
+ * Windows run from `from` (default SCORE_FROM, 3000 BCE); the first 10k city is in run years.
+ *   1. growth: all people (farmers, herders, fed urban) at 300 and 1000 years
+ *      after `from`, over `from`;
  *   2. density: farmers per farmed cell over years 500-1500 in lat/lon areas,
  *      relative to the alluvium core (validation.ts's box);
  *   3. urban share (as computeStats) over years 0-1000 and the first year a
  *      city reaches 10,000, per group of culture regions (ui/chronicle.ts).
  * Areas and regions are a display partition for this script; the sim never
  * names a place.
- *   npx tsx scripts/urbanization.ts [--seeds 13-20] [--years 1500] [--config '<json>'] [--label name] [--compare name]
+ *   npx tsx scripts/urbanization.ts [--seeds 13-20] [--years 2250] [--from 750] [--config '<json>'] [--label name] [--compare name]
  * Writes reports/urbanization-<label>.json; --compare prints paired medians
  * against a saved label.
  */
@@ -22,6 +23,7 @@ import { init } from "../sim/index";
 import { computeStatics } from "../sim/statics";
 import { regions as validationRegions } from "../sim/validation";
 import { cultureRegions } from "../ui/chronicle";
+import { SCORE_FROM } from "../sim/constants";
 import { loadMap } from "./hash";
 
 const root = new URL("..", import.meta.url);
@@ -59,7 +61,7 @@ interface SeedResult {
   firstCity10k: Record<string, number | null>;
 }
 
-function runWorker(seed: number, years: number, config: object): SeedResult {
+function runWorker(seed: number, years: number, config: object, from: number): SeedResult {
   const map = loadMap("near_east");
   const grid = createGrid(map.width, map.height);
   const sim = init(map, config, seed);
@@ -113,15 +115,15 @@ function runWorker(seed: number, years: number, config: object): SeedResult {
       fed[g] += s.urban[c.cell];
       big[g] = Math.max(big[g], u);
     }
-    if (y % 50 === 0) people.push({ year: y, total });
+    if (y >= from && (y - from) % 50 === 0) people.push({ year: y - from, total });
     for (let g = 0; g < G; g++) {
       if (first[g] === null && big[g] >= 10_000) first[g] = y;
-      if (y <= 1000 && y % 25 === 0) {
+      if (y >= from && y <= from + 1000 && y % 25 === 0) {
         urbanSum[g] += farmers[g] + fed[g] > 0 ? urban[g] / (farmers[g] + fed[g]) : 0;
         urbanN[g]++;
       }
     }
-    if (y >= 500 && y <= 1500 && y % 25 === 0) {
+    if (y >= from + 500 && y <= from + 1500 && y % 25 === 0) {
       const p = new Float64Array(AREAS.length);
       const f = new Float64Array(AREAS.length);
       let cp = 0;
@@ -182,11 +184,12 @@ async function main() {
     return i >= 0 ? argv[i + 1] : undefined;
   };
   if (argv[0] === "--worker") {
-    console.log(JSON.stringify(runWorker(Number(argv[1]), Number(argv[2]), JSON.parse(argv[3]))));
+    console.log(JSON.stringify(runWorker(Number(argv[1]), Number(argv[2]), JSON.parse(argv[3]), Number(argv[4]))));
     return;
   }
   const seeds = parseSeeds(arg("seeds") ?? "13-20");
-  const years = Number(arg("years") ?? 1500);
+  const years = Number(arg("years") ?? 2250);
+  const from = Number(arg("from") ?? SCORE_FROM);
   const config = arg("config") ?? "{}";
   const label = arg("label") ?? "latest";
   const self = fileURLToPath(import.meta.url);
@@ -199,7 +202,7 @@ async function main() {
         const seed = queue.shift()!;
         const out = await new Promise<string>((res, rej) => {
           let buf = "";
-          const ch = spawn(process.execPath, ["--import", "tsx", self, "--worker", `${seed}`, `${years}`, config], { cwd: fileURLToPath(root) });
+          const ch = spawn(process.execPath, ["--import", "tsx", self, "--worker", `${seed}`, `${years}`, config, `${from}`], { cwd: fileURLToPath(root) });
           ch.stdout.on("data", (d) => (buf += d));
           ch.stderr.on("data", (d) => process.stderr.write(d));
           ch.on("close", (c) => (c ? rej(new Error(`seed ${seed} exited ${c}`)) : res(buf)));

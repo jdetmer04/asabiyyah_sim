@@ -358,6 +358,37 @@ export const PARAMS = {
     doc: "Share of theta (scaled by cell area) the founding cell's own surplus must reach: the founder's power is its own cell's, not the pool's",
     def: 0.5, min: 0, max: 2, step: 0.05,
   }),
+  // The birth of cities (docs/urbanization-design.md, "Founding sweep"); under test, off by default.
+  landPressure: bool({
+    group: "polities",
+    label: "land pressure (surplus can be taken only where land is short)",
+    doc: "Founding and tribute read surplus times min(1, (P / K) / pressureFull): while free land lies next door, nobody can be made to pay (Carneiro 1970)",
+    def: false,
+  }),
+  pressureFull: num({
+    group: "polities",
+    label: "P/K at which all surplus can be taken",
+    doc: "Share of carrying capacity from which land pressure no longer limits what can be taken",
+    def: 0.8, min: 0.1, max: 1, step: 0.05,
+  }),
+  reachRamp: bool({
+    group: "polities",
+    label: "administrative reach grows over time",
+    doc: "lambda rises linearly from reachStartKm at year 0 to adminReachKm at reachRampYears, everywhere: a stand-in for writing and administration (Phase 6)",
+    def: false,
+  }),
+  reachStartKm: num({
+    group: "polities",
+    label: "λ₀ reach at year 0 (km)",
+    doc: "Administrative reach at the start of the run, with the reach ramp on",
+    def: 10, min: 5, max: 100, step: 1,
+  }),
+  reachRampYears: num({
+    group: "polities",
+    label: "years for reach to reach λ",
+    doc: "Years the reach ramp takes to go from reachStartKm to adminReachKm",
+    def: 750, min: 50, max: 3000, step: 50,
+  }),
   microstateLapseShare: num({
     group: "polities",
     label: "microstate lapse (× floor)",

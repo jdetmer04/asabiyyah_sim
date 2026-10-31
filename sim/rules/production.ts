@@ -210,6 +210,18 @@ export function production(ctx: SimContext, config: SimConfig): void {
 
 
 /**
+ * Land pressure (docs/urbanization-design.md, "Founding sweep"): the share of
+ * a cell's surplus that can be taken from it, min(1, (P / K) / pressureFull),
+ * K = x L. Sparse settlers grow far more than they eat, but with free land
+ * next door nobody can make them hand it over (Carneiro 1970). 1 with the
+ * switch off.
+ */
+export function pressureShare(config: SimConfig, x: number, P: number, L: number): number {
+  if (!config.landPressure) return 1;
+  return L > 0 ? Math.min(1, P / (x * L * config.pressureFull)) : 0;
+}
+
+/**
  * Carrying capacity as a multiple of L: the x > 0 with (1 - sigma)(1 - e^(-x)) = c (L / Ymax) x,
  * i.e. 1 - e^(-x) = k x with k = FOOD_PER_PERSON * laborPerFood / (1 - setAsideShare). K = x * L.
  * Returns 0 if k >= 1 (land can never feed its workers).

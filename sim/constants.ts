@@ -6,6 +6,12 @@
  * state hash. To tune one again, move it back into sim/paramTable.ts.
  */
 
+/** The calendar: year 0 of a run is this year BCE. Nothing in the rules reads it; only the display and docs do. */
+export const START_BCE = 3750;
+
+/** Year 3000 BCE: most targets are scored from here (scripts/batch.ts); City-states first and Egypt from the run's start (scoreRun). */
+export const SCORE_FROM = 750;
+
 /** c: food a person eats per year. The unit of food: yield per km2 and the food-valued constants (theta, R0, ...) are chosen in it. */
 export const FOOD_PER_PERSON = 1;
 
