@@ -59,6 +59,24 @@ Phase 6 can later spread G by contact.
 
 On by default: `landPressure`, `cityMemory`, reach from `reachFloorKm` 20 to `adminReachKm` 35 km, spill 250 km. Reach ramp retired. Sections below keep the switch names they were built under; `reachStartKm` is now `reachFloorKm`. Current numbers: [STATUS.md](STATUS.md).
 
+## The Kura plain, read from the Bronze Age (Nov 1)
+
+Asked: what does the record support, and what can this sim represent? Searches of the literature, not a full review.
+
+| Reason | Bronze Age support | In the sim? | Verdict |
+| --- | --- | --- | --- |
+| Too dry | Lowland ~315 mm, ~1,000 mm evaporation, today | Map 338 mm below 100 m, Baku 211, Mil 345: right | Not a bug. Rain-fed yield is 63% of the plain's, like Aleppo or Mosul land |
+| Irrigation came late | Big canals attested for late antiquity; small ones far earlier (Gadachrili) | Free from year 0 (37% of yield). `canals` models the cost | Best in-scope lead |
+| Few people on the lowland | One review: no Mughan settlement until long after Kura–Araxes; other plains less known | Output, not input | The target to compare with |
+| Salinity | None found for the period | No | Unsupported; stays dropped |
+| Raids, winter herders | Debated | Partly | Shelved |
+| Chose not to centralize | Smith: small, egalitarian villages; Sevan and Shengavit complicate it | No: surplus founds a state automatically | Out of scope |
+| Trade | Uruk-style growth leaned on exchange | Phase 4 | Later |
+
+Scope limit: founding is material. Where surplus passes the bar, a state forms, so the sim asks what land *could* carry, not what people chose. The plain did carry cities and big canal systems later, so its potential isn't absurd; its timing is. No rule on culture should fix that: it would be aimed at one region, and the reading is contested.
+
+Canals on current defaults (24 seeds; first 10,000 on 6 seeds): Kura plain 612 → 1,088, a lag of 762 years behind the alluvium; Jezira 500 → 1,088, Egypt's Nile 562 → 700; Egypt 12/24, but City-states 16/24, and Egypt first unifies at year 500. The plain keeps 4.5 cities and 87% under a state. So canals delay it but don't remove it, and they aren't adoptable yet.
+
 ## Raid walls (Nov 1)
 
 Jack's idea: raids should deter early settlement until walled cities make a region safe. `raidWalls` (off): a city's walls multiply its catchment's raid defence by 1 + `raidWallShield` W. Tried with `raidMax` 0.3–0.6.
