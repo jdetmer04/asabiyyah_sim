@@ -3,6 +3,7 @@ import type { City, SimContext } from "../state";
 import type { EventLog } from "../events";
 import { nucleationShare } from "./nucleation";
 import { moveCapitals } from "./persistence";
+import { spilledMemory } from "./hinterland";
 import { collectTribute, type Dest } from "./tribute";
 import { buildWalls } from "./walls";
 import { FOOD_PER_PERSON, URBAN_GROWTH } from "../constants";
@@ -90,7 +91,7 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
       const G = city.memory ?? 0;
       const holder = city.holder ? polities[city.holder - 1] : null;
       // A capital's memory follows its state's power; a provincial or unclaimed city keeps what it has.
-      if (holder && holder.center === city.cell) city.memory = G + (Math.min(1, holder.power / config.memoryFullPower) - G) * (1 - Math.exp(-config.fieldInterval / config.memoryYears));
+      if (holder && holder.center === city.cell) city.memory = G + (Math.max(Math.min(1, holder.power / config.memoryFullPower), spilledMemory(ctx, config, city.cell)) - G) * (1 - Math.exp(-config.fieldInterval / config.memoryYears));
       else city.memory = G;
     }
     residents[city.cell] = d?.residents ?? 0;

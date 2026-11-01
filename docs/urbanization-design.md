@@ -55,6 +55,30 @@ One λ was doing three jobs. Separate them, then let reach grow from cities, not
 
 Phase 6 can later spread G by contact.
 
+## Built: memory spillover (Nov 1)
+
+`memorySpillKm` 250: a capital draws on the strongest G exp(−km / 250) among standing cities, whether or not it is a city yet, and a capital city's G moves toward that as well as its state's power. So new states near old cities start with know-how, and it spreads outward with a lag (a small early Phase 6). No new state; cost none measurable (68 years/s).
+
+Land pressure on, reach to 35 km. Seeds 13–36, against the ramp and spillover off:
+
+| Measure | Ramp | No spill, 25 km floor | Floor 15, spill 250 | **Floor 20, spill 250** |
+| --- | --- | --- | --- | --- |
+| City-states first | 24 | 17 | 24 | 22 |
+| Consolidation | 23 | 22 | 23 | 24 |
+| Rivers as frontiers | 23 | 24 | 22 | 24 |
+| State lifetimes | 24 (1.36) | 24 (1.19) | 24 (1.36) | 24 (1.36) |
+| Stasis | 23 (15.9%) | 24 (18.7%) | 24 (20.3%) | 24 (18.8%) |
+| Egypt unifies easily | 8 | 11 | 5 | 6 |
+| Births per century | 73 | 83 | 104 | 84 |
+| Egypt first / spell (median) | 1,438 / 175 | 250 / 300 | 1,213 / 250 | 788 / 275 |
+| Alluvium first / spell (median) | 1,163 / 150 | 450 / 250 | 1,075 / 213 | 788 / 225 |
+
+Floor 20, spill 250 (polity counts on 8 seeds, the rest 24): 6 polities at year 100, 31 at 200, 85 at 300, 131 at 500; alluvium cities of 1,000+ at first unification 17, mean 19; first 10,000 city alluvium 200, N Meso 495, Kura–Araxes 540, Egypt 603, none in Anatolia; urban from 3000 BCE: alluvium 19, Egypt 13, N Meso 12, Kura–Araxes 7.4, Anatolia 2.3.
+
+- Beats the ramp on everything but Egypt, with no clock: reach comes from states and spreads.
+- Egypt unifies on every seed (spell under 100 years on 2) but ties the alluvium in time: it loses the head-to-head on first unification on 11 seeds and on spell on 12. Its first unification (c. 2960 BCE) is near history; the alluvium's is ~650 years before Sargon.
+- The Kura–Araxes lags the alluvium's first big city by 340 years (target ≥ 500), and its lowland density stays 0.37.
+
 ## Built: city memory (Nov 1)
 
 `cityMemory` (off), `memoryYears` 400, `memoryFullPower` 3,000: a city gets G (0..1). A capital's G moves toward min(1, Power / full) over ~400 years; other cities keep theirs, so a new state in an old city starts ahead. A polity's λ = reachStartKm + (adminReachKm − reachStartKm) G. Inspector line; cost none measurable (68 years/s). Land pressure on in every row below.

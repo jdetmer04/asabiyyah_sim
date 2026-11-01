@@ -395,6 +395,12 @@ export const PARAMS = {
     doc: "T: city memory closes 1 - 1/e of its gap to the target in this many years, up or down",
     def: 400, min: 50, max: 2000, step: 50,
   }),
+  memorySpillKm: num({
+    group: "polities",
+    label: "city memory spillover (km)",
+    doc: "A capital also draws on standing cities' memory, G exp(-km / this), the strongest one counting: new states near old cities start with their know-how. 0 = off",
+    def: 250, min: 0, max: 500, step: 10,
+  }),
   memoryFullPower: num({
     group: "polities",
     label: "state power for full memory",

@@ -232,7 +232,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         L: ctx.statics.L[cell],
         riverAccess: ctx.statics.riverAccess[cell],
         pressure: cfg.landPressure ? pressureShare(cfg, capacityPerLabor(cfg), s.P[cell], ctx.statics.L[cell]) : null,
-        reachKm: cfg.cityMemory ? (s.owner[cell] ? Math.round(polityReachKm(s, cfg, s.polities[s.owner[cell] - 1])) : null) : cfg.reachRamp ? reachKm(cfg, s.year) : null,
+        reachKm: cfg.cityMemory ? (s.owner[cell] ? Math.round(polityReachKm(ctx, cfg, s.polities[s.owner[cell] - 1])) : null) : cfg.reachRamp ? reachKm(cfg, s.year) : null,
         canals: cfg.canals && s.canals && ctx.statics.riverAccess[cell] > 0 ? { built: s.canals[cell], ceiling: ctx.statics.riverAccess[cell], start: ctx.statics.access0[cell] } : null,
         P: s.P[cell],
         S: s.S[cell],

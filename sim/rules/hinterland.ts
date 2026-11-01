@@ -1,7 +1,7 @@
 import type { SimConfig } from "../config";
-import type { HexGrid } from "../grid";
+import { cellCenter, type HexGrid } from "../grid";
 import type { WorldMap } from "../map";
-import type { DynamicState, Polity } from "../state";
+import type { Polity, SimContext } from "../state";
 
 /**
  * Hinterland surplus (how founding works): the surplus a
@@ -33,11 +33,28 @@ export function reachKm(config: SimConfig, year: number): number {
   return Math.round(config.reachStartKm + (config.adminReachKm - config.reachStartKm) * t);
 }
 
+/** Know-how a capital at `cell` draws from standing cities: the strongest G exp(-km / memorySpillKm); 0 with spillover off. */
+export function spilledMemory(ctx: SimContext, config: SimConfig, cell: number): number {
+  const km = config.memorySpillKm;
+  if (km <= 0) return 0;
+  const { grid, map } = ctx;
+  const [x0, y0] = cellCenter(grid, cell);
+  let best = 0;
+  for (const c of ctx.state.cities) {
+    const G = c.memory ?? 0;
+    if (c.abandonedYear !== null || G <= best) continue;
+    const [x, y] = cellCenter(grid, c.cell);
+    best = Math.max(best, G * Math.exp(-(Math.hypot(x - x0, y - y0) * map.hexKm) / km));
+  }
+  return best;
+}
+
 /** Polity p's reach (km): with cityMemory, from reachStartKm to adminReachKm with its capital's memory; else reachKm. */
-export function polityReachKm(s: DynamicState, config: SimConfig, p: Polity): number {
+export function polityReachKm(ctx: SimContext, config: SimConfig, p: Polity): number {
+  const s = ctx.state;
   if (!config.cityMemory) return reachKm(config, s.year);
   const id = s.cityAt[p.center];
-  const G = id ? (s.cities[id - 1].memory ?? 0) : 0;
+  const G = Math.max(id ? (s.cities[id - 1].memory ?? 0) : 0, spilledMemory(ctx, config, p.center));
   return config.reachStartKm + (config.adminReachKm - config.reachStartKm) * G;
 }
 

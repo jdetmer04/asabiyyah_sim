@@ -52,7 +52,7 @@ export function projectFields(ctx: SimContext, config: SimConfig): void {
   for (const p of polities) {
     if (p.deathYear !== null || p.power <= floor) continue;
     const k = p.id;
-    const lambda = polityReachKm(ctx.state, config, p) / COST_UNIT_KM;
+    const lambda = polityReachKm(ctx, config, p) / COST_UNIT_KM;
     source[0] = p.center;
     let left = pending[k];
     costSearch(ctx, k, source, lambda * Math.log(p.power / floor), (u, d) => {
