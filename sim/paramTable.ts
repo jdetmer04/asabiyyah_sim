@@ -770,11 +770,17 @@ export const PARAMS = {
     doc: "lambda_h: herders within about this distance (straight line, out to 2x) join a raid or a takeover; wider than a state's reach, since flocks and donkeys move fast",
     def: 60, min: 10, max: 200, step: 5,
   }),
-  raidsHeldOnly: bool({
+  raidWalls: bool({
     group: "pastoralists",
-    label: "raids unsettle only held land",
-    doc: "Raids feed insecurity only on land a polity holds: on unclaimed margins nobody is defending anything, so farmers there take the loss in surplus but don't turn to herding for it. Under test",
+    label: "walls shield farmland from raids",
+    doc: "A city's walls raise the defence of its catchment against raids, (pi + R)(1 + raidWallShield W): farmers can shelter behind them, so raiding deters open settlement until walled cities stand. Under test",
     def: false,
+  }),
+  raidWallShield: num({
+    group: "pastoralists",
+    label: "raid defence per unit of wall",
+    doc: "How much a full wall multiplies its catchment's defence against raids, on top of 1",
+    def: 10, min: 0, max: 50, step: 1,
   }),
   raidMax: num({
     group: "pastoralists",

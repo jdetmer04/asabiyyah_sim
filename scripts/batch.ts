@@ -62,7 +62,7 @@ const root = new URL("..", import.meta.url);
  */
 export const ABLATIONS: { name: string; what: string; tier: "doubt" | "adopted" | "given"; config: Partial<SimConfig> }[] = [
   { name: "baseline", what: "everything on", tier: "doubt", config: {} },
-  { name: "raids held only", what: "raids feed insecurity only on held land (under test, off by default)", tier: "doubt", config: { raidsHeldOnly: true } },
+  { name: "with raid walls", what: "walls raise their catchment's defence against raids (under test, off by default)", tier: "doubt", config: { raidWalls: true } },
   { name: "no land pressure", what: "founding and tribute read all surplus, however sparse the land", tier: "adopted", config: { landPressure: false } },
   { name: "no city memory", what: "every polity has the full administrative reach from year 0", tier: "adopted", config: { cityMemory: false } },
   { name: "with canals", what: "canals built over time from canalStart of river access (under test, off by default)", tier: "doubt", config: { canals: true } },

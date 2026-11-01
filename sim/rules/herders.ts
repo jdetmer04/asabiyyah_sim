@@ -191,8 +191,9 @@ export function switching(ctx: SimContext, config: SimConfig): void {
  * Raids (docs/pastoralists-design.md, section 6.2; Khazanov: herders need the
  * sown). Field pass: each farmed cell's raid share, the part of its surplus
  * that herders take each year,
- *   raid_i = raidMax T_i / (T_i + Pi_owner(i) + R_i),
- * with T_i the tribal strength within reach (tribalStrength). A strong state
+ *   raid_i = raidMax T_i / (T_i + D_i),  D_i = (Pi_owner(i) + R_i) (1 + s W_i),
+ * with T_i the tribal strength within reach (tribalStrength) and, with
+ * `raidWalls`, W_i the walls of the cell's catchment city. A strong state
  * deters raids (Shu-Sin's wall, the Middle Kingdom's forts); unclaimed
  * farmland is raided freely. The food goes to the raiders in proportion to
  * their part of T_i, estimated from this pass's average surplus and paid out
@@ -212,7 +213,7 @@ export function raidShares(ctx: SimContext, config: SimConfig): void {
   const income = ctx.state.raidIncome;
   raid.fill(0);
   income.fill(0);
-  const { P, A, S, owner, proj } = ctx.state;
+  const { P, A, S, owner, proj, catchment, walls, cities } = ctx.state;
   const { Ymax } = ctx.statics;
   const atField = ctx.scratch.ownerAtField;
   const rho = config.resistancePerPerson;
@@ -228,7 +229,9 @@ export function raidShares(ctx: SimContext, config: SimConfig): void {
     if (T <= 0) continue;
     const pi = owner[i] !== 0 && owner[i] === atField[i] ? proj[i] : 0;
     const R = R0 + rho * P[i] * A[i];
-    raid[i] = (config.raidMax * T) / (T + pi + R);
+    const city = config.raidWalls ? catchment[i] : 0;
+    const shield = city ? 1 + config.raidWallShield * walls[cities[city - 1].cell] : 1;
+    raid[i] = (config.raidMax * T) / (T + (pi + R) * shield);
     const take = raid[i] * Math.max(0, S[i]);
     if (take <= 0) continue;
     // Pay the raiders: each pastoral cell's share of T (the off-map herders' share leaves the map).

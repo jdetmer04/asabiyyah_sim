@@ -59,9 +59,23 @@ Phase 6 can later spread G by contact.
 
 On by default: `landPressure`, `cityMemory`, reach from `reachFloorKm` 20 to `adminReachKm` 35 km, spill 250 km. Reach ramp retired. Sections below keep the switch names they were built under; `reachStartKm` is now `reachFloorKm`. Current numbers: [STATUS.md](STATUS.md).
 
+## Raid walls (Nov 1)
+
+Jack's idea: raids should deter early settlement until walled cities make a region safe. `raidWalls` (off): a city's walls multiply its catchment's raid defence by 1 + `raidWallShield` W. Tried with `raidMax` 0.3–0.6.
+
+6 seeds, raid share of the surplus / farmers under a state:
+
+| | Kura plain, year 250 | Kura plain, year 1000 | Levant, year 1750 | Alluvium, year 1000 |
+| --- | --- | --- | --- | --- |
+| Today | 7.4% / 10% | 3.7% / 86% | 7.4% / 52% | 0.6% / 98% |
+| raidMax 0.6, no walls | 18.3% / 0% | 6.9% / 89% | 14.1% / 51% | 1.5% / 97% |
+| raidMax 0.6, shield 10 | 18.3% / 0% | 2.8% / 91% | 11.5% / 57% | 0.8% / 98% |
+
+Works as intended where cities stand, but the plain still fills by year 500 and the Levant, with few walls, stays raided. 24 seeds at shield 10, raidMax 0.6: City-states 19, Egypt 6, every other target holds.
+
 ## Held-land raids and the Kura plain (Nov 1)
 
-`raidsHeldOnly` (off): raids feed insecurity only on held land. 6 seeds, years 1000–2750; first 10,000 is a median run year:
+Tried and rejected (see decisions.md): raids feed insecurity only on held land. 6 seeds, years 1000–2750; first 10,000 is a median run year:
 
 | | Levant worst fall | Levant cities 1,000+ | Kura highland cities | First 10,000: alluvium, N Meso, Kura plain |
 | --- | --- | --- | --- | --- |
@@ -70,7 +84,7 @@ On by default: `landPressure`, `cityMemory`, reach from `reachFloorKm` 20 to `ad
 
 The Kura–Araxes lead sits entirely on the plain (below 300 m): 89% of its farmers under a state, 3.6% raided, 5% herders, 5.1 cities; the highlands around it: 11%, 5.5%, 27%, 0.2. The plain has 203 flat cells with Jezira-level yield and no soil term.
 
-Why it didn't urbanize (from memory, unchecked): saline soils with a high water table, winter pasture for mountain herders, and few trade routes. What-if on the map only (scratch, 6 seeds), plain's cells as playa: at 0.5 (which also stops irrigation there) first 10,000 never, 2.2 cities; at 0.75, 0.1 cities and 23% under a state. Candidates: a soil-salinity map layer from real data, applied everywhere; transhumance (high pasture usable only in summer); trade (Phase 4).
+Why it didn't urbanize (from memory, unchecked): saline soils with a high water table, winter pasture for mountain herders, and few trade routes. What-if on the map only (scratch, 6 seeds), plain's cells as playa: at 0.5 (which also stops irrigation there) first 10,000 never, 2.2 cities; at 0.75, 0.1 cities and 23% under a state. Jack dropped the soil layer. Left: transhumance (high pasture usable only in summer) and trade (Phase 4).
 
 ## Adopted: memory delay (Nov 1, Jack)
 

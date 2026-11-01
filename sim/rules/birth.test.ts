@@ -56,6 +56,16 @@ describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", ()
     expect(Math.min(...G)).toBeGreaterThan(0.2 * Math.max(...G));
   });
 
+  it("walls lower raids on their catchment", () => {
+    const map = makeTestMap(32, 24);
+    const load = (raidWalls: boolean) => {
+      const sim = init(map, { raidWalls, raidWallShield: 50, raidMax: 0.5 }, 5);
+      sim.step(600);
+      return (sim.state.raid ?? new Float32Array()).reduce((a, b) => a + b, 0);
+    };
+    expect(load(true)).toBeLessThanOrEqual(load(false));
+  });
+
   it("land pressure holds founding back on sparse land", () => {
     const map = makeTestMap(32, 24);
     const off = init(map, { landPressure: false }, 5);
