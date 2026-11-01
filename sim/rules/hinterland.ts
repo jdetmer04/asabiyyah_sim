@@ -38,6 +38,20 @@ export function spilledMemory(ctx: SimContext, config: SimConfig, cell: number):
   return best;
 }
 
+/** With memoryDelay, the strongest pull on a city of memory G: (G' - G) exp(-km / memoryContactKm) over standing cities. */
+export function memoryPull(ctx: SimContext, config: SimConfig, cell: number, G: number): number {
+  const { grid, map } = ctx;
+  const [x0, y0] = cellCenter(grid, cell);
+  let best = 0;
+  for (const c of ctx.state.cities) {
+    const gap = (c.memory ?? 0) - G;
+    if (c.abandonedYear !== null || gap <= best) continue;
+    const [x, y] = cellCenter(grid, c.cell);
+    best = Math.max(best, gap * Math.exp(-(Math.hypot(x - x0, y - y0) * map.hexKm) / config.memoryContactKm));
+  }
+  return best;
+}
+
 /** Polity p's reach (km): with cityMemory, from reachFloorKm to adminReachKm with its capital's memory; else adminReachKm. */
 export function polityReachKm(ctx: SimContext, config: SimConfig, p: Polity): number {
   const s = ctx.state;

@@ -401,6 +401,18 @@ export const PARAMS = {
     doc: "A capital also draws on standing cities' memory, G exp(-km / this), the strongest one counting: new states near old cities start with their know-how. 0 = off",
     def: 250, min: 0, max: 500, step: 10,
   }),
+  memoryDelay: bool({
+    group: "polities",
+    label: "distance delays city memory (doesn't shrink it)",
+    doc: "Every standing city closes its gap to the strongest pull (G' - G) exp(-km / memoryContactKm) over ~memoryYears, and memory only falls when a city is lost: distance sets when know-how arrives, not how much (Phase 6, early). Under test",
+    def: false,
+  }),
+  memoryContactKm: num({
+    group: "polities",
+    label: "city memory contact scale (km)",
+    doc: "With the delay on, a city this far from a stronger one takes e times as long to learn from it",
+    def: 250, min: 20, max: 500, step: 10,
+  }),
   memoryFullPower: num({
     group: "polities",
     label: "state power for full memory",

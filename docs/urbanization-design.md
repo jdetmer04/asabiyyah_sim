@@ -59,6 +59,21 @@ Phase 6 can later spread G by contact.
 
 On by default: `landPressure`, `cityMemory`, reach from `reachFloorKm` 20 to `adminReachKm` 35 km, spill 250 km. Reach ramp retired. Sections below keep the switch names they were built under; `reachStartKm` is now `reachFloorKm`. Current numbers: [STATUS.md](STATUS.md).
 
+## Built: memory delay (Nov 1)
+
+Jack's maps showed Anatolia and the Levant never coming online. `memoryDelay` (off): every standing city closes its gap to the strongest (G′ − G) exp(−km / `memoryContactKm`) over ~memoryYears, and its memory never falls. Distance sets when know-how arrives, not how much. Run with contact 250 km and `memorySpillKm` 500. The spill matters most, since most small capitals are not cities and read it directly. Reach is sensitive: ~4 km more (25 → 29 km) nearly doubles Anatolia's share under a state.
+
+| 4 seeds, year 2500 | Under a state | Cities of 1,000+ | Mean reach |
+| --- | --- | --- | --- |
+| Anatolia, today | 14% | 2.2 | 25 km |
+| Anatolia, delay only (contact 250) | 19% | 5.0 | 26 km |
+| Anatolia, delay and spill 500 | 25% | 6.0 | 29 km |
+| Anatolia, flat 35 km | 40% | 7.8 | 35 km |
+| Levant, today | 30% | 1.2 | 27 km |
+| Levant, delay and spill 500 | 47% | 3.0 | 29 km |
+
+24 seeds, against today: all targets hold, Egypt 9/24 (from 6), Rivers 24, births 74 (from 84), highlands urban 3.3% (from 2.7), 66 years/s. Kura–Araxes first 10,000 at year 618, Egypt 480, alluvium 215. Anatolia and the Levant still never reach 10,000.
+
 ## Built: memory spillover (Nov 1)
 
 `memorySpillKm` 250: a capital draws on the strongest G exp(−km / 250) among standing cities, whether or not it is a city yet, and a capital city's G moves toward that as well as its state's power. So new states near old cities start with know-how, and it spreads outward with a lag (a small early Phase 6). No new state; cost none measurable (68 years/s).

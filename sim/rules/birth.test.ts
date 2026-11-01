@@ -40,6 +40,22 @@ describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", ()
     expect(run(200)).toBeGreaterThanOrEqual(run(0) - 0.2);
   });
 
+  it("with the delay, memory reaches far cities later, not weaker, and never falls", () => {
+    const map = makeTestMap(32, 24);
+    const sim = init(map, { memoryDelay: true, memoryYears: 50, memoryFullPower: 200, memoryContactKm: 100 }, 5);
+    const seen = new Map<number, number>();
+    for (let t = 0; t < 120; t++) {
+      sim.step(10);
+      for (const c of sim.state.cities) {
+        if (c.abandonedYear === null) expect(c.memory ?? 0).toBeGreaterThanOrEqual((seen.get(c.cell) ?? 0) - 1e-9);
+        seen.set(c.cell, c.abandonedYear === null ? (c.memory ?? 0) : 0);
+      }
+    }
+    const G = sim.state.cities.filter((c) => c.abandonedYear === null).map((c) => c.memory ?? 0);
+    expect(G.length).toBeGreaterThan(1);
+    expect(Math.min(...G)).toBeGreaterThan(0.2 * Math.max(...G));
+  });
+
   it("land pressure holds founding back on sparse land", () => {
     const map = makeTestMap(32, 24);
     const off = init(map, { landPressure: false }, 5);
