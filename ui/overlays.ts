@@ -364,7 +364,7 @@ export const overlays: Overlay[] = [
     dynamic: true,
     values: ({ map, grid, fields, config }) => {
       if (!fields) return new Float32Array(map.land.length);
-      const pool = hinterlandSurplus(map, grid, config, fields.S, fields.owner, fields.year);
+      const pool = hinterlandSurplus(map, grid, config, fields.S, fields.owner);
       for (let i = 0; i < pool.length; i++) pool[i] /= config.hinterlandThreshold;
       return pool;
     },

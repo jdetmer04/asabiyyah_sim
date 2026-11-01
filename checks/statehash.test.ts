@@ -8,14 +8,15 @@
  * demotions to sim/constants.ts and the founding kernel hoist kept all four hashes (checked with RAID_EVERY = 1).
  * Oct 29: pins 1, 2 and 4 re-pinned for the four map layers on by default (growing season, forest, fishing,
  * off-map steppe); pin 3 turns them off and kept its hash.
+ * Nov 1: pins 1, 2 and 4 re-pinned for the food haul on by default (tribute over haulKm); pin 3 has no cities and kept its hash.
  */
 import { describe, expect, it } from "vitest";
 import { init, type SimConfig } from "../sim/index";
 import { hashSim, loadMap } from "../scripts/hash";
 
 const PINS: { map: string; seed: number; years: number; config: Partial<SimConfig>; hash: string }[] = [
-  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "1b1e66ebfa8e8e1c" },
-  { map: "near_east", seed: 3, years: 300, config: {}, hash: "8d8d25bd8b8ca9c9" },
+  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "40e4fe646803675d" },
+  { map: "near_east", seed: 3, years: 300, config: {}, hash: "db77c760f971b405" },
   // The code paths ablations run: every switch off but Rule 5, and cities without walls, persistence or nucleation.
   {
     map: "near_east",
@@ -24,7 +25,7 @@ const PINS: { map: string; seed: number; years: number; config: Partial<SimConfi
     config: { culture: false, cultureFrontier: false, cities: false, warCost: false, marsh: false, oasis: false, playa: false, windAssistRef: 0, harvests: false, devastation: false, pastoralists: false, thermal: false, forest: false, fishing: false },
     hash: "af70b00e7fd8cc08",
   },
-  { map: "mesopotamia", seed: 7, years: 400, config: { walls: false, cityPersistence: false, nucleation: false }, hash: "54aa131f97fd2a4f" },
+  { map: "mesopotamia", seed: 7, years: 400, config: { walls: false, cityPersistence: false, nucleation: false }, hash: "9daf4f5444420de7" },
 ];
 
 describe("pinned state hashes", () => {

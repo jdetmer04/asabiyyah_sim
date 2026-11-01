@@ -8,7 +8,8 @@ import type { WorldMap } from "../map";
  *
  *   S_pool(i) = sum_j S_j+ exp(-dist_ij / lambda),  j unclaimed, dist_ij <= 3 lambda,
  *
- * with straight-line distance in km and lambda the administrative reach.
+ * with straight-line distance in km and lambda hinterlandKm, a scale of its
+ * own: how far a would-be capital's land runs, not how far orders reach.
  * It's an area sum, so it means the same at any hex size. A city-state lives
  * on the land within reach, not on one field: an extensive rain-fed plain can
  * pool as much as a narrow strip of irrigated land.
@@ -70,7 +71,7 @@ export function kernel(grid: HexGrid, hexKm: number, reachKm: number, cutoff = 3
 }
 
 /** S_pool at cell i: pooled positive surplus of unclaimed land within 3 lambda. Callers looping over cells pass the kernel once (`k`) instead of looking it up per cell. */
-export function hinterlandAt(map: WorldMap, grid: HexGrid, config: SimConfig, S: ArrayLike<number>, owner: ArrayLike<number>, i: number, k = kernel(grid, map.hexKm, config.adminReachKm)): number {
+export function hinterlandAt(map: WorldMap, grid: HexGrid, config: SimConfig, S: ArrayLike<number>, owner: ArrayLike<number>, i: number, k = kernel(grid, map.hexKm, config.hinterlandKm)): number {
   const { width, height } = grid;
   const row = Math.floor(i / width);
   const col = i - row * width;
@@ -87,9 +88,9 @@ export function hinterlandAt(map: WorldMap, grid: HexGrid, config: SimConfig, S:
 }
 
 /** S_pool for every land cell (0 elsewhere), for the overlay. */
-export function hinterlandSurplus(map: WorldMap, grid: HexGrid, config: SimConfig, S: ArrayLike<number>, owner: ArrayLike<number>, year = 0): Float32Array {
+export function hinterlandSurplus(map: WorldMap, grid: HexGrid, config: SimConfig, S: ArrayLike<number>, owner: ArrayLike<number>): Float32Array {
   const out = new Float32Array(grid.cellCount);
-  const k = kernel(grid, map.hexKm, reachKm(config, year));
+  const k = kernel(grid, map.hexKm, config.hinterlandKm);
   for (let i = 0; i < out.length; i++) if (map.land[i]) out[i] = hinterlandAt(map, grid, config, S, owner, i, k);
   return out;
 }

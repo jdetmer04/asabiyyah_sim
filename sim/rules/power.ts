@@ -116,7 +116,7 @@ export function founding(ctx: SimContext, config: SimConfig, log: EventLog): voi
   const year = ctx.state.year;
   const bar = config.hinterlandThreshold;
   const floor = config.foundingFloorShare * config.foundingThreshold * area;
-  const k = kernel(ctx.grid, map.hexKm, reachKm(config, year));
+  const k = kernel(ctx.grid, map.hexKm, config.hinterlandKm);
   let pool: ArrayLike<number> = S;
   if (config.landPressure) {
     const x = capacityPerLabor(config);

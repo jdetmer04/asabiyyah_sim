@@ -47,17 +47,35 @@ What it means:
 ## The plan from here (Jack approved, Nov 1)
 
 One λ was doing three jobs. Separate them, then let reach grow from cities, not a clock:
-1. Food haul: tribute on its own short distance. Built, below.
-2. The founding pool on a fixed hinterland scale, apart from reach.
+1. Food haul: tribute on its own short distance. Done, below.
+2. The founding pool on a fixed hinterland scale, apart from reach. Done, below.
 3. City memory G (0..1, per city) replaces the reach ramp: it grows with the people a city feeds, falls with sacks, and λ_k = λ₀ + (λ_max − λ₀) G of the capital. Not on the polity: cities outlive states. Not current size: range is already λ ln(Power / floor), so that would square the feedback. The haul caps city size, which keeps the first city's lead bounded.
 4. Revisit canals (a high natural share; Pournelle 2003), then land pressure on power.
 5. Compare with Reba et al.'s city counts.
 
 Phase 6 can later spread G by contact.
 
+## Built: the founding pool's own scale (Nov 1)
+
+`hinterlandKm` (default 30, today's value, so the default run is unchanged): founding pools surplus over it, whatever the reach. With land pressure and the ramp on, seeds 13–36 (haul on; "ramped" is the earlier pool, which shrank with reach):
+
+| Measure | Ramped | 20 km | 25 km | 30 km |
+| --- | --- | --- | --- | --- |
+| Polities at year 300, all / N Meso (8 seeds) | n/a | 64 / 9 | n/a | 171 / 58 |
+| City-states first | 24/24 | 23/24 | 24/24 | 24/24 |
+| Consolidation | 20/24 | 24/24 | 22/24 | 23/24 |
+| Egypt unifies easily | 14/24 | 9/24 | 14/24 | 8/24 |
+| Stasis, seeds passing | 23/24 | **11/24** | 17/24 | 23/24 |
+| Births per century | 77 | 58 | 66 | 73 |
+| Alluvium first over half | 1,400 | 1,275 | 1,175 | 1,163 |
+
+- The trap was real: at 30 km the pool no longer delays founding, so polities spike at ~year 300, though cities don't (38 at year 300, 12 in the alluvium at 200).
+- At 15 km Anatolia has no polities by year 1000 (8 seeds), as predicted; 20 km brings them in around then, close to its Early Bronze towns, but fails stasis.
+- Kept at 30 km: no target falls but Egypt, and the default stays put. The ramp's only remaining job is command reach, which step 3 replaces. Judge the pool scale again then.
+
 ## Built: food haul (Nov 1)
 
-`foodHaul`, `haulKm` 20 (off): tribute, gravity between a polity's cities and the capital's cut decay over haulKm, not the reach (`sim/rules/tribute.ts`). No new state; the catchment overlay shows it. Cost nil. `scripts/urbanization.ts` now counts alluvium cities.
+`foodHaul`, `haulKm` 20, on by default since Nov 1 (Jack): tribute, gravity between a polity's cities and the capital's cut decay over haulKm, not the reach (`sim/rules/tribute.ts`). No new state; the catchment overlay shows it. Cost nil. `scripts/urbanization.ts` now counts alluvium cities.
 
 Alluvium cities, seeds 13–20, Jack's settings (reach 40 km, ramp 1,250 years, land pressure, no canals), median at first unification / mean from 3000 BCE, of ≥ 1,000 people:
 

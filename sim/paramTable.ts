@@ -334,6 +334,12 @@ export const PARAMS = {
     doc: "lambda: administrative reach, km of flat land (cost-distance scale of power decay)",
     def: 30, min: 5, max: 100, step: 1,
   }),
+  hinterlandKm: num({
+    group: "polities",
+    label: "hinterland scale (km)",
+    doc: "Distance scale of the surplus a would-be capital pools (hinterland.ts): land and people around it, not how far orders reach",
+    def: 30, min: 5, max: 100, step: 1,
+  }),
   foundingThreshold: num({
     group: "polities",
     label: "θ surplus a breakaway needs (per 10 km hex)",
@@ -369,7 +375,7 @@ export const PARAMS = {
     group: "polities",
     label: "food haul (tribute on its own short distance)",
     doc: "Tribute decays over haulKm, grain's hauling distance, instead of the administrative reach: a kingdom can rule far while each city eats from nearby (Wilkinson 1994)",
-    def: false,
+    def: true,
   }),
   haulKm: num({
     group: "polities",
