@@ -20,6 +20,7 @@ Chronicle v2 is a zero-player history sim of the Bronze Age Near East. Read [../
 | [pastoralists-design.md](pastoralists-design.md) | Touching `sim/rules/herders.ts` or anything that reads herders |
 | [culture-design.md](culture-design.md) | Touching `sim/rules/culture.ts` |
 | [urbanization-design.md](urbanization-design.md) | Draft for Jack (Oct 29, not built): uneven urbanization through thermal and forest map layers, off-map steppe, a demographic spin-up and canals as built capital; today's growth, city timing and urban share per region |
+| [transhumance-design.md](transhumance-design.md) | Draft for review, not built: seasonal herders on low ground (the Kura plain) |
 | [architecture.md](architecture.md) | UI, rendering, timeline and snapshots, milestone checks, `sim/validation.ts`, batch scripts |
 | [worldgen.md](worldgen.md) | Rebuilding or extending a map, or a correction file |
 | [map-cleanup-notes.md](map-cleanup-notes.md) | Any map correction: what the Oct 22 cleanup found and what moves on a rebuild |
