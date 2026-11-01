@@ -8,9 +8,11 @@
  *      relative to the alluvium core (validation.ts's box);
  *   3. urban share (as computeStats) over years 0-1000 and the first year a
  *      city reaches 10,000, per group of culture regions (ui/chronicle.ts).
+ *   4. alluvium cities of at least 1,000 and 3,000 people, at the first year one
+ *      polity holds half its farmers and on average from `from`.
  * Areas and regions are a display partition for this script; the sim never
  * names a place.
- *   npx tsx scripts/urbanization.ts [--seeds 13-20] [--years 2250] [--from 750] [--config '<json>'] [--label name] [--compare name]
+ *   npx tsx scripts/urbanization.ts [--seeds 13-20] [--years 2750] [--from 750] [--config '<json>'] [--label name] [--compare name]
  * Writes reports/urbanization-<label>.json; --compare prints paired medians
  * against a saved label.
  */
@@ -59,6 +61,8 @@ interface SeedResult {
   density: Record<string, number>;
   urban: Record<string, number>;
   firstCity10k: Record<string, number | null>;
+  /** Cities in the alluvium core of at least 1,000 and 3,000 people: at the first year one polity holds half its farmers, and on average over the scored run */
+  coreCities: Record<string, number>;
 }
 
 function runWorker(seed: number, years: number, config: object, from: number): SeedResult {
@@ -91,6 +95,9 @@ function runWorker(seed: number, years: number, config: object, from: number): S
   const densSum = new Float64Array(AREAS.length);
   let coreSum = 0;
   const people: { year: number; total: number }[] = [];
+  const coreCities: Record<string, number> = {};
+  let cSum1 = 0, cSum3 = 0, cN = 0;
+  const owned = new Map<number, number>();
   const s = sim.state;
   // Farmed land as Rule 1 has it without fishing, so fish-only desert shores don't dilute an area's density.
   const fieldY = (sim.config as { fishing?: boolean }).fishing ? computeStatics(map, grid, { ...sim.config, fishing: false }).Ymax : sim.statics.Ymax;
@@ -114,6 +121,27 @@ function runWorker(seed: number, years: number, config: object, from: number): S
       urban[g] += u;
       fed[g] += s.urban[c.cell];
       big[g] = Math.max(big[g], u);
+    }
+    if (y % 25 === 0) {
+      let big1 = 0, big3 = 0, coreP = 0;
+      owned.clear();
+      for (let i = 0; i < n; i++) {
+        if (!core[i]) continue;
+        coreP += s.P[i];
+        if (s.owner[i]) owned.set(s.owner[i], (owned.get(s.owner[i]) ?? 0) + s.P[i]);
+      }
+      for (const c of s.cities) {
+        if (c.abandonedYear !== null || !core[c.cell]) continue;
+        const u = s.urban[c.cell] + s.residents[c.cell];
+        if (u >= 1000) big1++;
+        if (u >= 3000) big3++;
+      }
+      if (y >= from) { cSum1 += big1; cSum3 += big3; cN++; }
+      if (coreCities["at unity ≥1k"] === undefined && coreP > 0 && Math.max(0, ...owned.values()) >= 0.5 * coreP) {
+        coreCities["unity year"] = y;
+        coreCities["at unity ≥1k"] = big1;
+        coreCities["at unity ≥3k"] = big3;
+      }
     }
     if (y >= from && (y - from) % 50 === 0) people.push({ year: y - from, total });
     for (let g = 0; g < G; g++) {
@@ -152,7 +180,9 @@ function runWorker(seed: number, years: number, config: object, from: number): S
     urban[name] = urbanN[g] ? urbanSum[g] / urbanN[g] : 0;
     firstCity10k[name] = first[g];
   });
-  return { seed, people, density, urban, firstCity10k };
+  coreCities["mean ≥1k"] = cN ? cSum1 / cN : 0;
+  coreCities["mean ≥3k"] = cN ? cSum3 / cN : 0;
+  return { seed, people, density, urban, firstCity10k, coreCities };
 }
 
 function parseSeeds(spec: string): number[] {
@@ -173,6 +203,7 @@ function measures(r: SeedResult, years: number): Record<string, number> {
   const out: Record<string, number> = { "growth 0-300 (×)": at(300) / at(0), "growth 0-1000 (×)": at(1000) / at(0) };
   for (const [k, v] of Object.entries(r.density)) out[`density ${k} (× alluvium)`] = v;
   for (const [k, v] of Object.entries(r.urban)) out[`urban % 0-1000 ${k}`] = 100 * v;
+  for (const [k, v] of Object.entries(r.coreCities ?? {})) out[`alluvium cities ${k}`] = v;
   for (const [k, v] of Object.entries(r.firstCity10k)) out[`first 10k city ${k} (year)`] = v ?? years + 1;
   return out;
 }
@@ -188,7 +219,7 @@ async function main() {
     return;
   }
   const seeds = parseSeeds(arg("seeds") ?? "13-20");
-  const years = Number(arg("years") ?? 2250);
+  const years = Number(arg("years") ?? 2750);
   const from = Number(arg("from") ?? SCORE_FROM);
   const config = arg("config") ?? "{}";
   const label = arg("label") ?? "latest";

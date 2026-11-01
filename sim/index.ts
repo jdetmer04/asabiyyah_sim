@@ -10,7 +10,6 @@ import { cultureDistance, frontierStrength, seedCulture } from "./rules/culture"
 import { ChangeKind, copyState, createDynamicState, createScratch, restoreState, type City, type DerivedStatics, type DynamicState, type Polity, type SimContext } from "./state";
 import { computeStats, type SimStats } from "./stats";
 import { tick } from "./tick";
-import { spinUp } from "./rules/spinup";
 import { applyCanals } from "./rules/canals";
 import { EXTRACTION_RATE } from "./constants";
 import { capacityPerLabor, coastKm, pressureShare, thermalFactor } from "./rules/production";
@@ -162,7 +161,6 @@ export function createContext(map: WorldMap, cfg: SimConfig, seed: number): SimC
   }
   seedCulture(ctx, cfg);
   if (cfg.canals) ctx.state.canals = ctx.statics.access0.slice();
-  if (cfg.spinUp) spinUp(ctx, cfg);
   return ctx;
 }
 

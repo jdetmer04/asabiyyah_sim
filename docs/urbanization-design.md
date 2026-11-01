@@ -44,6 +44,48 @@ What it means:
 - **No change to the boom** (step B's job) or to the alluvium.
 - Upper Mesopotamia sits at 0.38–0.39 with or without the layers, under section 7's ≥ 0.4, a bar taken from the Oct 22 sanity check's people per farmed km² on one seed (0.5), a different measure. The bar needs Jack's call, not the layers.
 
+## The plan from here (Jack approved, Nov 1)
+
+One λ was doing three jobs. Separate them, then let reach grow from cities, not a clock:
+1. Food haul: tribute on its own short distance. Built, below.
+2. The founding pool on a fixed hinterland scale, apart from reach.
+3. City memory G (0..1, per city) replaces the reach ramp: it grows with the people a city feeds, falls with sacks, and λ_k = λ₀ + (λ_max − λ₀) G of the capital. Not on the polity: cities outlive states. Not current size: range is already λ ln(Power / floor), so that would square the feedback. The haul caps city size, which keeps the first city's lead bounded.
+4. Revisit canals (a high natural share; Pournelle 2003), then land pressure on power.
+5. Compare with Reba et al.'s city counts.
+
+Phase 6 can later spread G by contact.
+
+## Built: food haul (Nov 1)
+
+`foodHaul`, `haulKm` 20 (off): tribute, gravity between a polity's cities and the capital's cut decay over haulKm, not the reach (`sim/rules/tribute.ts`). No new state; the catchment overlay shows it. Cost nil. `scripts/urbanization.ts` now counts alluvium cities.
+
+Alluvium cities, seeds 13–20, Jack's settings (reach 40 km, ramp 1,250 years, land pressure, no canals), median at first unification / mean from 3000 BCE, of ≥ 1,000 people:
+
+| Haul | At unification | Mean | Largest city (mean) |
+| --- | --- | --- | --- |
+| Off | 13 | 9.8 | 23,931 |
+| 15 km | 26.5 | 25 | 16,041 |
+| 20 km | 20.5 | 20.4 | 16,814 |
+| 30 km | 11 | 11.2 | 19,745 |
+
+Seeds 13–36:
+
+| Measure | 30 km, 750 y | + haul 20 | 40 km, 1,250 y | + haul 20 |
+| --- | --- | --- | --- | --- |
+| City-states first | 23/24 | 24/24 | 24/24 | 24/24 |
+| Consolidation | 19/24 | 20/24 | **9/24** | 15/24 |
+| Egypt unifies easily | 11/24 | 14/24 | 10/24 | 16/24 |
+| Stasis | 15.7% (23/24) | 15.9% (23/24) | 12.9% (13/24) | **12.0% (5/24)** |
+| Rivers as frontiers | 23/24 | 24/24 | 18/24 | 19/24 |
+| Alluvium first over half (median year) | 1,250 | 1,400 (c. 2350 BCE) | 1,088 | 1,100 |
+| Longest alluvium spell (median) | 150 y | 113 y | 500 y | 263 y |
+| Urban %, alluvium / Egypt | 19 / 17 | 23 / 18 | 14 / 12 | 22 / 11 |
+| Largest city | 19,652 | 16,824 | 23,992 | 16,742 |
+
+- The haul does what it was for: cities survive unification, and no target falls on either setting.
+- The cost is the top: the largest city drops about 15–30%, further from an Uruk of ~40,000.
+- 30 km and 750 years is the sounder base: at 40 km, states are too stable to fragment and borders move too much. With haul on, 30 km gives 23 alluvium cities at unification (8 seeds) and the median first unification falls close to Sargon's (c. 2334 BCE).
+
 ## Built: the birth of cities (Oct 31)
 
 Year 0 is now 3750 BCE (`START_BCE`; only the display reads it). Batches run 2,750 years and score from year 750 (`SCORE_FROM`, 3000 BCE), with *City-states first* and Egypt scored from the run's start. Rule 3 gains two switches, off until Jack adopts them: `landPressure` (founding and tribute read S × min(1, (P/K) / 0.8)) and `reachRamp` (λ from 10 to 30 km over 750 years, everywhere; a stand-in for Phase 6). My choices: `pressureFull` 0.8, so settled land pays in full (tribute at plain P/K would shrink late cities); power still reads full S. Inspector lines for both; cost none measurable (68 years/s).

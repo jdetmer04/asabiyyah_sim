@@ -18,6 +18,8 @@ import { CAPITAL_SHARE } from "../constants";
  *   reach lambda as power. Big cities draw land a small town is nearer to, so
  *   small towns starve: cumulative advantage, the usual route to Zipf-like
  *   city sizes.
+ * - With `foodHaul`, lambda here is haulKm: grain's hauling distance, not the
+ *   reach of orders, so gravity and the capital's cut work over it too.
  * - Every other city of a polity sends a share CAPITAL_SHARE of its tribute on
  *   to the capital, again decayed by exp(-d / lambda) over the distance
  *   between them: provincial cities can rival the capital, but surplus drifts
@@ -51,7 +53,8 @@ export function collectTribute(ctx: SimContext, config: SimConfig, p: Polity, he
   const s = ctx.state;
   const { owner, S, P, cityAt, catchment, insecurity } = s;
   const commute = config.commuteKm / COST_UNIT_KM;
-  const lambda = reachKm(config, s.year) / COST_UNIT_KM;
+  // Grain travels its own distance (foodHaul); otherwise as far as orders do.
+  const lambda = (config.foodHaul ? config.haulKm : reachKm(config, s.year)) / COST_UNIT_KM;
   const { label } = ctx.scratch;
   const x = capacityPerLabor(config);
   const { L } = ctx.statics;

@@ -22,6 +22,17 @@ describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", ()
     expect(reachKm({ ...on, reachRamp: false }, 0)).toBe(30);
   });
 
+  it("a shorter food haul feeds cities less, and off it tribute follows the reach", () => {
+    const map = makeTestMap(32, 24);
+    const urban = (config: object) => {
+      const sim = init(map, config, 5);
+      sim.step(400);
+      return sim.state.urban.reduce((a, b) => a + b, 0);
+    };
+    expect(urban({ foodHaul: true, haulKm: 8 })).toBeLessThan(urban({ foodHaul: true, haulKm: 60 }));
+    expect(urban({ foodHaul: false, haulKm: 8 })).toBe(urban({ foodHaul: false, haulKm: 60 }));
+  });
+
   it("land pressure holds founding back on sparse land", () => {
     const map = makeTestMap(32, 24);
     const off = init(map, { landPressure: false }, 5);

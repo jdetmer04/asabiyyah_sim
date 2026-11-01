@@ -265,12 +265,6 @@ export const PARAMS = {
     doc: "Starting population as a fraction of L, on cells that can produce food",
     def: 0.1, min: 0.01, max: 1, step: 0.01, onReset: true,
   }),
-  spinUp: bool({
-    group: "population",
-    label: "spin-up (start at equilibrium)",
-    doc: "Start farmers and herders at the year-0 land's equilibrium, settled by 200 years of growth, migration and switching without states or weather, instead of at initialPopFraction (docs/urbanization-design.md, section 5); under test",
-    def: false, onReset: true,
-  }),
   // ---- Movement and rivers (sim/rules/movement.ts) ----
   crossSlopeCost: num({
     group: "movement",
@@ -370,6 +364,18 @@ export const PARAMS = {
     label: "P/K at which all surplus can be taken",
     doc: "Share of carrying capacity from which land pressure no longer limits what can be taken",
     def: 0.8, min: 0.1, max: 1, step: 0.05,
+  }),
+  foodHaul: bool({
+    group: "polities",
+    label: "food haul (tribute on its own short distance)",
+    doc: "Tribute decays over haulKm, grain's hauling distance, instead of the administrative reach: a kingdom can rule far while each city eats from nearby (Wilkinson 1994)",
+    def: false,
+  }),
+  haulKm: num({
+    group: "polities",
+    label: "h food haul (km)",
+    doc: "Cost-distance scale of tribute with the food haul on; rivers are cheaper, so river land hauls further",
+    def: 20, min: 5, max: 60, step: 1,
   }),
   reachRamp: bool({
     group: "polities",
