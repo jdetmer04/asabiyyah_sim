@@ -1,6 +1,6 @@
-# Design: transhumance (draft for Jack's review)
+# Design: transhumance (shelved)
 
-Nothing here is built. It changes Rule 2's herders and the raid equation, so it needs Jack's approval first.
+> **Shelved Nov 1 (Jack), not built.** The evidence for the Bronze Age is too thin to make this the sim's explanation of the Kura plain. Kept for the measurements and the record.
 
 ## 1. Why
 

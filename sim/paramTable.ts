@@ -392,7 +392,7 @@ export const PARAMS = {
   memoryYears: num({
     group: "polities",
     label: "years for city memory to build",
-    doc: "T: city memory closes 1 - 1/e of its gap to the target in this many years, up or down",
+    doc: "T: city memory closes 1 - 1/e of its gap to the target in this many years; it only rises",
     def: 400, min: 50, max: 2000, step: 50,
   }),
   memorySpillKm: num({
