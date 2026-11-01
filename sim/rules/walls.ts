@@ -35,7 +35,7 @@ export function updateInsecurity(ctx: SimContext, config: SimConfig): void {
   const rMax = Math.max(1e-9, config.raidMax);
   for (let i = 0; i < n; i++) {
     let hit: number = lost[i];
-    if (raid && raid[i] > 0) hit = Math.max(hit, raid[i] / rMax);
+    if (raid && raid[i] > 0 && (owner[i] || !config.raidsHeldOnly)) hit = Math.max(hit, raid[i] / rMax);
     for (let d = 0; d < 6 && !hit; d++) {
       const j = grid.neighbors[i * 6 + d];
       if (j >= 0 && lost[j]) hit = 1;

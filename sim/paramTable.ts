@@ -770,6 +770,12 @@ export const PARAMS = {
     doc: "lambda_h: herders within about this distance (straight line, out to 2x) join a raid or a takeover; wider than a state's reach, since flocks and donkeys move fast",
     def: 60, min: 10, max: 200, step: 5,
   }),
+  raidsHeldOnly: bool({
+    group: "pastoralists",
+    label: "raids unsettle only held land",
+    doc: "Raids feed insecurity only on land a polity holds: on unclaimed margins nobody is defending anything, so farmers there take the loss in surplus but don't turn to herding for it. Under test",
+    def: false,
+  }),
   raidMax: num({
     group: "pastoralists",
     label: "most surplus a raid takes",

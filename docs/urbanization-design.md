@@ -59,6 +59,19 @@ Phase 6 can later spread G by contact.
 
 On by default: `landPressure`, `cityMemory`, reach from `reachFloorKm` 20 to `adminReachKm` 35 km, spill 250 km. Reach ramp retired. Sections below keep the switch names they were built under; `reachStartKm` is now `reachFloorKm`. Current numbers: [STATUS.md](STATUS.md).
 
+## Held-land raids and the Kura plain (Nov 1)
+
+`raidsHeldOnly` (off): raids feed insecurity only on held land. 6 seeds, years 1000–2750; first 10,000 is a median run year:
+
+| | Levant worst fall | Levant cities 1,000+ | Kura highland cities | First 10,000: alluvium, N Meso, Kura plain |
+| --- | --- | --- | --- | --- |
+| Today | 50% | 3.1 | 0.2 | 212, 500, 612 |
+| Held-land raids | 38% | 4.3 | 0.9 | 287, 1,025, 738 |
+
+The Kura–Araxes lead sits entirely on the plain (below 300 m): 89% of its farmers under a state, 3.6% raided, 5% herders, 5.1 cities; the highlands around it: 11%, 5.5%, 27%, 0.2. The plain has 203 flat cells with Jezira-level yield and no soil term.
+
+Why it didn't urbanize (from memory, unchecked): saline soils with a high water table, winter pasture for mountain herders, and few trade routes. What-if on the map only (scratch, 6 seeds), plain's cells as playa: at 0.5 (which also stops irrigation there) first 10,000 never, 2.2 cities; at 0.75, 0.1 cities and 23% under a state. Candidates: a soil-salinity map layer from real data, applied everywhere; transhumance (high pasture usable only in summer); trade (Phase 4).
+
 ## Adopted: memory delay (Nov 1, Jack)
 
 Jack's maps showed Anatolia and the Levant never coming online. Every standing city closes its gap to the strongest (G′ − G) exp(−km / `memoryContactKm`) over ~memoryYears, and its memory never falls. Distance sets when know-how arrives, not how much. Defaults: contact 250 km, `memorySpillKm` 500. The spill matters most, since most small capitals are not cities and read it directly. Reach is sensitive: ~4 km more (25 → 29 km) nearly doubles Anatolia's share under a state.
