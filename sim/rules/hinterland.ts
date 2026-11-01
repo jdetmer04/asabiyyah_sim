@@ -38,7 +38,7 @@ export function spilledMemory(ctx: SimContext, config: SimConfig, cell: number):
   return best;
 }
 
-/** With memoryDelay, the strongest pull on a city of memory G: (G' - G) exp(-km / memoryContactKm) over standing cities. */
+/** The strongest pull on a city of memory G: (G' - G) exp(-km / memoryContactKm) over standing cities. */
 export function memoryPull(ctx: SimContext, config: SimConfig, cell: number, G: number): number {
   const { grid, map } = ctx;
   const [x0, y0] = cellCenter(grid, cell);

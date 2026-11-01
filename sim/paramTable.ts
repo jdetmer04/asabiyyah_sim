@@ -386,7 +386,7 @@ export const PARAMS = {
   cityMemory: bool({
     group: "polities",
     label: "city memory sets reach",
-    doc: "A polity's reach runs from reachFloorKm to adminReachKm with its capital's memory G, which follows min(1, power / memoryFullPower) over ~memoryYears: institutions lag the state that feeds them and outlive its dynasty in the city (Ur 2014)",
+    doc: "A polity's reach runs from reachFloorKm to adminReachKm with its capital's memory G, which rises toward min(1, power / memoryFullPower) over ~memoryYears and never falls while the city stands: institutions lag the state that feeds them and outlive its dynasty (Ur 2014)",
     def: true,
   }),
   memoryYears: num({
@@ -398,19 +398,13 @@ export const PARAMS = {
   memorySpillKm: num({
     group: "polities",
     label: "city memory spillover (km)",
-    doc: "A capital also draws on standing cities' memory, G exp(-km / this), the strongest one counting: new states near old cities start with their know-how. 0 = off",
-    def: 250, min: 0, max: 500, step: 10,
-  }),
-  memoryDelay: bool({
-    group: "polities",
-    label: "distance delays city memory (doesn't shrink it)",
-    doc: "Every standing city closes its gap to the strongest pull (G' - G) exp(-km / memoryContactKm) over ~memoryYears, and memory only falls when a city is lost: distance sets when know-how arrives, not how much (Phase 6, early). Under test",
-    def: false,
+    doc: "A capital also draws on standing cities' memory, G exp(-km / this), the strongest one counting: a state whose capital isn't yet a city borrows know-how from nearby. 0 = off",
+    def: 500, min: 0, max: 500, step: 10,
   }),
   memoryContactKm: num({
     group: "polities",
     label: "city memory contact scale (km)",
-    doc: "With the delay on, a city this far from a stronger one takes e times as long to learn from it",
+    doc: "Every standing city closes its gap to the strongest pull (G' - G) exp(-km / this) over ~memoryYears: a city this far from a stronger one takes e times as long to learn from it (Phase 6, early)",
     def: 250, min: 20, max: 500, step: 10,
   }),
   memoryFullPower: num({

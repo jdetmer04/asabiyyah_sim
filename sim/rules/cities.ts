@@ -3,7 +3,7 @@ import type { City, SimContext } from "../state";
 import type { EventLog } from "../events";
 import { nucleationShare } from "./nucleation";
 import { moveCapitals } from "./persistence";
-import { memoryPull, spilledMemory } from "./hinterland";
+import { memoryPull } from "./hinterland";
 import { collectTribute, type Dest } from "./tribute";
 import { buildWalls } from "./walls";
 import { FOOD_PER_PERSON, URBAN_GROWTH } from "../constants";
@@ -25,10 +25,9 @@ import { FOOD_PER_PERSON, URBAN_GROWTH } from "../constants";
  *   either is abandoned: its people rejoin the cell's farmers, its walls go,
  *   and its record stays (abandonedYear).
  * - Walls follow tribute and the catchment's insecurity (walls.ts, `walls`).
- * - City memory (`cityMemory`): a capital's follows its state's power over
- *   ~memoryYears and sets the state's reach (hinterland.ts); it stays in the
- *   city when the state falls. With `memoryDelay` every city also learns from
- *   stronger ones, slower with distance, and memory never falls.
+ * - City memory (`cityMemory`): a capital's rises with its state's power over
+ *   ~memoryYears and sets the state's reach (hinterland.ts). Every city also
+ *   learns from stronger ones, slower with distance; memory never falls.
  *
  * Tribute is surplus that nothing else uses (S = sigma Y, the set-aside), so
  * rural people are untouched. Cities alone affect no other rule; with walls
@@ -91,12 +90,9 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
     if (config.cityMemory) {
       const G = city.memory ?? 0;
       const holder = city.holder ? polities[city.holder - 1] : null;
-      // A capital's memory follows its state's power; a provincial or unclaimed city keeps what it has.
-      const rate = 1 - Math.exp(-config.fieldInterval / config.memoryYears);
-      // With the delay, memory only rises: from its own state's power, and from stronger cities, slower with distance.
-      if (config.memoryDelay) city.memory = G + (Math.max(holder && holder.center === city.cell ? Math.min(1, holder.power / config.memoryFullPower) - G : 0, memoryPull(ctx, config, city.cell, G), 0)) * rate;
-      else if (holder && holder.center === city.cell) city.memory = G + (Math.max(Math.min(1, holder.power / config.memoryFullPower), spilledMemory(ctx, config, city.cell)) - G) * rate;
-      else city.memory = G;
+      // Memory only rises: from its own state's power, and from stronger cities, slower with distance.
+      const own = holder && holder.center === city.cell ? Math.min(1, holder.power / config.memoryFullPower) - G : 0;
+      city.memory = G + Math.max(own, memoryPull(ctx, config, city.cell, G), 0) * (1 - Math.exp(-config.fieldInterval / config.memoryYears));
     }
     residents[city.cell] = d?.residents ?? 0;
     // A city that has shrunk below cityAbandonMin and can't grow back is abandoned: its people farm again.

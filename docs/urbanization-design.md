@@ -59,9 +59,9 @@ Phase 6 can later spread G by contact.
 
 On by default: `landPressure`, `cityMemory`, reach from `reachFloorKm` 20 to `adminReachKm` 35 km, spill 250 km. Reach ramp retired. Sections below keep the switch names they were built under; `reachStartKm` is now `reachFloorKm`. Current numbers: [STATUS.md](STATUS.md).
 
-## Built: memory delay (Nov 1)
+## Adopted: memory delay (Nov 1, Jack)
 
-Jack's maps showed Anatolia and the Levant never coming online. `memoryDelay` (off): every standing city closes its gap to the strongest (G′ − G) exp(−km / `memoryContactKm`) over ~memoryYears, and its memory never falls. Distance sets when know-how arrives, not how much. Run with contact 250 km and `memorySpillKm` 500. The spill matters most, since most small capitals are not cities and read it directly. Reach is sensitive: ~4 km more (25 → 29 km) nearly doubles Anatolia's share under a state.
+Jack's maps showed Anatolia and the Levant never coming online. Every standing city closes its gap to the strongest (G′ − G) exp(−km / `memoryContactKm`) over ~memoryYears, and its memory never falls. Distance sets when know-how arrives, not how much. Defaults: contact 250 km, `memorySpillKm` 500. The spill matters most, since most small capitals are not cities and read it directly. Reach is sensitive: ~4 km more (25 → 29 km) nearly doubles Anatolia's share under a state.
 
 | 4 seeds, year 2500 | Under a state | Cities of 1,000+ | Mean reach |
 | --- | --- | --- | --- |

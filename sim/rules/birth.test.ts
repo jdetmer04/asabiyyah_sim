@@ -40,9 +40,9 @@ describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", ()
     expect(run(200)).toBeGreaterThanOrEqual(run(0) - 0.2);
   });
 
-  it("with the delay, memory reaches far cities later, not weaker, and never falls", () => {
+  it("memory reaches far cities later, not weaker, and never falls", () => {
     const map = makeTestMap(32, 24);
-    const sim = init(map, { memoryDelay: true, memoryYears: 50, memoryFullPower: 200, memoryContactKm: 100 }, 5);
+    const sim = init(map, { memoryYears: 50, memoryFullPower: 200, memoryContactKm: 100 }, 5);
     const seen = new Map<number, number>();
     for (let t = 0; t < 120; t++) {
       sim.step(10);

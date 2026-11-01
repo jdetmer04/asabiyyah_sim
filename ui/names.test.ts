@@ -111,8 +111,10 @@ describe("polity names on a run", () => {
 
   it("gives the same names when the log is replayed in pieces (as after a seek)", () => {
     const again = new PolityNames(grid, cells);
-    for (let k = 0; k <= events.length; k += 37) again.sync(events.slice(0, k), cities, capitalOf);
-    again.sync(events, cities, capitalOf);
+    // At each cut a living polity's capital is the one it had then, not today's: its seat if it hasn't moved yet.
+    const then = (id: number) => names.get(id)?.seat ?? -1;
+    for (let k = 0; k <= events.length; k += 37) again.sync(events.slice(0, k), cities, then);
+    again.sync(events, cities, then);
     for (const p of sim.state.polities) expect(again.name(p.id)).toBe(names.name(p.id));
   });
 });
