@@ -22,17 +22,6 @@ export interface Kernel {
   odd: Float64Array;
 }
 
-/**
- * Administrative reach lambda (km) in `year`: adminReachKm, or with the reach
- * ramp a straight line up to it from reachStartKm, whole km so founding's
- * kernels stay few.
- */
-export function reachKm(config: SimConfig, year: number): number {
-  if (!config.reachRamp) return config.adminReachKm;
-  const t = Math.min(1, year / config.reachRampYears);
-  return Math.round(config.reachStartKm + (config.adminReachKm - config.reachStartKm) * t);
-}
-
 /** Know-how a capital at `cell` draws from standing cities: the strongest G exp(-km / memorySpillKm); 0 with spillover off. */
 export function spilledMemory(ctx: SimContext, config: SimConfig, cell: number): number {
   const km = config.memorySpillKm;
@@ -49,13 +38,13 @@ export function spilledMemory(ctx: SimContext, config: SimConfig, cell: number):
   return best;
 }
 
-/** Polity p's reach (km): with cityMemory, from reachStartKm to adminReachKm with its capital's memory; else reachKm. */
+/** Polity p's reach (km): with cityMemory, from reachFloorKm to adminReachKm with its capital's memory; else adminReachKm. */
 export function polityReachKm(ctx: SimContext, config: SimConfig, p: Polity): number {
   const s = ctx.state;
-  if (!config.cityMemory) return reachKm(config, s.year);
+  if (!config.cityMemory) return config.adminReachKm;
   const id = s.cityAt[p.center];
   const G = Math.max(id ? (s.cities[id - 1].memory ?? 0) : 0, spilledMemory(ctx, config, p.center));
-  return config.reachStartKm + (config.adminReachKm - config.reachStartKm) * G;
+  return config.reachFloorKm + (config.adminReachKm - config.reachFloorKm) * G;
 }
 
 const kernels = new Map<string, Kernel>();

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../config";
 import { init } from "../index";
 import { makeTestMap } from "../testMap";
-import { reachKm } from "./hinterland";
 import { pressureShare } from "./production";
 
 describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", () => {
@@ -12,14 +11,6 @@ describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", ()
     expect(pressureShare(on, 1, 95, 100)).toBe(1);
     expect(pressureShare(on, 1, 10, 0)).toBe(0);
     expect(pressureShare({ ...on, landPressure: false }, 1, 1, 100)).toBe(1);
-  });
-
-  it("the reach ramp runs from reachStartKm to adminReachKm, in whole km", () => {
-    const on = { ...defaultConfig, reachRamp: true, reachStartKm: 10, adminReachKm: 30, reachRampYears: 750 };
-    expect(reachKm(on, 0)).toBe(10);
-    expect(reachKm(on, 375)).toBe(20);
-    expect(reachKm(on, 2000)).toBe(30);
-    expect(reachKm({ ...on, reachRamp: false }, 0)).toBe(30);
   });
 
   it("a shorter food haul feeds cities less, and off it tribute follows the reach", () => {

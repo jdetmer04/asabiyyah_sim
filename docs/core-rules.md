@@ -194,7 +194,7 @@ A cell's total outflow in one year is capped at a fixed share of its people (add
 
 ### Rule 3 — Polity formation and power projection
 
-> **Revised (Nov 1, Jack).** λ no longer does every job. Founding pools surplus over hinterlandKm; tribute decays over haulKm (`foodHaul`); only power projection uses the administrative reach. Under test, off: `landPressure` (founding and tribute read S × min(1, (P/K) / pressureFull)), `reachRamp` and `cityMemory` (λ per polity, from its capital's memory). [urbanization-design.md](urbanization-design.md).
+> **Revised (Nov 1, Jack).** λ no longer does every job. Founding pools surplus over hinterlandKm; tribute decays over haulKm (`foodHaul`); only power projection uses the administrative reach. Also on (Nov 1, Jack): `landPressure` (founding and tribute read S × min(1, (P/K) / pressureFull)) and `cityMemory` (λ per polity, from `reachFloorKm` to `adminReachKm` with its capital's memory). [urbanization-design.md](urbanization-design.md).
 
 An unclaimed cell whose surplus exceeds a threshold θ may found a polity, with yearly probability p × (S − θ)/θ. A polity's power is the cohesion-weighted surplus it extracts, projected outward with exponential decay over cost-distance from its center.
 
@@ -275,7 +275,7 @@ This lets power reach far up and down a valley while dropping off fast into the 
 ### Scale: costs and amounts per km, not per hex
 
 > **Revised (Oct 18, 2026).** Originally every movement cost and λ was "per hex", and θ, R₀ were amounts per cell, so the 10 km Mesopotamia tuning didn't carry over to the 15 km Near East map. Now:
-> - **Distances are in km of flat land.** One flat step costs hexKm, slope and marsh terms multiply that (they slow travel per km), and λ (`adminReachKm`, 30), a river crossing (`riverCrossKm`, 200) and boarding (`riverBoardKm`, 20) are fixed distances. River travel (`riverTravelCost`) is a rate per km. Internally the sim counts in units of 10 km, so the 10 km map does exactly the arithmetic it did before: results there are bit-identical.
+> - **Distances are in km of flat land.** One flat step costs hexKm, slope and marsh terms multiply that (they slow travel per km), and λ (`adminReachKm`, 35 at full city memory), a river crossing (`riverCrossKm`, 200) and boarding (`riverBoardKm`, 20) are fixed distances. River travel (`riverTravelCost`) is a rate per km. Internally the sim counts in units of 10 km, so the 10 km map does exactly the arithmetic it did before: results there are bit-identical.
 > - **Area amounts are per 10 km hex** (86.6 km²) and scale with cell area: θ (founding needs S > θ·a and its yearly probability is a times higher, so founding per km² doesn't depend on hex size; a breakaway group needs θ·a), R₀, and the irrigation decay (0.6 per 10 km).
 > - **ρ P A stays per cell**: R_j is the resistance of the cell's own people, as the spec writes it. Dividing it by cell area as well (the "fully invariant" choice) was tried. On the Mesopotamia box rebuilt at 15 km, polities then hardly ever split: 7.6 births per century against 51.6 at 10 km, rivers as frontiers 4/12. The reason is that the asabiyya frontier is one hex wide, so 50% wider in km, and a polity two or three hexes across is all frontier. With ρPA per cell, the same 15 km box gives 40 births per century and, on held-out seeds 13–36, 24/24, 22/24, 17/24, 24/24 and 15/24 on the five Mesopotamia targets (10 km: 24, 24, 18, 24, 23). Rivers as frontiers is the one that doesn't transfer well.
 > - **Slope** is measured by the pipeline at a fixed 1.25 km on every map (at hex/8, the 15 km grid read ~12% flatter on the same ground), so slope parameters carry over unchanged.
@@ -377,7 +377,7 @@ Learned in Phase 2 (Oct 21, 2026); they decide how any new mechanism will play o
 | m | Migration rate |
 | θ, p | Surplus threshold and probability for founding a polity |
 | τ | Extraction rate (a constant, 1: `sim/constants.ts`) |
-| λ | Administrative reach, km of flat land (`adminReachKm`) |
+| λ | Administrative reach, km of flat land (`reachFloorKm` to `adminReachKm`, with city memory) |
 | ρ | Local resistance per cohesive person |
 | R₀ | Baseline local resistance (added) |
 | h | Border hysteresis |

@@ -49,11 +49,15 @@ What it means:
 One λ was doing three jobs. Separate them, then let reach grow from cities, not a clock:
 1. Food haul: tribute on its own short distance. Done, below.
 2. The founding pool on a fixed hinterland scale, apart from reach. Done, below.
-3. City memory G (0..1, per city) replaces the reach ramp: λ_k = λ₀ + (λ_max − λ₀) G of the capital. Not on the polity: cities outlive states. Not current size: range is already λ ln(Power / floor), so that would square the feedback. As built, G follows the state's power with a lag, not the city's people; see below. Partly done.
+3. City memory G (0..1, per city) replaces the reach ramp (adopted Nov 1): λ_k = λ₀ + (λ_max − λ₀) G of the capital. Not on the polity: cities outlive states. Not current size: range is already λ ln(Power / floor), so that would square the feedback. As built, G follows the state's power with a lag, not the city's people; see below. Done.
 4. Revisit canals (a high natural share; Pournelle 2003), then land pressure on power.
 5. Compare with Reba et al.'s city counts.
 
 Phase 6 can later spread G by contact.
+
+## Adopted: land pressure and city memory (Nov 1, Jack)
+
+On by default: `landPressure`, `cityMemory`, reach from `reachFloorKm` 20 to `adminReachKm` 35 km, spill 250 km. Reach ramp retired. Sections below keep the switch names they were built under; `reachStartKm` is now `reachFloorKm`. Current numbers: [STATUS.md](STATUS.md).
 
 ## Built: memory spillover (Nov 1)
 

@@ -20,7 +20,7 @@ describe("Rule 2 population", () => {
 
   it("settles near total carrying capacity", () => {
     const map = makeTestMap(32, 24);
-    const sim = init(map, { ...STATIC, migrationRate: 0 }, 1);
+    const sim = init(map, { ...STATIC, landPressure: false, cityMemory: false, migrationRate: 0 }, 1);
     sim.step(2000);
     const x = capacityPerLabor(defaultConfig);
     let K = 0;

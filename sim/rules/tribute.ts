@@ -1,7 +1,6 @@
 import type { SimConfig } from "../config";
 import type { Polity, SimContext } from "../state";
 import { citySize } from "./cities";
-import { reachKm } from "./hinterland";
 import { capacityPerLabor, pressureShare } from "./production";
 import { COST_UNIT_KM } from "./movement";
 import { costSearch } from "./search";
@@ -54,7 +53,7 @@ export function collectTribute(ctx: SimContext, config: SimConfig, p: Polity, he
   const { owner, S, P, cityAt, catchment, insecurity } = s;
   const commute = config.commuteKm / COST_UNIT_KM;
   // Grain travels its own distance (foodHaul); otherwise as far as orders do.
-  const lambda = (config.foodHaul ? config.haulKm : reachKm(config, s.year)) / COST_UNIT_KM;
+  const lambda = (config.foodHaul ? config.haulKm : config.adminReachKm) / COST_UNIT_KM;
   const { label } = ctx.scratch;
   const x = capacityPerLabor(config);
   const { L } = ctx.statics;

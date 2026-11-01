@@ -93,7 +93,7 @@ describe("Rule 3 projection", () => {
 
 describe("projection distances", () => {
   it("are close to Euclidean on flat land (12-neighbour moves)", () => {
-    const { map, grid, ctx, cfg } = setup({ riverCrossKm: 0, riverNavMinFlow: 1e9 });
+    const { map, grid, ctx, cfg } = setup({ cityMemory: false, riverCrossKm: 0, riverNavMinFlow: 1e9 });
     const center = Math.floor(map.height / 2) * map.width + Math.floor(map.width / 2);
     ctx.state.polities[0].center = center;
     ctx.state.polities[0].power = 1e9;

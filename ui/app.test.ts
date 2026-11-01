@@ -86,7 +86,7 @@ describe("the app on the synthetic map", () => {
   it("plays, and fills the leaders, the chronicle and the place panel", async () => {
     $<HTMLSelectElement>("#speed").value = "5@0"; // fastest: 5 years a frame
     $<HTMLButtonElement>("#play").click();
-    await until(() => Number(/year (\d+)/.exec($("#year").textContent!)?.[1] ?? 0) >= 150);
+    await until(() => Number(/year (\d+)/.exec($("#year").textContent!)?.[1] ?? 0) >= 500);
     $<HTMLButtonElement>("#play").click();
     expect($("#board").textContent).not.toContain("Nothing yet");
     for (const tab of ["cities", "records", "polities"]) {
