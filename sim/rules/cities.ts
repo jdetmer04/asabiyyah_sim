@@ -24,6 +24,9 @@ import { FOOD_PER_PERSON, URBAN_GROWTH } from "../constants";
  *   either is abandoned: its people rejoin the cell's farmers, its walls go,
  *   and its record stays (abandonedYear).
  * - Walls follow tribute and the catchment's insecurity (walls.ts, `walls`).
+ * - City memory (`cityMemory`): a capital's follows its state's power over
+ *   ~memoryYears and sets the state's reach (hinterland.ts); it stays in the
+ *   city when the state falls.
  *
  * Tribute is surplus that nothing else uses (S = sigma Y, the set-aside), so
  * rural people are untouched. Cities alone affect no other rule; with walls
@@ -83,6 +86,13 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
     city.tribute = d?.tribute ?? 0;
     const target = city.tribute / c;
     urban[city.cell] += (target - urban[city.cell]) * relax;
+    if (config.cityMemory) {
+      const G = city.memory ?? 0;
+      const holder = city.holder ? polities[city.holder - 1] : null;
+      // A capital's memory follows its state's power; a provincial or unclaimed city keeps what it has.
+      if (holder && holder.center === city.cell) city.memory = G + (Math.min(1, holder.power / config.memoryFullPower) - G) * (1 - Math.exp(-config.fieldInterval / config.memoryYears));
+      else city.memory = G;
+    }
     residents[city.cell] = d?.residents ?? 0;
     // A city that has shrunk below cityAbandonMin and can't grow back is abandoned: its people farm again.
     if (citySize(s, city.cell) < config.cityAbandonMin && target < config.cityAbandonMin) {

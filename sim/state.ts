@@ -43,6 +43,8 @@ export interface City {
   tribute: number;
   /** Year it was abandoned (shrank below cityAbandonMin), or null while it stands */
   abandonedYear: number | null;
+  /** City memory (cities.ts), 0..1: its institutions, built up by its people; set only with cityMemory on */
+  memory?: number;
 }
 
 /** Static fields derived from the map and config (recomputed when config changes). */

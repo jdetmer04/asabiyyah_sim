@@ -1,6 +1,7 @@
 import type { SimConfig } from "../config";
 import type { HexGrid } from "../grid";
 import type { WorldMap } from "../map";
+import type { DynamicState, Polity } from "../state";
 
 /**
  * Hinterland surplus (how founding works): the surplus a
@@ -30,6 +31,14 @@ export function reachKm(config: SimConfig, year: number): number {
   if (!config.reachRamp) return config.adminReachKm;
   const t = Math.min(1, year / config.reachRampYears);
   return Math.round(config.reachStartKm + (config.adminReachKm - config.reachStartKm) * t);
+}
+
+/** Polity p's reach (km): with cityMemory, from reachStartKm to adminReachKm with its capital's memory; else reachKm. */
+export function polityReachKm(s: DynamicState, config: SimConfig, p: Polity): number {
+  if (!config.cityMemory) return reachKm(config, s.year);
+  const id = s.cityAt[p.center];
+  const G = id ? (s.cities[id - 1].memory ?? 0) : 0;
+  return config.reachStartKm + (config.adminReachKm - config.reachStartKm) * G;
 }
 
 const kernels = new Map<string, Kernel>();

@@ -13,7 +13,7 @@ import { tick } from "./tick";
 import { applyCanals } from "./rules/canals";
 import { EXTRACTION_RATE } from "./constants";
 import { capacityPerLabor, coastKm, pressureShare, thermalFactor } from "./rules/production";
-import { reachKm } from "./rules/hinterland";
+import { polityReachKm, reachKm } from "./rules/hinterland";
 import type { HexGrid } from "./grid";
 
 export type { SimConfig } from "./config";
@@ -86,7 +86,7 @@ export interface CellInfo {
   riverAccess: number;
   /** Land pressure: the share of this cell's surplus that can be taken; null with it off */
   pressure: number | null;
-  /** Administrative reach this year, km; null without the reach ramp */
+  /** Administrative reach here this year, km: the owner's with city memory, else the ramp's; null otherwise */
   reachKm: number | null;
   /** Canals (canals.ts): built irrigation access, its ceiling (riverAccess) and the natural share it never falls below; null with canals off or off river land */
   canals: { built: number; ceiling: number; start: number } | null;
@@ -232,7 +232,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         L: ctx.statics.L[cell],
         riverAccess: ctx.statics.riverAccess[cell],
         pressure: cfg.landPressure ? pressureShare(cfg, capacityPerLabor(cfg), s.P[cell], ctx.statics.L[cell]) : null,
-        reachKm: cfg.reachRamp ? reachKm(cfg, s.year) : null,
+        reachKm: cfg.cityMemory ? (s.owner[cell] ? Math.round(polityReachKm(s, cfg, s.polities[s.owner[cell] - 1])) : null) : cfg.reachRamp ? reachKm(cfg, s.year) : null,
         canals: cfg.canals && s.canals && ctx.statics.riverAccess[cell] > 0 ? { built: s.canals[cell], ceiling: ctx.statics.riverAccess[cell], start: ctx.statics.access0[cell] } : null,
         P: s.P[cell],
         S: s.S[cell],

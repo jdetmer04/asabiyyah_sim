@@ -194,7 +194,7 @@ A cell's total outflow in one year is capped at a fixed share of its people (add
 
 ### Rule 3 — Polity formation and power projection
 
-> **Revised (Nov 1, Jack).** λ no longer does every job. Founding pools surplus over hinterlandKm; tribute decays over haulKm (`foodHaul`); only power projection uses the administrative reach. Under test, off: `landPressure` (founding and tribute read S × min(1, (P/K) / pressureFull)) and `reachRamp`. [urbanization-design.md](urbanization-design.md).
+> **Revised (Nov 1, Jack).** λ no longer does every job. Founding pools surplus over hinterlandKm; tribute decays over haulKm (`foodHaul`); only power projection uses the administrative reach. Under test, off: `landPressure` (founding and tribute read S × min(1, (P/K) / pressureFull)), `reachRamp` and `cityMemory` (λ per polity, from its capital's memory). [urbanization-design.md](urbanization-design.md).
 
 An unclaimed cell whose surplus exceeds a threshold θ may found a polity, with yearly probability p × (S − θ)/θ. A polity's power is the cohesion-weighted surplus it extracts, projected outward with exponential decay over cost-distance from its center.
 

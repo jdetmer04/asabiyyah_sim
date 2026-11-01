@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../config";
 import { init } from "../index";
 import { makeTestMap } from "../testMap";
-import { reachKm } from "./hinterland";
+import { polityReachKm, reachKm } from "./hinterland";
 import { pressureShare } from "./production";
 
 describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", () => {
@@ -31,6 +31,20 @@ describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", ()
     };
     expect(urban({ foodHaul: true, haulKm: 8 })).toBeLessThan(urban({ foodHaul: true, haulKm: 60 }));
     expect(urban({ foodHaul: false, haulKm: 8 })).toBe(urban({ foodHaul: false, haulKm: 60 }));
+  });
+
+  it("city memory grows with its state's power and sets its polity's reach", () => {
+    const map = makeTestMap(32, 24);
+    const sim = init(map, { cityMemory: true, memoryYears: 100, memoryFullPower: 200 }, 5);
+    sim.step(500);
+    const s = sim.state;
+    const c = s.cities.find((x) => x.abandonedYear === null && (x.memory ?? 0) > 0.05);
+    expect(c).toBeDefined();
+    expect(c!.memory).toBeLessThanOrEqual(1);
+    const p = { id: 1, center: c!.cell, birthYear: 0, parentId: 0, deathYear: null, power: 1 };
+    const cfg = sim.config;
+    expect(polityReachKm(s, cfg, p)).toBeCloseTo(cfg.reachStartKm + (cfg.adminReachKm - cfg.reachStartKm) * c!.memory!);
+    expect(init(map, {}, 5).state.cities.length).toBe(0);
   });
 
   it("land pressure holds founding back on sparse land", () => {

@@ -49,11 +49,41 @@ What it means:
 One λ was doing three jobs. Separate them, then let reach grow from cities, not a clock:
 1. Food haul: tribute on its own short distance. Done, below.
 2. The founding pool on a fixed hinterland scale, apart from reach. Done, below.
-3. City memory G (0..1, per city) replaces the reach ramp: it grows with the people a city feeds, falls with sacks, and λ_k = λ₀ + (λ_max − λ₀) G of the capital. Not on the polity: cities outlive states. Not current size: range is already λ ln(Power / floor), so that would square the feedback. The haul caps city size, which keeps the first city's lead bounded.
+3. City memory G (0..1, per city) replaces the reach ramp: λ_k = λ₀ + (λ_max − λ₀) G of the capital. Not on the polity: cities outlive states. Not current size: range is already λ ln(Power / floor), so that would square the feedback. As built, G follows the state's power with a lag, not the city's people; see below. Partly done.
 4. Revisit canals (a high natural share; Pournelle 2003), then land pressure on power.
 5. Compare with Reba et al.'s city counts.
 
 Phase 6 can later spread G by contact.
+
+## Built: city memory (Nov 1)
+
+`cityMemory` (off), `memoryYears` 400, `memoryFullPower` 3,000: a city gets G (0..1). A capital's G moves toward min(1, Power / full) over ~400 years; other cities keep theirs, so a new state in an old city starts ahead. A polity's λ = reachStartKm + (adminReachKm − reachStartKm) G. Inspector line; cost none measurable (68 years/s). Land pressure on in every row below.
+
+| Step | Reach | Result (8 seeds unless noted) |
+| --- | --- | --- |
+| G from city people | 10→30 km | **Trap:** 741 polities at year 750. Small polities can't hold land to feed a city, so they never gain reach |
+| G from city people | 20→40 km | Trap gone; **Egypt 0/24**, unified on only 13 seeds: small cities in a long state never build reach ("civilization without cities") |
+| G from state power | 20→40 km, full 3,000 | Egypt first year 225, spell 375, but alluvium spell 500 |
+| G from state power | 20→30 km, full 3,000 | Egypt never unifies (median): reach too short for the valley |
+| G from state power | **25→35 km, full 3,000** | Best; below |
+
+Seeds 13–36, against the ramp with the fixed pool (`pool30-24`, `mem2-24`):
+
+| Measure | Ramp | City memory |
+| --- | --- | --- |
+| Polities at year 300 (8 seeds) | 171 | 65 |
+| City-states first | 24/24 | **17/24** |
+| Consolidation | 23/24 | 22/24 |
+| Egypt unifies easily | 8/24 | 11/24 |
+| Stasis | 23/24 | 24/24 (18.7%) |
+| State lifetimes, seeds | 24/24 | 24/24 (1.19, against 1.36) |
+| Egypt first unified / spell | 1,438 / 175 y | 250 / 300 y |
+| Alluvium first over half / spell | 1,163 / 150 y | 450 / 250 y |
+| Alluvium cities ≥ 1,000 at first unification | n/a | 10.5 (mean from 3000 BCE: 20) |
+
+- **Removes the clock and the polity spike,** and the people-to-state change fixes Egypt's cause. Size-driven memory was wrong for the reason the history says.
+- **Not ready to replace the ramp:** the floor of 25 km is what avoids the trap, and it leaves almost no short-reach phase. So states unify too early (Egypt ~3500 BCE, not ~3100; the alluvium ~3300 BCE) and the alluvium unifies before many cities exist, which is what costs *City-states first*.
+- **What's needed:** a low floor without the trap. Candidates, in order: memory that spills to neighbouring new capitals (the Phase 6 contact idea, early); floor rising with the capital's local hinterland, not its state; a slower `memoryYears`.
 
 ## Built: the founding pool's own scale (Nov 1)
 

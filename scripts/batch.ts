@@ -64,6 +64,7 @@ export const ABLATIONS: { name: string; what: string; tier: "doubt" | "adopted" 
   { name: "baseline", what: "everything on", tier: "doubt", config: {} },
   { name: "with land pressure", what: "founding and tribute read surplus times P/K (under test, off by default)", tier: "doubt", config: { landPressure: true } },
   { name: "with reach ramp", what: "administrative reach grows from 10 km over 750 years (under test, off by default)", tier: "doubt", config: { reachRamp: true } },
+  { name: "with city memory", what: "a polity's reach grows with its capital's memory, not a clock (under test, off by default)", tier: "doubt", config: { cityMemory: true } },
   { name: "with canals", what: "canals built over time from canalStart of river access (under test, off by default)", tier: "doubt", config: { canals: true } },
   { name: "no food haul", what: "tribute decays over the administrative reach, not haulKm", tier: "adopted", config: { foodHaul: false } },
   { name: "no culture dynamics", what: "the year-0 culture map never changes (still keys frontiers)", tier: "doubt", config: { culture: false } },

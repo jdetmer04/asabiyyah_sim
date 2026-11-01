@@ -383,6 +383,24 @@ export const PARAMS = {
     doc: "Cost-distance scale of tribute with the food haul on; rivers are cheaper, so river land hauls further",
     def: 20, min: 5, max: 60, step: 1,
   }),
+  cityMemory: bool({
+    group: "polities",
+    label: "city memory sets reach",
+    doc: "A polity's reach runs from reachStartKm to adminReachKm with its capital's memory G, which follows min(1, power / memoryFullPower) over ~memoryYears: institutions lag the state that feeds them and outlive its dynasty in the city (Ur 2014). Overrides the reach ramp",
+    def: false,
+  }),
+  memoryYears: num({
+    group: "polities",
+    label: "years for city memory to build",
+    doc: "T: city memory closes 1 - 1/e of its gap to the target in this many years, up or down",
+    def: 400, min: 50, max: 2000, step: 50,
+  }),
+  memoryFullPower: num({
+    group: "polities",
+    label: "state power for full memory",
+    doc: "A capital builds toward full memory under a state of this much power or more",
+    def: 3000, min: 500, max: 100000, step: 500,
+  }),
   reachRamp: bool({
     group: "polities",
     label: "administrative reach grows over time",

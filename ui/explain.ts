@@ -86,6 +86,7 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
     out.push(`<p>Sends its tribute to ${cityRef(c.feeds.id, c.feeds.cell)} (${fmtBig(c.feeds.urban + c.feeds.residents)} people).</p>`);
   }
 
+  if (c.city?.memory !== undefined) out.push(`<p>City memory: <b>${c.city.memory.toFixed(2)}</b> <span class="muted">(institutions built under its state; as a capital it sets the state's reach)</span>.</p>`);
   const ly = c.layers;
   const parts = [
     ly.cold !== null && ly.cold < 0.995 ? `×${ly.cold.toFixed(2)} for a cold season` : "",

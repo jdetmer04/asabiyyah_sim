@@ -2,7 +2,7 @@ import type { SimConfig } from "../config";
 import { hexScale } from "../config";
 import { COST_UNIT_KM } from "./movement";
 import { costSearch } from "./search";
-import { hinterlandAt, kernel, reachKm } from "./hinterland";
+import { hinterlandAt, kernel, polityReachKm } from "./hinterland";
 import { capacityPerLabor, pressureShare } from "./production";
 import type { EventLog } from "../events";
 import { ChangeKind, recordChange, type SimContext } from "../state";
@@ -41,7 +41,6 @@ export function computePower(ctx: SimContext): void {
 export function projectFields(ctx: SimContext, config: SimConfig): void {
   const { owner, proj, polities } = ctx.state;
   const { bestK, bestPi } = ctx.scratch;
-  const lambda = reachKm(config, ctx.state.year) / COST_UNIT_KM;
   const floor = PROJECTION_FLOOR;
   proj.fill(0);
   bestK.fill(0);
@@ -53,6 +52,7 @@ export function projectFields(ctx: SimContext, config: SimConfig): void {
   for (const p of polities) {
     if (p.deathYear !== null || p.power <= floor) continue;
     const k = p.id;
+    const lambda = polityReachKm(ctx.state, config, p) / COST_UNIT_KM;
     source[0] = p.center;
     let left = pending[k];
     costSearch(ctx, k, source, lambda * Math.log(p.power / floor), (u, d) => {
