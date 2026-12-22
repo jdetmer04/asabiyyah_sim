@@ -27,6 +27,7 @@ import { regions as validationRegions } from "../sim/validation";
 import { cultureRegions } from "../ui/chronicle";
 import { SCORE_FROM } from "../sim/constants";
 import { loadMap } from "./hash";
+import { parseConfig, parseSeeds } from "./args";
 
 const root = new URL("..", import.meta.url);
 
@@ -185,11 +186,6 @@ function runWorker(seed: number, years: number, config: object, from: number): S
   return { seed, people, density, urban, firstCity10k, coreCities };
 }
 
-function parseSeeds(spec: string): number[] {
-  const [a, b] = spec.split("-").map(Number);
-  return Array.from({ length: (b ?? a) - a + 1 }, (_, k) => a + k);
-}
-
 const median = (xs: number[]) => {
   const v = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
   if (!v.length) return NaN;
@@ -221,7 +217,7 @@ async function main() {
   const seeds = parseSeeds(arg("seeds") ?? "13-20");
   const years = Number(arg("years") ?? 2750);
   const from = Number(arg("from") ?? SCORE_FROM);
-  const config = arg("config") ?? "{}";
+  const config = JSON.stringify(parseConfig(arg("config") ?? "{}"));
   const label = arg("label") ?? "latest";
   const self = fileURLToPath(import.meta.url);
   const limit = Math.max(1, availableParallelism() - 1);
@@ -244,12 +240,15 @@ async function main() {
   );
   results.sort((a, b) => a.seed - b.seed);
   mkdirSync(new URL("reports/", root), { recursive: true });
-  writeFileSync(new URL(`reports/urbanization-${label}.json`, root), JSON.stringify({ config, years, results }));
-  const mine = results.map((r) => measures(r, years));
+  writeFileSync(new URL(`reports/urbanization-${label}.json`, root), JSON.stringify({ config, years, from, results }));
   const base = arg("compare");
-  const theirs = base
-    ? (JSON.parse(readFileSync(new URL(`reports/urbanization-${base}.json`, root), "utf8")) as { years: number; results: SeedResult[] }).results.map((r) => measures(r, years))
-    : null;
+  const before = base ? (JSON.parse(readFileSync(new URL(`reports/urbanization-${base}.json`, root), "utf8")) as { years: number; from?: number; results: SeedResult[] }) : null;
+  if (before && (before.years !== years || (before.from ?? from) !== from)) throw new Error(`--compare: ${base} ran ${before.years} years, scored from ${before.from ?? "an unrecorded year"}`);
+  // Paired by seed: only the seeds both runs have.
+  const pairs = before ? results.flatMap((r) => before.results.filter((b) => b.seed === r.seed).map((b) => [r, b] as const)) : null;
+  if (pairs && !pairs.length) throw new Error(`--compare: no seeds shared with ${base}`);
+  const mine = (pairs ? pairs.map(([r]) => r) : results).map((r) => measures(r, years));
+  const theirs = pairs ? pairs.map(([, b]) => measures(b, years)) : null;
   console.log(`Urbanization measures, near_east, seeds ${seeds[0]}-${seeds[seeds.length - 1]}, ${years} years, config ${config}`);
   console.log(theirs ? `| Measure | ${base} | this | paired Δ (median) |\n| --- | --- | --- | --- |` : "| Measure | Median | P25 | P75 |\n| --- | --- | --- | --- |");
   const fmt = (x: number) => (Number.isFinite(x) ? (Math.abs(x) >= 100 ? x.toFixed(0) : x.toFixed(2)) : "–");

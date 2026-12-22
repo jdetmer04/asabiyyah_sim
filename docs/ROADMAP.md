@@ -13,6 +13,7 @@ An **ancient-world history sim**: zero-player, on real terrain, where states, ci
 
 Phases 0–3, the map cleanup and the Oct 22 audit's safe items are done. Jack's direction: keep the sim fast and simple, then proceed down the phases; a design doc goes to Jack before anything big.
 
+0. **Decide the insecurity bug** (Dec 22, [decisions.md](decisions.md), "Pastoralists"): fix and retune, or keep it as the rule. Before anything below, since every later comparison sits on it.
 1. **Walls that matter militarily** (Jack, Oct 22). Idea: a walled city raises the conquest bar for its catchment, not just its own cell; tune ω down first. Expect a big effect on consolidation and city-states. [decisions.md](decisions.md), "Constants and the Oct 22 audit".
 2. **Takeovers that reach the cores.** Look at pasture on the alluvium (`pastureFarmShare`) and at the desert edge (`pastureRainMin`) before adding anything; Jack finds takeovers too rare. Judge with `--compare`.
 3. **Audit leftovers** ([history/2026-10-22-audit.md](history/2026-10-22-audit.md)), small and optional: fold the map modes into variants (33 now, in five picker sections); ablate the `doubt` rows when a decision needs it (nothing decisive on Oct 22). Decided against: a kernel-window helper (the loop is pasted in 4 hot places; a callback form would cost speed for ~20 lines) and sharing sums between `RunRecorder.sample` and `computeStats` (the recorder is 0.6% of a run).

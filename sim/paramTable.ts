@@ -743,7 +743,7 @@ export const PARAMS = {
   outerFrontier: bool({
     group: "pastoralists",
     label: "outer frontier (herders are others)",
-    doc: "Rule 5: unfarmed land with herders counts as a frontier, and a pastoral cell facing a farming one adds livelihoodDistance to cultural distance (the steppe-sown edge is a border between peoples; needs herders on)",
+    doc: "Rule 5: unfarmed land with herders counts as a frontier, and a pastoral cell facing a farming one is a full frontier at any cultural distance (the steppe-sown edge is a border between peoples; needs herders on)",
     def: true,
   }),
   raids: bool({

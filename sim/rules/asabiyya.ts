@@ -23,7 +23,7 @@ import type { SimContext } from "../state";
 export function asabiyya(ctx: SimContext, config: SimConfig): void {
   const { grid, map } = ctx;
   const { owner, A, culture, P, herders } = ctx.state;
-  const herd = config.outerFrontier && herders ? { P, H: herders } : undefined;
+  const herd = config.pastoralists && config.outerFrontier && herders ? { P, H: herders } : undefined;
   const { Ymax } = ctx.statics;
   const steppe = config.offmapSteppe ? map.offmapSteppe : undefined;
   const rA = config.asabiyyaGrowth;

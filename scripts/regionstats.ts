@@ -8,6 +8,7 @@
  */
 import { init } from "../sim/index";
 import { loadMap } from "./hash";
+import { parseConfig } from "./args";
 
 const BOXES: [string, number, number, number, number][] = [
   ["Lower Mesopotamia", 31, 32, 45, 46.5],
@@ -33,7 +34,7 @@ const maxElevation = (name: string) => Number(/below ([\d,]+) m/.exec(name)?.[1]
 const [name = "near_east", seed = "13", year = "1500", config = "{}"] = process.argv.slice(2);
 const map = loadMap(name);
 if (!map.lat || !map.lon) throw new Error("needs a map with lat/lon");
-const sim = init(map, JSON.parse(config), Number(seed));
+const sim = init(map, parseConfig(config), Number(seed));
 sim.step(Number(year));
 const s = sim.state;
 const st = sim.statics;

@@ -49,7 +49,7 @@ export function allegiance(ctx: SimContext, config: SimConfig, log: EventLog): I
     } else if (bestPi[j] > (1 + config.hysteresis + wallTerm(ctx, config, j)) * proj[j]) {
       next[j] = k;
       // War losses (war.ts): the defender's strength in cohesive people, owed by k's heartland.
-      if (config.warCost) {
+      if (config.warCost && config.resistancePerPerson > 0) {
         const price = (config.warCostRate * proj[j] * (1 + wallTerm(ctx, config, j))) / config.resistancePerPerson;
         ctx.state.warDebt[k] = (ctx.state.warDebt[k] ?? 0) + price;
       }

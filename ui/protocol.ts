@@ -60,6 +60,8 @@ export interface Fields {
 export type FromWorker =
   | {
       type: "state";
+      /** The request this answers */
+      to: "init" | "reset" | "step" | "seek" | "setConfig";
       stats: SimStats;
       fields: Fields;
       /** Furthest year computed; the scrubber's range. */
@@ -80,4 +82,6 @@ export type FromWorker =
     }
   /** Sent on init and reset, before the first state: what the run's place names are built from (ui/names.ts). */
   | { type: "world"; seed: number; culture: Float32Array[]; regions: Regions }
-  | { type: "cell"; info: CellInfo };
+  | { type: "cell"; info: CellInfo }
+  /** A request failed; the run can't be trusted to continue */
+  | { type: "error"; message: string };

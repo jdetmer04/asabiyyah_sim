@@ -9,10 +9,11 @@ import { init } from "../sim/index";
 import { createGrid } from "../sim/grid";
 import { RunRecorder, SAMPLE_EVERY, scoreRun } from "../sim/validation";
 import { loadMap } from "./hash";
+import { parseConfig } from "./args";
 
 const [name = "near_east", seed = "13", years = "2000", floor, config = "{}"] = process.argv.slice(2);
 const map = loadMap(name);
-const sim = init(map, JSON.parse(config), Number(seed));
+const sim = init(map, parseConfig(config), Number(seed));
 const rec = new RunRecorder(map, createGrid(map.width, map.height));
 let tSim = 0;
 let tRec = 0;

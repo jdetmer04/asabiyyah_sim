@@ -11,6 +11,8 @@ const ctx = self as unknown as {
   onmessage: ((e: MessageEvent<ToWorker>) => void) | null;
 };
 
+type StateMessage = Extract<FromWorker, { type: "state" }>;
+
 let timeline: Timeline | null = null;
 let map: WorldMap | null = null;
 let config: Partial<SimConfig> = {};
@@ -31,7 +33,7 @@ function sample(): void {
 }
 
 /** A new run: a fresh timeline and record book, sampled at year 0. */
-function start(seed: number): void {
+function start(seed: number, to: "init" | "reset"): void {
   timeline = new Timeline(init(map!, config, seed));
   records = new RecordBook();
   const sim = timeline.sim;
@@ -39,7 +41,7 @@ function start(seed: number): void {
   chronicle = new Chronicler(regions.cultures.length, map!.hexKm, (id) => sim.state.polities[id - 1].birthYear);
   sample();
   postWorld(seed);
-  postState(true);
+  postState(to, true);
 }
 
 /** Posts the run's year-0 culture, which place names are built from, and its culture regions (call right after init or reset). */
@@ -48,8 +50,8 @@ function postWorld(seed: number): void {
   ctx.postMessage({ type: "world", seed, culture: timeline.sim.state.culture.map((c) => c.slice()), regions: regions! });
 }
 
-/** Posts the current state; `replace` resends full events and stats history (after reset or seek). */
-function postState(replace: boolean): void {
+/** Posts the current state, in answer to `to`; `replace` resends full events and stats history (after reset or seek). */
+function postState(to: StateMessage["to"], replace: boolean): void {
   if (!timeline) return;
   const { sim } = timeline;
   const events = timeline.events();
@@ -65,6 +67,7 @@ function postState(replace: boolean): void {
   ctx.postMessage(
     {
       type: "state",
+      to,
       stats: sim.stats(),
       fields,
       maxYear: timeline.maxYear,
@@ -79,16 +82,24 @@ function postState(replace: boolean): void {
 }
 
 ctx.onmessage = (e) => {
-  const msg = e.data;
+  try {
+    handle(e.data);
+  } catch (err) {
+    console.error(err);
+    ctx.postMessage({ type: "error", message: err instanceof Error ? err.message : String(err) });
+  }
+};
+
+function handle(msg: ToWorker): void {
   switch (msg.type) {
     case "init":
       map = msg.map;
       config = { ...msg.config };
-      start(msg.seed);
+      start(msg.seed, "init");
       break;
     case "reset":
       if (!map) return;
-      start(msg.seed);
+      start(msg.seed, "reset");
       break;
     case "step":
       if (!timeline) return;
@@ -97,12 +108,12 @@ ctx.onmessage = (e) => {
         timeline.step(1);
         sample();
       }
-      postState(false);
+      postState("step", false);
       break;
     case "seek":
       if (!timeline) return;
       timeline.seek(msg.year);
-      postState(true);
+      postState("seek", true);
       break;
     case "setConfig":
       if (!timeline) return;
@@ -110,11 +121,11 @@ ctx.onmessage = (e) => {
       timeline.setConfig(msg.changes);
       records.truncateAfter(timeline.year);
       chronicle!.truncateAfter(timeline.year, timeline.events());
-      postState(true);
+      postState("setConfig", true);
       break;
     case "query":
       if (!timeline) return;
       ctx.postMessage({ type: "cell", info: timeline.sim.query(msg.cell) });
       break;
   }
-};
+}

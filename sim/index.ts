@@ -213,6 +213,9 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
       for (const [k, v] of Object.entries(state)) if (!(k in dst) || k === "climate") dst[k] = copyState(v);
       restoreState(ctx.state, state);
       ctx.rng.setState(rng);
+      // Challengers are from the last field pass computed, which may lie in this state's future.
+      ctx.scratch.bestK.fill(0);
+      ctx.scratch.bestPi.fill(0);
       applyCanals(ctx, cfg);
       log.truncateAfter(snap.year);
     },
@@ -240,7 +243,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         owner: s.owner[cell],
         proj: s.proj[cell],
         culture: s.culture.map((c) => c[cell]),
-        frontier: frontierStrength(map, grid, ctx.statics.Ymax, s.owner, s.culture, cfg, cell, s.herders ? { P: s.P, H: s.herders } : undefined),
+        frontier: frontierStrength(map, grid, ctx.statics.Ymax, s.owner, s.culture, cfg, cell, cfg.pastoralists && s.herders ? { P: s.P, H: s.herders } : undefined),
         cultureToCapital: s.owner[cell] ? cultureDistance(s.culture, cell, s.polities[s.owner[cell] - 1].center) : 0,
         polity: polityInfo(s, s.owner[cell]),
         change: cellChange(s, cell),
@@ -301,6 +304,7 @@ function harvestInfo(ctx: SimContext, cfg: SimConfig, cell: number): CellInfo["h
   const st = ctx.statics.climate;
   const cs = ctx.state.climate;
   if (!st || !cs || !ctx.map.land[cell]) return null;
+  if (cs.z.length !== st.nodes + st.inflowVertex.length) return null; // the lattice was just resized; next year draws new weather
   // Recompute this year's river flow (a working buffer, stale after a restore) without touching the state.
   computeHarvest(ctx.map, cfg, { ...cs, harvest: new Float32Array(cs.harvest.length) }, st);
   return { total: cs.harvest[cell], rain: rainFactor(st, cs, cfg, cell), flood: floodAt(ctx, cell) };

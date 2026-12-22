@@ -18,7 +18,9 @@ export const SPARSE_SNAPSHOT_FACTOR = 4;
  * (up to `maxYear`). Seeking restores the nearest earlier snapshot and
  * replays forward; the sim is deterministic, so the replayed history is the
  * one that was computed before. Changing config discards everything after
- * the current year, since that future would now differ.
+ * the current year, since that future would now differ. Each config is kept
+ * with the year it took effect, so replaying the years before a change uses
+ * the config they were first computed with.
  *
  * The timeline keeps the event history itself (the sim's own log loses
  * events when a later snapshot is restored directly).
@@ -28,11 +30,16 @@ export class Timeline {
   private readonly stats = new Map<number, SimStats>();
   /** Every event computed so far, up to maxYear, in order. */
   private readonly history: SimEvent[] = [];
+  /** Every config of this history, with the year it took effect, in order; the last is the newest (the sliders'). */
+  private readonly configs: { from: number; config: SimConfig }[];
+  /** The entry of `configs` the sim has now */
+  private live = 0;
   /** Furthest year computed in this history. */
   maxYear: number;
 
   constructor(readonly sim: Sim) {
     this.maxYear = sim.year;
+    this.configs = [{ from: sim.year, config: { ...sim.config } }];
     this.record();
   }
 
@@ -42,7 +49,7 @@ export class Timeline {
 
   step(years: number): void {
     for (let k = 0; k < years; k++) {
-      this.sim.step(1);
+      this.advance();
       const y = this.sim.year;
       if (y > this.maxYear) {
         // First time this year is computed: keep its events.
@@ -72,12 +79,33 @@ export class Timeline {
     for (const y of this.snapshots.keys()) if (y <= target && y > base) base = y;
     // Replaying forward from the current year is cheaper when it's closer.
     if (!(this.sim.year < target && this.sim.year >= base)) this.sim.restore(this.snapshots.get(base)!);
-    while (this.sim.year < target) this.sim.step(1);
+    while (this.sim.year < target) this.advance();
+    this.useConfigOf(target);
+  }
+
+  /** One year, under the config that applies to it. */
+  private advance(): void {
+    this.useConfigOf(this.sim.year);
+    this.sim.step(1);
+  }
+
+  /** Gives the sim the config in force from `year` on. */
+  private useConfigOf(year: number): void {
+    let k = this.configs.length - 1;
+    while (k > 0 && this.configs[k].from > year) k--;
+    if (k === this.live) return;
+    this.sim.setConfig(this.configs[k].config);
+    this.live = k;
   }
 
   setConfig(changes: Partial<SimConfig>): void {
-    this.sim.setConfig(changes);
     const now = this.sim.year;
+    // Changes apply on top of the newest config, which the sliders show, even after a rewind to an older one.
+    const config = { ...this.configs[this.configs.length - 1].config, ...changes };
+    while (this.configs.length && this.configs[this.configs.length - 1].from >= now) this.configs.pop();
+    this.configs.push({ from: now, config });
+    this.live = this.configs.length - 1;
+    this.sim.setConfig(config);
     for (const y of [...this.snapshots.keys()]) if (y > now) this.snapshots.delete(y);
     for (const y of [...this.stats.keys()]) if (y > now) this.stats.delete(y);
     while (this.history.length && this.history[this.history.length - 1].year > now) this.history.pop();

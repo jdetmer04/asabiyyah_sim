@@ -26,6 +26,8 @@ const until = async (ok: () => boolean, ms = 30_000) => {
   }
 };
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+/** Steps sent and not answered yet, and the most there ever were. */
+const steps = { waiting: 0, most: 0 };
 
 describe("the app on the synthetic map", () => {
   beforeAll(async () => {
@@ -56,7 +58,11 @@ describe("the app on the synthetic map", () => {
     let toUi: ((e: { data: unknown }) => void) | null = null;
     const workerSelf = {
       onmessage: null as ((e: { data: unknown }) => void) | null,
-      postMessage: (data: unknown) => setTimeout(() => toUi?.({ data })),
+      postMessage: (data: unknown) =>
+        setTimeout(() => {
+          if ((data as { to?: string }).to === "step") steps.waiting--;
+          toUi?.({ data });
+        }),
     };
     const realSelf = Object.getOwnPropertyDescriptor(globalThis, "self");
     Object.defineProperty(globalThis, "self", { value: workerSelf, configurable: true, writable: true });
@@ -68,6 +74,7 @@ describe("the app on the synthetic map", () => {
           toUi = f;
         }
         postMessage(data: unknown) {
+          if ((data as { type: string }).type === "step") steps.most = Math.max(steps.most, ++steps.waiting);
           setTimeout(() => workerSelf.onmessage?.({ data }));
         }
       },
@@ -79,6 +86,9 @@ describe("the app on the synthetic map", () => {
 
   it("starts: the controls, map modes and parameter groups are built", () => {
     expect($<HTMLSelectElement>("#overlay").options.length).toBeGreaterThan(20);
+    // The map mode drawn is the one the picker shows.
+    expect($<HTMLSelectElement>("#overlay").value).toBe("terrainPolitical");
+    expect($("#legend").textContent).toContain("per polity");
     expect(document.querySelectorAll("#params details").length).toBeGreaterThan(5);
     expect([...document.querySelectorAll("#params details")].every((d) => !(d as HTMLDetailsElement).open)).toBe(true);
   });
@@ -93,7 +103,7 @@ describe("the app on the synthetic map", () => {
       $<HTMLButtonElement>(`#board-tabs button[data-tab="${tab}"]`).click();
       expect($("#board").textContent, tab).not.toMatch(/undefined|NaN/);
     }
-    const item = $<HTMLLIElement>("#events li[data-k]");
+    const item = $<HTMLLIElement>("#events li[data-cell]");
     expect(item).not.toBeNull();
     item.click();
     await until(() => !$("#story").textContent!.includes("Click a cell"));
@@ -109,9 +119,26 @@ describe("the app on the synthetic map", () => {
     expect(btn).not.toBeNull();
     btn.click();
     expect($("#events").textContent).toContain("History of");
-    expect(document.querySelectorAll("#events li[data-k]").length).toBeGreaterThan(0);
+    expect(document.querySelectorAll("#events li[data-cell]").length).toBeGreaterThan(0);
     $<HTMLButtonElement>("#history-clear").click();
     expect($("#events").textContent).not.toContain("History of");
+  });
+
+  it("never has two steps in the worker at once, whatever else is asked while playing", async () => {
+    const year = () => Number(/year (\d+)/.exec($("#year").textContent!)?.[1] ?? 0);
+    const start = year();
+    steps.most = 0;
+    $<HTMLButtonElement>("#play").click();
+    for (let k = 0; k < 4; k++) {
+      $<HTMLButtonElement>("#params-defaults").click();
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    $<HTMLButtonElement>("#play").click();
+    $<HTMLButtonElement>("#play").click();
+    await until(() => year() >= start + 25);
+    $<HTMLButtonElement>("#play").click();
+    await until(() => steps.waiting === 0);
+    expect(steps.most).toBe(1);
   });
 
   it("switches to the culture-region map mode and back", () => {

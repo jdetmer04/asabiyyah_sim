@@ -108,6 +108,34 @@ const statsEl = $<HTMLDListElement>("#stats");
 const inspectEl = $<HTMLDListElement>("#inspect");
 const explainEl = $<HTMLDivElement>("#explain");
 const storyEl = $<HTMLDivElement>("#story");
+/**
+ * Sets a panel's HTML, which every state message rebuilds. Unchanged HTML is left alone, and while the
+ * mouse is down on the panel the update waits: replacing the row under a press would swallow the click.
+ */
+const htmlOf = new WeakMap<HTMLElement, string>();
+const held = new Map<HTMLElement, string | null>();
+function setHtml(el: HTMLElement, html: string): void {
+  if (held.has(el)) held.set(el, html);
+  else if (htmlOf.get(el) !== html) {
+    htmlOf.set(el, html);
+    el.innerHTML = html;
+  }
+}
+/** Holds a clickable panel's updates between mouse down and the click. */
+function holdWhilePressed(el: HTMLElement): void {
+  el.addEventListener("pointerdown", () => held.set(el, null));
+}
+for (const type of ["pointerup", "pointercancel"]) {
+  window.addEventListener(type, () =>
+    // After the click event, which follows pointerup.
+    setTimeout(() => {
+      const waiting = [...held];
+      held.clear();
+      for (const [el, html] of waiting) if (html !== null) setHtml(el, html);
+    }),
+  );
+}
+holdWhilePressed(storyEl);
 storyEl.addEventListener("click", (ev) => {
   const b = (ev.target as HTMLElement).closest("#history-btn") as HTMLButtonElement | null;
   if (b) showHistory(Number(b.dataset.id));
@@ -268,7 +296,8 @@ const LEGEND_STOPS: Record<HexStyle["palette"], string> = {
   [Palette.TerrainPolitical]: "",
 };
 
-let current: Overlay = overlays[0];
+// The picker's first entry, which it shows at the start.
+let current: Overlay = overlays.find((o) => o.id === OVERLAY_GROUPS[0].ids[0])!;
 
 function showOverlay(): void {
   const cam = renderer.camera;
@@ -482,14 +511,18 @@ const send = (msg: ToWorker) => worker.postMessage(msg);
 let playing = false;
 let lastStepAt = 0;
 let cancelPending = () => {}; // cancels the scheduled next step, so play/pause can't double up
+/** A step was sent and not answered yet: the next waits for it, so steps never pile up in the worker. */
+let stepInFlight = false;
 
 /** Asks the worker for the next step at the selected pace. */
 function scheduleStep(): void {
   cancelPending();
+  if (stepInFlight) return; // its answer schedules the next
   const [years, ms] = speedSel.value.split("@").map(Number);
   const go = () => {
     if (!playing) return;
     lastStepAt = performance.now();
+    stepInFlight = true;
     send({ type: "step", years });
   };
   if (ms === 0) {
@@ -674,17 +707,12 @@ function showHistory(id: number): void {
   eventsEl.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-/** The cell each shown list item jumps to, by its data-k */
-let shownCells: number[] = [];
-
 /** Newest first, capped; each item jumps the map to its place. The chronicle merges its entries with headline events by year. */
 function renderEvents(): void {
   const shown = new Set(EVENT_TYPES.filter((t) => t.on).map((t) => t.type));
   const items: string[] = [];
-  shownCells = [];
   const push = (year: number, html: string, cell: number) => {
-    items.push(`<li data-k="${shownCells.length}"><span class="yr" title="${calendarYear(year)}">${year}</span>${html}</li>`);
-    shownCells.push(cell);
+    items.push(`<li data-cell="${cell}"><span class="yr" title="${calendarYear(year)}">${year}</span>${html}</li>`);
   };
   const h = historyPolity;
   if (h) items.push(`<li class="history-head">History of ${swatch(h)}: ${polityOrigin(names, h)}. <button id="history-clear">Show all</button></li>`);
@@ -700,8 +728,10 @@ function renderEvents(): void {
       if (h ? eventInvolves(e, h) : chronicleMode ? headline(e) : shown.has(e.type)) push(e.year, eventText(e), eventCell(e));
     }
   }
-  eventsEl.innerHTML = items.join("") || `<li class="muted">No events yet.</li>`;
+  setHtml(eventsEl, items.join("") || `<li class="muted">No events yet.</li>`);
 }
+
+holdWhilePressed(eventsEl);
 
 eventsEl.addEventListener("click", (ev) => {
   if ((ev.target as HTMLElement).id === "history-clear") {
@@ -709,9 +739,9 @@ eventsEl.addEventListener("click", (ev) => {
     renderEvents();
     return;
   }
-  const li = (ev.target as HTMLElement).closest("li[data-k]") as HTMLLIElement | null;
+  const li = (ev.target as HTMLElement).closest("li[data-cell]") as HTMLLIElement | null;
   if (!li) return;
-  const cell = shownCells[Number(li.dataset.k)];
+  const cell = Number(li.dataset.cell);
   if (cell < 0) return;
   selected = cell;
   renderer.setHighlight(cell);
@@ -722,6 +752,7 @@ eventsEl.addEventListener("click", (ev) => {
 // ---- Leaders (ui/leaderboard.ts) ----
 
 const boardEl = $<HTMLTableElement>("#board");
+holdWhilePressed(boardEl);
 const kingRegionSel = $<HTMLSelectElement>("#king-region");
 /** The region whose king list shows; -1 follows the clicked cell (or the region with the most kings) */
 let kingRegion = -1;
@@ -764,7 +795,7 @@ function renderBoard(): void {
       rows.push(boardRow(c.cell, [td(`${k + 1}`, "muted"), td(place(c.cell)), td(fmtBig(c.people), "num"), td(c.holder ? swatch(c.holder) : "unclaimed", "muted")])),
     );
   } else if (boardTab === "kings") {
-    // The king list of one region: each king's reign, from taking the kingship to the next king.
+    // The king list of one region: each king's reign, from taking the kingship to the next king, or to its state's end.
     let r = kingRegion;
     if (r < 0 && regions && selected >= 0) r = regions.of[selected];
     if (r < 0) {
@@ -776,7 +807,9 @@ function renderBoard(): void {
     const unifiers = new Set(chronicle.filter((e) => e.kind === "unite" && e.region === r).map((e) => (e as { polity: number }).polity));
     if (r >= 0) rows.push(`<tr><td colspan="3" class="muted wrap">Kings of ${land(r)}${reigns.length ? "" : ": none yet"}</td></tr>`);
     reigns.forEach((k, i) => {
-      const end = i + 1 < reigns.length ? `${reigns[i + 1].year}` : "now";
+      const ended = events.find((e) => (e.type === "absorbed" || e.type === "died") && e.polity === k.polity)?.year;
+      const next = reigns[i + 1]?.year;
+      const end = next === undefined ? (ended ?? "now") : Math.min(next, Math.max(k.year, ended ?? next));
       rows.push(boardRow(k.cell, [td(`${k.year}–${end}`, "muted"), td(swatch(k.polity), "wrap"), td(unifiers.has(k.polity) ? "united it" : "", "muted")]));
     });
   } else {
@@ -798,7 +831,7 @@ function renderBoard(): void {
     if (seat && seat.count > 1) rec("most states", seat.place, place(seat.place), `${seat.count}`, null);
     rows.push(`<tr><td colspan="2" class="muted wrap">Records are sampled every ${RECORD_EVERY} years.</td></tr>`);
   }
-  boardEl.innerHTML = rows.join("") || `<tr><td class="muted">Nothing yet.</td></tr>`;
+  setHtml(boardEl, rows.join("") || `<tr><td class="muted">Nothing yet.</td></tr>`);
 }
 
 boardEl.addEventListener("click", (ev) => {
@@ -820,6 +853,16 @@ const plots = [
   { plot: asabiyyaPlot, value: (s: SimStats) => s.meanAsabiyya },
   { plot: urbanPlot, value: (s: SimStats) => s.urbanShare },
 ];
+
+/** Stops the run and says why, where the year shows. */
+function showError(message: string): void {
+  playing = false;
+  playBtn.textContent = "Play";
+  stepInFlight = seekInFlight = false;
+  seekTarget = null;
+  yearEl.textContent = `The simulation stopped: ${message}. Reset to start again.`;
+}
+worker.onerror = (e) => showError(e.message || "the worker failed to load");
 
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const msg = e.data;
@@ -849,7 +892,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     renderBoard();
 
     scrub.max = String(msg.maxYear);
-    scrub.value = String(stats.year);
+    if (!seekInFlight || msg.to === "seek") scrub.value = String(stats.year); // a late step must not pull the thumb from under the mouse
     scrubLabel.textContent = `Year ${stats.year} of ${msg.maxYear}`;
     if (current.id !== "cultureRegion") renderer.setBorders(borderLines(grid, map.land, fields.owner));
     showCities(fields);
@@ -862,7 +905,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     if (current.dynamic) showOverlay();
     if (selected >= 0) send({ type: "query", cell: selected });
 
-    if (seekInFlight) {
+    if (msg.to === "seek") {
       seekInFlight = false;
       if (seekTarget !== null) {
         const next = seekTarget;
@@ -870,7 +913,10 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
         seek(next);
       }
     }
+    if (msg.to === "step") stepInFlight = false;
     if (playing) scheduleStep();
+  } else if (msg.type === "error") {
+    showError(msg.message);
   } else if (msg.type === "world") {
     names.reset(cellNames(map.land, msg.culture, msg.seed));
     regions = msg.regions;
@@ -919,7 +965,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       );
     }
     inspectEl.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
-    storyEl.innerHTML = storyHtml(c, {
+    const story = storyHtml(c, {
       year: fields?.year ?? 0,
       hexKm: map.hexKm,
       place: (cell) => names.cell(cell),
@@ -933,7 +979,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       insecurity: fields?.insecurity[c.cell] ?? 0,
       fmtBig,
     });
-    if (c.polity) storyEl.insertAdjacentHTML("beforeend", `<p><button id="history-btn" data-id="${c.polity.id}">History of ${names.name(c.polity.id)}</button></p>`);
+    setHtml(storyEl, story + (c.polity ? `<p><button id="history-btn" data-id="${c.polity.id}">History of ${names.name(c.polity.id)}</button></p>` : ""));
     if (boardTab === "kings") renderBoard();
     explainEl.innerHTML = explainHtml(c, { year: fields?.year ?? 0, hysteresis: config.hysteresis, foodPerPerson: FOOD_PER_PERSON, wallStrength: config.walls && config.cities ? config.wallStrength : 0, fmt, fmtBig });
   }

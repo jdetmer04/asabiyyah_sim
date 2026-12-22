@@ -18,8 +18,8 @@
  *   --compare an earlier batch (reports/<label>.json, or its label): the
  *             usual way to judge a change. Compares seed by seed (paired mean
  *             difference, its error and z; see scripts/targets.ts). Seeds,
- *             years and map default to that batch's, so only the change needs
- *             giving:
+ *             years, map and --from default to that batch's and --config goes on
+ *             top of its config, so only the change needs giving:
  *             npm run batch -- --label base --seeds 13-20
  *             npm run batch -- --compare base --config '{"asabiyyaDecay":0.0075}'
  *             A no-op control (to see the noise): --config '{"adminReachKm":30.03}'.
@@ -47,6 +47,7 @@ import { createGrid } from "../sim/grid";
 import { defaultConfig, init, type SimConfig } from "../sim/index";
 import { RunRecorder, SAMPLE_EVERY, scoreRun, type RunScore } from "../sim/validation";
 import { SCORE_FROM } from "../sim/constants";
+import { parseConfig, parseFlags, parseSeeds } from "./args";
 import { loadMap } from "./hash";
 import { HIDDEN_TARGETS, SIGN_P, ablationCell, comparisonTable, hasScore, summarize } from "./targets";
 
@@ -94,24 +95,7 @@ export const ABLATIONS: { name: string; what: string; tier: "doubt" | "adopted" 
   { name: "nearest-city tribute", what: "no gravity: cells pay their nearest city (cityAttraction 0)", tier: "given", config: { cityAttraction: 0 } },
 ];
 
-function parseArgs(argv: string[]): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i].startsWith("--")) {
-      const key = argv[i].slice(2);
-      const next = argv[i + 1];
-      out[key] = next && !next.startsWith("--") ? argv[++i] : "true";
-    }
-  }
-  return out;
-}
-
-function parseSeeds(spec: string): number[] {
-  return spec.split(",").flatMap((part) => {
-    const [a, b] = part.split("-").map(Number);
-    return b === undefined ? [a] : Array.from({ length: b - a + 1 }, (_, i) => a + i);
-  });
-}
+const FLAGS = ["seeds", "years", "from", "config", "map", "jobs", "label", "compare", "ablate", "all", "givens", "quick", "worker"];
 
 /** One run for a worker: a seed under a config. */
 interface Task {
@@ -148,13 +132,13 @@ async function runWorker(args: Record<string, string>): Promise<void> {
  * code they run is fixed when the batch starts. `label(i)` names task i in
  * the progress lines. Returns the scores in task order.
  */
-async function runTasks(tasks: Task[], years: number, map: string, jobs: number, label: (i: number) => string): Promise<RunScore[]> {
+async function runTasks(tasks: Task[], years: number, from: number, map: string, jobs: number, label: (i: number) => string): Promise<RunScore[]> {
   const self = fileURLToPath(import.meta.url);
   const results: RunScore[] = new Array(tasks.length);
   let next = 0;
   const worker = () =>
     new Promise<void>((resolve, reject) => {
-      const child = spawn(process.execPath, ["--import", "tsx", self, "--worker", "--years", `${years}`, "--from", args.from ?? `${SCORE_FROM}`, "--map", map], {
+      const child = spawn(process.execPath, ["--import", "tsx", self, "--worker", "--years", `${years}`, "--from", `${from}`, "--map", map], {
         stdio: ["pipe", "pipe", "inherit"],
       });
       let current = -1;
@@ -190,36 +174,40 @@ async function runParent(args: Record<string, string>): Promise<void> {
   if (before && ablate) throw new Error("--compare works on batches, not ablations");
   const seeds = parseSeeds(args.seeds ?? (before ? seedSpec(before.seeds) : quick ? "13-20" : ablate ? "13-36" : "1-8"));
   const years = Number(args.years ?? before?.years ?? 2750);
-  const config = args.config ?? "{}";
+  // The change goes on top of the earlier batch's config: otherwise its own overrides would count as part of the change.
+  const config = JSON.stringify({ ...before?.config, ...parseConfig(args.config ?? "{}") });
   const map = args.map ?? before?.map ?? "near_east";
+  const from = Number(args.from ?? before?.from ?? SCORE_FROM);
   if (before && (before.years !== years || before.map !== map)) throw new Error(`--compare: ${args.compare} ran ${before.years} years on ${before.map}`);
+  if (before && (before.from ?? SCORE_FROM) !== from) throw new Error(`--compare: ${args.compare} was scored from year ${before.from ?? SCORE_FROM}`);
+  if (before && seeds.filter((s) => before.seeds.includes(s)).length < 2) throw new Error(`--compare: needs at least 2 seeds shared with ${args.compare} (${seedSpec(before.seeds)})`);
   const jobs = Math.max(1, Number(args.jobs ?? availableParallelism() - 1));
-  JSON.parse(config); // fail early on bad JSON
   mkdirSync(new URL("reports/", root), { recursive: true });
   if (ablate) {
     const rows = ABLATIONS.filter((a) => a.tier === "doubt" || (a.tier === "adopted" && args.all === "true") || (a.tier === "given" && args.givens === "true"));
-    return runAblation(rows, seeds, years, config, map, jobs, args.label ?? `ablation-${map}${quick ? "-quick" : ""}`);
+    return runAblation(rows, seeds, years, from, config, map, jobs, args.label ?? `ablation-${map}${quick ? "-quick" : ""}`);
   }
   const label = args.label ?? `batch-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}`;
 
   console.log(`${seeds.length} seeds x ${years} years on ${map}, ${jobs} processes, config ${config}`);
   const t0 = Date.now();
-  const results = await runTasks(seeds.map((seed) => ({ seed, config })), years, map, jobs, () => "");
+  const results = await runTasks(seeds.map((seed) => ({ seed, config })), years, from, map, jobs, () => "");
   const secs = (Date.now() - t0) / 1000;
 
+  // Results first: a mistake in the report must not cost the runs.
+  writeFileSync(new URL(`reports/${label}.json`, root), JSON.stringify({ seeds, years, from, config: JSON.parse(config), map, results }, null, 2));
   let md = report(results, { seeds, years, config, map, secs });
   if (before) {
     const cmp = comparisonTable(before.results, results, `${args.compare} (config \`${JSON.stringify(before.config)}\`)`).join("\n");
     md = md.replace("\n## Per seed", `\n${cmp}\n\n## Per seed`);
   }
-  writeFileSync(new URL(`reports/${label}.json`, root), JSON.stringify({ seeds, years, config: JSON.parse(config), map, results }, null, 2));
   writeFileSync(new URL(`reports/${label}.md`, root), md);
   console.log("\n" + md);
   console.log(`Wrote reports/${label}.md and .json (${secs.toFixed(0)} s)`);
 }
 
 /** A saved batch report (reports/<label>.json), by path or label. */
-function loadBatch(spec: string): { seeds: number[]; years: number; config: unknown; map: string; results: RunScore[] } {
+function loadBatch(spec: string): { seeds: number[]; years: number; from?: number; config: Partial<SimConfig>; map: string; results: RunScore[] } {
   const path = spec.endsWith(".json") ? spec : fileURLToPath(new URL(`reports/${spec}.json`, root));
   const b = JSON.parse(readFileSync(path, "utf8"));
   if (!Array.isArray(b.results)) throw new Error(`${spec} is not a batch report (ablation reports can't be compared)`);
@@ -232,8 +220,17 @@ function seedSpec(seeds: number[]): string {
   return contiguous && seeds.length > 1 ? `${seeds[0]}-${seeds[seeds.length - 1]}` : seeds.join(",");
 }
 
+/**
+ * Mean over the runs that have the figure. A figure a run can't have (a rank-size slope without
+ * enough cities) is NaN, which JSON turns into null between worker and parent.
+ */
+function finiteMean(results: RunScore[], f: (x: RunScore) => number): number {
+  const v = results.map(f).filter((x) => x !== null && Number.isFinite(x));
+  return v.length ? v.reduce((a, x) => a + x, 0) / v.length : NaN;
+}
+
 /** Runs every row of ABLATIONS on the same seeds and tabulates passes per target against the baseline. */
-async function runAblation(ablations: typeof ABLATIONS, seeds: number[], years: number, config: string, map: string, jobs: number, label: string): Promise<void> {
+async function runAblation(ablations: typeof ABLATIONS, seeds: number[], years: number, from: number, config: string, map: string, jobs: number, label: string): Promise<void> {
   const base = JSON.parse(config) as Partial<SimConfig>;
   const t0 = Date.now();
   // Every (row, seed) run goes into one queue, rows in order, so all workers stay busy.
@@ -243,13 +240,13 @@ async function runAblation(ablations: typeof ABLATIONS, seeds: number[], years: 
   const configs = ablations.map((a) => ({ ...base, ...a.config }));
   console.log(`${ablations.length} rows x ${seeds.length} seeds x ${years} years on ${map}, ${jobs} processes`);
   const tasks = configs.flatMap((cfg) => seeds.map((seed) => ({ seed, config: JSON.stringify(cfg) })));
-  const scores = await runTasks(tasks, years, map, jobs, (i) => `${ablations[Math.floor(i / seeds.length)].name}, `);
+  const scores = await runTasks(tasks, years, from, map, jobs, (i) => `${ablations[Math.floor(i / seeds.length)].name}, `);
   const rows = ablations.map((a, r) => ({ ...a, config: configs[r], results: scores.slice(r * seeds.length, (r + 1) * seeds.length) }));
   const secs = (Date.now() - t0) / 1000;
   const allNames = rows[0].results[0]?.targets.map((t) => t.name) ?? [];
   const shown = allNames.map((_, t) => t).filter((t) => !HIDDEN_TARGETS.has(allNames[t]));
   const names = shown.map((t) => allNames[t]);
-  const mean = (r: RunScore[], f: (x: RunScore) => number) => r.reduce((a, x) => a + f(x), 0) / Math.max(1, r.length);
+  const mean = finiteMean;
   const baseline = rows[0].results;
   const lines = [
     `# Ablation: ${map}`,
@@ -304,7 +301,7 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     lines.push(`| ${name} | ${med} | ${scored ? s.p25.toFixed(2) : "—"} | ${s.passes}/${results.length} | ${per} |`);
   });
   if (!names.includes("Egypt unifies easily")) lines.push("| Egypt unifies easily | not run | no Nile on this map (use --map near_east) |");
-  const mean = (f: (r: RunScore) => number) => results.reduce((a, r) => a + f(r), 0) / Math.max(1, results.length);
+  const mean = (f: (r: RunScore) => number) => finiteMean(results, f);
   lines.push(
     "",
     `Interesting to watch: ${mean((r) => r.birthsPerCentury).toFixed(1)} polity births per century; ` +
@@ -337,7 +334,7 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     for (const t of r.targets) lines.push(`- ${t.pass ? "✓" : "✗"} ${t.name}: ${t.value}${t.score !== undefined ? ` (score ${t.score.toFixed(2)})` : ""}`);
     const l = r.lifetimes;
     const u = r.urban;
-    lines.push(`- cities: largest ${u.meanLargest.toFixed(0)} (ever ${u.largestEver.toFixed(0)}), rank-size ${u.rankSize.toFixed(2)}, urban ${(100 * u.coreShare).toFixed(1)}% alluvium, ${(100 * u.egyptShare).toFixed(1)}% Egypt`);
+    lines.push(`- cities: largest ${u.meanLargest.toFixed(0)} (ever ${u.largestEver.toFixed(0)}), rank-size ${u.rankSize === null ? "—" : u.rankSize.toFixed(2)}, urban ${(100 * u.coreShare).toFixed(1)}% alluvium, ${(100 * u.egyptShare).toFixed(1)}% Egypt`);
     const o = r.outsiders;
     lines.push(`- outsiders: alluvium held >= 75% by one polity for ${o.coreHegemony} y, Egypt ${o.egyptHegemony} y; margins ${(100 * o.marginShare).toFixed(1)}% of people, largest fall ${(100 * o.marginFall).toFixed(1)}%; takeovers ${o.takeovers ?? 0} (whole ${o.wholeTakeovers ?? 0}, significant ${o.significantTakeovers ?? 0}, core ${o.coreTakeovers ?? 0})`);
     lines.push(`- lifetimes: ${l.count} significant polities, median ${l.median} y, ${l.longLived} lasting 300+ y, longest ${l.longest} y; synchrony ${r.synchrony.toFixed(3)} (people ${r.population.synchrony.toFixed(3)})`);
@@ -346,6 +343,6 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
   return lines.join("\n");
 }
 
-const args = parseArgs(process.argv.slice(2));
+const args = parseFlags(process.argv.slice(2), FLAGS);
 if (args.worker) await runWorker(args);
 else await runParent(args);

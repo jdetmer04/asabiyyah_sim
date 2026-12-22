@@ -47,7 +47,7 @@ export function computePastureStatics(map: WorldMap, grid: HexGrid, config: SimC
     if (!map.land[i]) continue;
     const r = map.rainfall[i];
     const q = r >= config.pastureRainMin ? Math.min(1, r / config.pastureRainFull) : 0;
-    const wet = (1 - (map.marsh?.[i] ?? 0)) * (1 - (config.playa ? (map.playa?.[i] ?? 0) : 0));
+    const wet = (1 - (config.marsh ? (map.marsh?.[i] ?? 0) : 0)) * (1 - (config.playa ? (map.playa?.[i] ?? 0) : 0));
     Gmax[i] = ideal * config.pastureYield * q * wet;
     Lh[i] = config.laborPerFood * Gmax[i];
     fieldRoom[i] = Math.min(1, Ymax[i] / ideal);
@@ -488,7 +488,8 @@ export function takeovers(ctx: SimContext, config: SimConfig, log: EventLog): vo
   const group: number[] = [];
   const theta = config.foundingThreshold * hexScale(map.hexKm).area;
   for (let start = 0; start < n; start++) {
-    if (!fallen[start] || seen[start]) continue;
+    // A whole-state takeover this pass has already given its other fallen cells to the new dynasty.
+    if (!fallen[start] || seen[start] || owner[start] !== ownerAtField[start]) continue;
     const parent = owner[start];
     group.length = 0;
     stack.push(start);

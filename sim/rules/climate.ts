@@ -82,7 +82,7 @@ export interface ClimateStatics {
   /**
    * Per farmed cell (index into `farmed`), Rule 1 (production.ts) folded into
    * constants: harvest = a f + b access (1 - f) + c, with f = clamp(rain h /
-   * span - fOffset) and access = min(1, ra F^gamma) + o (1 - ...).
+   * span - fOffset) and access = min(1, ra F) + o (1 - ...).
    */
   farmed: Int32Array;
   farmRain: Float32Array;
@@ -522,7 +522,7 @@ function drawWeather(cs: ClimateState, config: SimConfig): void {
     wd /= s;
     wc /= s;
   }
-  const ww = Math.sqrt(1 - wd - wc);
+  const ww = Math.sqrt(Math.max(0, 1 - wd - wc)); // rounding can leave shares that sum to 1 a hair above it
   const ad = Math.exp(-1 / DECADAL_YEARS);
   const ac = Math.exp(-1 / CENTENNIAL_YEARS);
   const sd = Math.sqrt(1 - ad * ad);
