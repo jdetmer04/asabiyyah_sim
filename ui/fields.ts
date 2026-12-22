@@ -8,6 +8,7 @@ export function fieldsOf(sim: Sim): Fields {
     P: s.P.slice(),
     S: s.S.slice(),
     owner: s.owner.slice(),
+    overlord: s.owner.map((k) => (k ? (s.polities[k - 1].overlord ?? 0) : 0)),
     proj: s.proj.slice(),
     A: s.A.slice(),
     culture: s.culture.map((c) => c.slice()),

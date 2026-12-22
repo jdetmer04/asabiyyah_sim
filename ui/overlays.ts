@@ -6,6 +6,7 @@ import type { WorldMap } from "../sim/map";
 import { cellYield, thermalFactor } from "../sim/rules/production";
 import type { DerivedStatics } from "../sim/state";
 import type { Fields } from "./protocol";
+import { vassalShade } from "./polityColor";
 import { Palette, type HexStyle } from "./render/hexLayer";
 
 /** What overlays can read: the static map and fields, plus the sim's latest dynamic fields. */
@@ -62,6 +63,11 @@ export const OVERLAY_GROUPS: { title: string; ids: string[] }[] = [
   { title: "Land and climate (inputs)", ids: ["terrain", "rainfall", "runoff", "marsh", "oasis", "playa", "growingSeason", "forest", "offmapSteppe", "ymax", "pasture", "moveCost", "riverNet", "wind"] },
 ];
 
+/** What the political palettes draw: the owner's id, or for a vassal's land its overlord's id plus a fraction picking the shade. */
+export function politicalValues({ owner, overlord }: Fields): Float32Array {
+  return Float32Array.from(owner, (k, i) => (overlord[i] ? vassalShade(overlord[i], k) : k));
+}
+
 export const overlays: Overlay[] = [
   {
     id: "cultureRegion",
@@ -76,7 +82,7 @@ export const overlays: Overlay[] = [
     label: "Terrain + political",
     unit: "polity",
     dynamic: true,
-    values: ({ map, fields }) => (fields ? Float32Array.from(fields.owner) : new Float32Array(map.land.length)),
+    values: ({ map, fields }) => (fields ? politicalValues(fields) : new Float32Array(map.land.length)),
     style: () => ({ palette: Palette.TerrainPolitical, min: 0, max: 1, log: false }),
   },
   {
@@ -209,7 +215,7 @@ export const overlays: Overlay[] = [
     label: "Political",
     unit: "polity",
     dynamic: true,
-    values: ({ map, fields }) => (fields ? Float32Array.from(fields.owner) : new Float32Array(map.land.length)),
+    values: ({ map, fields }) => (fields ? politicalValues(fields) : new Float32Array(map.land.length)),
     style: () => ({ palette: Palette.Political, min: 0, max: 1, log: false }),
   },
   {

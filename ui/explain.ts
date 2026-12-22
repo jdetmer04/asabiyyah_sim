@@ -1,5 +1,5 @@
 import { ChangeKind, type CellInfo } from "../sim/index";
-import { polityColor } from "./polityColor";
+import { polityColor, vassalShade } from "./polityColor";
 
 let polityLabel = (id: number) => `#${id}`;
 let placeLabel = (_cell: number) => "";
@@ -9,8 +9,23 @@ export function setLabels(polity: (id: number) => string, place: (cell: number) 
   placeLabel = place;
 }
 
+/** Each vassal's overlord now, so swatches take the map's shades. */
+let overlords: ReadonlyMap<number, number> = new Map();
+export function setOverlords(m: ReadonlyMap<number, number>): void {
+  overlords = m;
+}
+/** Overlord per vassal, read off the fields at its capital. */
+export function overlordsOf(f: { overlord: Int32Array; capitals: Int32Array; capitalIds: Int32Array }): Map<number, number> {
+  const m = new Map<number, number>();
+  f.capitals.forEach((cell, i) => {
+    if (f.overlord[cell]) m.set(f.capitalIds[i], f.overlord[cell]);
+  });
+  return m;
+}
+const shade = (id: number) => (overlords.has(id) ? vassalShade(overlords.get(id)!, id) : id);
+
 /** A polity's color swatch and name, as HTML. */
-export const swatch = (id: number) => `<span class="swatch" style="background:${polityColor(id)}"></span><span title="#${id}">${polityLabel(id)}</span>`;
+export const swatch = (id: number) => `<span class="swatch" style="background:${polityColor(shade(id))}"></span><span title="#${id}">${polityLabel(id)}</span>`;
 /** A city's name, or "city #id" before names are known. */
 const cityRef = (id: number, cell: number) => placeLabel(cell) || `city #${id}`;
 const polityRef = (id: number) => (id ? swatch(id) : "unclaimed");
@@ -60,6 +75,9 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
         break;
       case ChangeKind.Dissolved:
         why = `${polityRef(ch.from)} lapsed here: a polity of a few cells and no city, its surplus ${fmt(ch.pi)} below the founding floor's lapse bar ${fmt(ch.vs)}, so the land went back to unclaimed.`;
+        break;
+      case ChangeKind.Annexed:
+        why = `${polityRef(ch.to)} annexed its vassal ${polityRef(ch.from)}: its administration reaches there with ${fmt(ch.pi)}× the strength needed to rule it directly.`;
         break;
       case ChangeKind.Founded:
         why =
@@ -155,6 +173,9 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
       `<p><b>${swatch(p.id)}</b>, founded year ${p.birthYear}${p.parentId ? ` (split from ${swatch(p.parentId)})` : ""}: ` +
         `${p.cells} cells, ${fmtBig(p.population)} people.</p>` +
         `<p>Power ${fmt(power)} = surplus ${fmt(b.surplus)} × cohesion ${b.cohesion.toFixed(3)} × extraction τ ${b.extraction}.` +
+        (p.overlord ? ` It is a vassal of ${swatch(p.overlord)} since year ${p.vassalSince}: hold ${fmt(p.hold ?? 0)} (1 = even odds of submitting), how foreign ${fmt(p.foreign ?? 0)} (0–1).` : "") +
+        (p.vassals.length ? ` Overlord of ${p.vassals.length} vassal${p.vassals.length > 1 ? "s" : ""}.` : "") +
+        (p.temper !== undefined ? ` Its ruler came to the throne in year ${p.crowned}; temper ${fmt(p.temper)} (0 = average, + = forceful).` : "") +
         (p.warDebt > 1 ? ` Its heartland still owes ${fmtBig(p.warDebt)} cohesive people in war losses.` : "") +
         ` <span class="muted">Cohesion is asabiyya weighted by surplus (plain mean ${b.meanAsabiyya.toFixed(3)}); its best 10% of cells give ${(100 * b.topDecileShare).toFixed(0)}% of its power.</span></p>`,
     );

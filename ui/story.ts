@@ -78,6 +78,8 @@ function lastChange(c: CellInfo, o: StoryContext): string {
       return `${o.polity(ch.to)} was founded here ${when}.`;
     case ChangeKind.Lapsed:
       return `It threw off ${o.polity(ch.from)} ${when}, but was too poor to found a state of its own.`;
+    case ChangeKind.Annexed:
+      return `${o.polity(ch.to)} annexed it with the rest of ${o.polity(ch.from)}, until then its vassal, ${when}.`;
     case ChangeKind.Dissolved:
       return `${o.polity(ch.from)} faded away here ${when}.`;
   }
@@ -118,6 +120,13 @@ export function storyHtml(c: CellInfo, o: StoryContext): string {
       `${p.center !== c.cell && p.center !== o.namesake(p.id) ? ` from ${o.place(p.center)}` : ""}: ${o.origin(p.id)}.`;
     if (unities.length) rule += ` It has united ${lands(unities)}.`;
     if (kings.length) rule += ` It holds the kingship of ${lands(kings)}.`;
+    if (p.overlord) {
+      const grip = (p.hold ?? 1) < 0.6 ? ", whose grip is slipping" : "";
+      rule += ` Its king pays tribute to ${o.polity(p.overlord)}${grip}, and has since year ${p.vassalSince}.`;
+      if ((p.foreign ?? 0) >= 0.4) rule += " The overlord is a foreigner here, and resented.";
+    }
+    if (p.vassals.length) rule += ` ${p.vassals.length === 1 ? "One lesser king pays" : `${p.vassals.length} lesser kings pay`} it tribute.`;
+    if (p.temper !== undefined && Math.abs(p.temper) >= 0.4) rule += p.temper > 0 ? " Its ruler is proud and forceful." : " Its ruler is cautious and easily cowed.";
     const a = p.breakdown.meanAsabiyya;
     rule += ` ${a >= 0.5 ? "Its people are fiercely loyal" : a >= 0.35 ? "Its cohesion is steady" : a >= 0.25 ? "Its cohesion is waning" : "Its cohesion has frayed"}`;
     // War losses still owed, relative to its people: most states owe some, so only a large debt is news.

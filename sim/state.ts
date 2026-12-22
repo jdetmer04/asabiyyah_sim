@@ -23,6 +23,16 @@ export interface Polity {
   deathYear: number | null;
   /** Cached from the last field pass. */
   power: number;
+  /** Vassals (vassals.ts), present only while it has an overlord: who, since when, his hold on it (1 = would submit now) and how foreign he is (0..1) */
+  overlord?: number;
+  vassalSince?: number;
+  hold?: number;
+  foreign?: number;
+  /** Its ruler's temper (ln strength, 0 = average) and the year he took the throne; only with vassals on */
+  temper?: number;
+  crowned?: number;
+  /** How often it has broken free of an overlord */
+  rebellions?: number;
 }
 
 /**
@@ -139,6 +149,8 @@ export const ChangeKind = {
   Founded: 5,
   /** A microstate (a polity of a few poor cells, no city) lapsed: surplus < the founding floor */
   Dissolved: 6,
+  /** A vassal's land, now ruled directly by its overlord: his administration reaches it */
+  Annexed: 7,
 } as const;
 export type ChangeKind = (typeof ChangeKind)[keyof typeof ChangeKind];
 
@@ -150,6 +162,7 @@ export type ChangeKind = (typeof ChangeKind)[keyof typeof ChangeKind];
  *   Conquered  pi = Pi_k,      vs = Pi_owner (the bar was (1 + h + omega wall) vs)
  *   Split, Lapsed  pi = Pi_owner, vs = R (the owner's Pi fell below R)
  *   Founded    pi = S_pool,    vs = Theta_h (hinterland.ts)
+ *   Annexed    pi = the overlord's administrative strength over the vassal's pride, vs = 1 (vassals.ts)
  *   Dissolved  pi = the polity's surplus, vs = the lapse bar (founding floor x microstateLapseShare)
  */
 export interface ChangeRecord {

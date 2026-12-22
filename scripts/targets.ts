@@ -176,3 +176,30 @@ export function comparisonTable(base: RunScore[], results: RunScore[], baseName:
   for (const [label, f, dp] of measures) row(label, f, dp);
   return lines;
 }
+
+/** The vassal measures of a batch (docs/vassals-design.md): label, figure, decimals. Means over seeds. */
+export const VASSAL_MEASURES: [string, (x: RunScore) => number, number][] = [
+  ["Largest bloc ever, % of people", (x) => 100 * (x.vassals?.peak ?? NaN), 0],
+  ["Empires (blocs of 10%+)", (x) => x.vassals?.empires ?? NaN, 1],
+  ["Empire's rise, half to peak (y)", (x) => x.vassals?.rise ?? NaN, 0],
+  ["Empire's fall, peak to half (y)", (x) => x.vassals?.fall ?? NaN, 0],
+  ["Empires founded by ex-vassals", (x) => x.vassals?.risen ?? NaN, 1],
+  ["People in vassal states %", (x) => 100 * (x.vassals?.share ?? NaN), 1],
+  ["Most vassals at once", (x) => x.vassals?.most ?? NaN, 0],
+  ["Submissions per century", (x) => x.vassals?.submissions ?? NaN, 0],
+  ["Changes of side per century", (x) => x.vassals?.switches ?? NaN, 0],
+  ["Annexations per century", (x) => x.vassals?.annexations ?? NaN, 0],
+  ["Breaks per 100 y under kin", (x) => x.vassals?.breaksKin ?? NaN, 2],
+  ["Breaks per 100 y under foreigners", (x) => x.vassals?.breaksForeign ?? NaN, 2],
+  ["Breaks under a new king %", (x) => 100 * (x.vassals?.heirShare ?? NaN), 0],
+];
+
+/** Mean of a figure over the seeds that have it (JSON turns NaN into null). */
+export function meanOf(results: RunScore[], f: (x: RunScore) => number): number {
+  const xs = results.map(f).filter((x) => x !== null && Number.isFinite(x));
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN;
+}
+
+export function vassalLine(results: RunScore[]): string {
+  return `Vassals (means over seeds): ${VASSAL_MEASURES.map(([label, f, dp]) => `${label} ${meanOf(results, f).toFixed(dp)}`).join("; ")}.`;
+}

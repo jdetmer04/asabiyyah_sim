@@ -17,6 +17,8 @@ export interface Fields {
   P: Float32Array;
   S: Float32Array;
   owner: Int32Array;
+  /** The owner's overlord per cell (0 = it has none; vassals.ts) */
+  overlord: Int32Array;
   /** Owner's projected power per cell */
   proj: Float32Array;
   /** Asabiyya per cell */

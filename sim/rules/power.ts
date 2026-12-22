@@ -4,6 +4,7 @@ import { COST_UNIT_KM } from "./movement";
 import { costSearch } from "./search";
 import { hinterlandAt, kernel, polityReachKm } from "./hinterland";
 import { capacityPerLabor, pressureShare } from "./production";
+import { blocOf } from "./vassals";
 import type { EventLog } from "../events";
 import { ChangeKind, recordChange, type SimContext } from "../state";
 import { CITY_REFOUND_REF, EXTRACTION_RATE, PROJECTION_FLOOR } from "../constants";
@@ -59,7 +60,8 @@ export function projectFields(ctx: SimContext, config: SimConfig): void {
       const pi = p.power * Math.exp(-d / lambda);
       if (owner[u] === k) proj[u] = pi;
       else if (touchesPolity(ctx, u, k)) {
-        if (pi > bestPi[u]) {
+        // Peace within a bloc: an overlord and his vassals don't take each other's land.
+        if (pi > bestPi[u] && blocOf(polities, k) !== blocOf(polities, owner[u])) {
           bestPi[u] = pi;
           bestK[u] = k;
         }

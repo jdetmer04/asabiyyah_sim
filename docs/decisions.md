@@ -78,6 +78,7 @@ Contents: [Start and scale](#start-and-scale) · [Production (Rule 1)](#producti
 - **Unfarmed land (Ymax = 0) can't be claimed,** and doesn't count as "others" for the asabiyya frontier: borders stop where farming stops instead of at a fixed reach (which drew hexagons).
 - **Tried and rejected:** requiring conquerors to beat local resistance R_j to take an owned cell (more churn, not less).
 - Walls raise both Rule 4 bars by ω W (see Cities).
+- **Overlords and vassals, first version, off** (Dec 22; direction Jack, equations Claude; [vassals-design.md](vassals-design.md)). Jack chose this before trade and city biographies, and asked that culture decide who submits and revolts, that submitting be a ruler's judgement with chance and personality in it rather than a cutoff, and that vassals have no vassals yet. Claude's additions: armies reach 6× as far as administration; one temper per ruler, counted on both sides, so an heir may lose what his father held; kin stand by a weakening overlord (even odds of leaving at 0.6 of the hold that wins a submission) while foreigners leave at 1. Tried on one seed and dropped: a fixed submission threshold (Jack), the same leaving point for all (foreign vassals stayed as long as kin), army reach 3× (blocs of 5–16%), no limit on campaigns (nearly doubled the run time; now 3 reaches, decided every 2nd pass). Values are first guesses, to be judged on `npm run sweep:vassals`.
 
 ## Asabiyya and fission (Rule 5)
 

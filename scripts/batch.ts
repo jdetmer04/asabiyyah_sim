@@ -49,7 +49,7 @@ import { RunRecorder, SAMPLE_EVERY, scoreRun, type RunScore } from "../sim/valid
 import { SCORE_FROM } from "../sim/constants";
 import { parseConfig, parseFlags, parseSeeds } from "./args";
 import { loadMap } from "./hash";
-import { HIDDEN_TARGETS, SIGN_P, ablationCell, comparisonTable, hasScore, summarize } from "./targets";
+import { HIDDEN_TARGETS, SIGN_P, ablationCell, comparisonTable, hasScore, summarize, vassalLine } from "./targets";
 
 const root = new URL("..", import.meta.url);
 
@@ -64,6 +64,7 @@ const root = new URL("..", import.meta.url);
 export const ABLATIONS: { name: string; what: string; tier: "doubt" | "adopted" | "given"; config: Partial<SimConfig> }[] = [
   { name: "baseline", what: "everything on", tier: "doubt", config: {} },
   { name: "with raid walls", what: "walls raise their catchment's defence against raids (under test, off by default)", tier: "doubt", config: { raidWalls: true } },
+  { name: "with vassals", what: "outmatched states submit to an overlord, pay a levy and break free when he weakens (under test, off by default)", tier: "doubt", config: { vassals: true } },
   { name: "no land pressure", what: "founding and tribute read all surplus, however sparse the land", tier: "adopted", config: { landPressure: false } },
   { name: "no city memory", what: "every polity has the full administrative reach from year 0", tier: "adopted", config: { cityMemory: false } },
   { name: "with canals", what: "canals built over time from canalStart of river access (under test, off by default)", tier: "doubt", config: { canals: true } },
@@ -325,6 +326,7 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
       `${(100 * mean((r) => r.outsiders.marginHerderShare)).toFixed(1)}% on the margins; margins cycle (herders' share vs slow rain, median tile) ${mean((r) => r.outsiders.marginCycle).toFixed(2)}; ` +
       `raids take ${(100 * mean((r) => r.outsiders.raidLoad)).toFixed(2)}% of farmers' surplus (people-weighted); highlands ${(100 * mean((r) => r.outsiders.highlandUrban)).toFixed(1)}% urban; ` +
       `takeovers per run ${mean((r) => r.outsiders.takeovers).toFixed(1)} (whole states ${mean((r) => r.outsiders.wholeTakeovers).toFixed(1)}, significant ${mean((r) => r.outsiders.significantTakeovers).toFixed(1)}, later held half the alluvium or Egypt ${mean((r) => r.outsiders.coreTakeovers).toFixed(1)}).`,
+    ...(results[0]?.vassals ? [vassalLine(results)] : []),
     "",
     "## Per seed",
     "",

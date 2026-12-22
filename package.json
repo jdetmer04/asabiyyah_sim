@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.sim.json --noEmit && tsc -p tsconfig.json --noEmit && tsc -p checks/tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "sweep:vassals": "tsx scripts/sweep.ts",
     "batch": "tsx scripts/batch.ts"
   },
   "devDependencies": {

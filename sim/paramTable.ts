@@ -16,7 +16,7 @@
  * sliders in the panel.
  */
 
-export type GroupId = "production" | "population" | "movement" | "polities" | "asabiyya" | "culture" | "cities" | "shocks" | "pastoralists";
+export type GroupId = "production" | "population" | "movement" | "polities" | "asabiyya" | "culture" | "cities" | "shocks" | "pastoralists" | "vassals";
 
 export interface ParamGroup {
   id: GroupId;
@@ -30,6 +30,7 @@ export const PARAM_GROUPS: readonly ParamGroup[] = [
   { id: "population", title: "Rule 2 · Population" },
   { id: "movement", title: "Movement and rivers" },
   { id: "polities", title: "Rules 3–4 · Polities" },
+  { id: "vassals", title: "Overlords and vassals (under test)" },
   { id: "asabiyya", title: "Rule 5 · Asabiyya" },
   { id: "culture", title: "Culture" },
   { id: "cities", title: "Cities" },
@@ -454,6 +455,73 @@ export const PARAMS = {
     label: "years between field passes",
     doc: "N: years between power-field / allegiance passes",
     def: 5, min: 1, max: 20, step: 1,
+  }),
+  // ---- Overlords and vassals (sim/rules/vassals.ts; docs/vassals-design.md) ----
+  vassals: bool({
+    group: "vassals",
+    label: "overlords and vassals",
+    doc: "Under test: a state outmatched at its own capital submits to an overlord instead of being eaten hex by hex, keeps its king, pays a levy, and breaks free when his hold weakens",
+    def: false,
+  }),
+  armyReach: num({
+    group: "vassals",
+    label: "army reach (× administrative reach)",
+    doc: "How much further a king can threaten than he can govern: the decay distance of his army's strength over that of his administration",
+    def: 6, min: 1, max: 10, step: 0.25,
+  }),
+  submitRatio: num({
+    group: "vassals",
+    label: "strength at which submission is even odds",
+    doc: "How many times a state's own strength (with its walls) an overlord's army must have at its capital for an average king to be of two minds about submitting, for an overlord of his own culture",
+    def: 1, min: 0.2, max: 5, step: 0.05,
+  }),
+  vassalCulture: num({
+    group: "vassals",
+    label: "χ pride against foreigners",
+    doc: "chi: how much more strength a fully foreign overlord (cultural distance of cultureFrontierDist or more) needs to win or keep a vassal: x (1 + chi)",
+    def: 1, min: 0, max: 5, step: 0.1,
+  }),
+  vassalLeave: num({
+    group: "vassals",
+    label: "hold at which breaking free is even odds",
+    doc: "An average vassal of his overlord's own culture is of two minds about breaking free when the hold on him is this share of the one that wins a submission; for a fully foreign overlord, 1",
+    def: 0.6, min: 0.1, max: 1, step: 0.05,
+  }),
+  vassalLevy: num({
+    group: "vassals",
+    label: "levy (share of a vassal's power)",
+    doc: "Share of its power a vassal hands its overlord, in troops and tribute",
+    def: 0.3, min: 0, max: 0.9, step: 0.05,
+  }),
+  vassalGuard: num({
+    group: "vassals",
+    label: "overlord's protection",
+    doc: "Added to the bar outsiders must beat to take a vassal's land, like walls (0 = no protection)",
+    def: 0.5, min: 0, max: 3, step: 0.1,
+  }),
+  rulerSpread: num({
+    group: "vassals",
+    label: "spread of rulers' tempers",
+    doc: "Standard deviation of a ruler's temper, in ln strength: a forceful king (+) gives in later as a vassal and is feared more as an overlord. Drawn anew at each accession (0 = all kings alike)",
+    def: 0.4, min: 0, max: 1.5, step: 0.05,
+  }),
+  reignYears: num({
+    group: "vassals",
+    label: "mean reign (years)",
+    doc: "Mean reign of a ruler; his heir's temper is drawn afresh",
+    def: 20, min: 5, max: 100, step: 1,
+  }),
+  rulerDoubt: num({
+    group: "vassals",
+    label: "uncertainty of rulers' judgement",
+    doc: "How gradually the odds of submitting or breaking free change with strength, in ln strength: near 0 every king knows exactly when he is beaten",
+    def: 0.25, min: 0.02, max: 1, step: 0.01,
+  }),
+  annexYears: num({
+    group: "vassals",
+    label: "years before annexation",
+    doc: "How long a state is a vassal before an overlord who could govern it directly does so; each past rebellion shortens it, to annexYears / (1 + rebellions)",
+    def: 60, min: 5, max: 500, step: 5,
   }),
   // ---- Rule 5 · Asabiyya ----
   rule5: bool({

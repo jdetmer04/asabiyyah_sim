@@ -19,6 +19,7 @@ import { CENTER_LOSS_PENALTY, MICROSTATE_CELLS } from "../constants";
  *   Pi_owner(j) for an owned cell, (1 + omega W_j) R_j for an unclaimed one.
  *   A city taken by conquest is sacked: it loses sackLoss of its people and
  *   sackWallLoss of its walls.
+ * - An overlord's protection raises it for a vassal's cells by `vassalGuard` (vassals.ts).
  * - With warCost, each conquest adds its price to the conqueror's war debt,
  *   paid by its heartland in warLosses() (war.ts).
  *
@@ -46,7 +47,7 @@ export function allegiance(ctx: SimContext, config: SimConfig, log: EventLog): I
         next[j] = k;
         recordChange(change, j, year, ChangeKind.Claimed, 0, bestPi[j], R, walls[j]);
       }
-    } else if (bestPi[j] > (1 + config.hysteresis + wallTerm(ctx, config, j)) * proj[j]) {
+    } else if (bestPi[j] > (1 + config.hysteresis + wallTerm(ctx, config, j) + guardTerm(ctx, config, cur)) * proj[j]) {
       next[j] = k;
       // War losses (war.ts): the defender's strength in cohesive people, owed by k's heartland.
       if (config.warCost && config.resistancePerPerson > 0) {
@@ -76,11 +77,16 @@ function wallTerm(ctx: SimContext, config: SimConfig, j: number): number {
   return config.cities && config.walls ? config.wallStrength * ctx.state.walls[j] : 0;
 }
 
+/** How much an overlord's protection raises the bar for taking a vassal's land (vassals.ts). */
+function guardTerm(ctx: SimContext, config: SimConfig, k: number): number {
+  return ctx.state.polities[k - 1].overlord ? config.vassalGuard : 0;
+}
+
 /** What a challenger's Pi must beat to take cell j now: (1 + h + omega W) Pi_owner if owned, (1 + omega W) R if unclaimed. */
 export function conquestBar(ctx: SimContext, config: SimConfig, j: number): number {
   const { owner, proj } = ctx.state;
   const w = wallTerm(ctx, config, j);
-  return owner[j] ? (1 + config.hysteresis + w) * proj[j] : (1 + w) * resistance(ctx, config, j);
+  return owner[j] ? (1 + config.hysteresis + w + guardTerm(ctx, config, owner[j])) * proj[j] : (1 + w) * resistance(ctx, config, j);
 }
 
 /**

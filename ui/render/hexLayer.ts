@@ -75,11 +75,15 @@ vec3 terrain(float t) {
 
 // Polity id -> stable color (follows the polity, never its rank). Golden-ratio
 // hue steps keep consecutive ids apart; borders separate equal-looking neighbors.
-vec3 polityColor(float id) {
+// A fraction (0.25, 0.5, 0.75) marks a vassal: a paler shade of its overlord's color (ui/polityColor.ts).
+vec3 polityColor(float value) {
+  float id = floor(value);
+  float pale = value - id;
   float h = fract(id * 0.6180339887);
   float l = 0.5 + 0.1 * (mod(id, 3.0) - 1.0);
   vec3 k = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
-  return l + 0.42 * (k - 0.5) * (1.0 - abs(2.0 * l - 1.0));
+  vec3 c = l + 0.42 * (k - 0.5) * (1.0 - abs(2.0 * l - 1.0));
+  return pale > 0.0 ? mix(c, vec3(0.95), 0.2 + 0.5 * pale) : c;
 }
 
 float elevAt(ivec2 p) {

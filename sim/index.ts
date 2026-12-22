@@ -102,7 +102,7 @@ export interface CellInfo {
   /** Cultural distance to the owner's capital (0 if unowned) */
   cultureToCapital: number;
   /** The owning polity, if any */
-  polity: (Polity & { cells: number; population: number; breakdown: PowerBreakdown; warDebt: number }) | null;
+  polity: (Polity & { cells: number; population: number; breakdown: PowerBreakdown; warDebt: number; /** Ids of the states that pay it tribute */ vassals: number[] }) | null;
   /** The last change of hands, or null if the cell never changed hands */
   change: CellChange | null;
   /** The city on this cell, if any */
@@ -297,7 +297,7 @@ function polityInfo(s: DynamicState, id: number): CellInfo["polity"] {
     meanAsabiyya: cells ? sumA / cells : 0,
     topDecileShare: raw > 0 ? top / raw : 0,
   };
-  return { ...s.polities[id - 1], cells, population, breakdown, warDebt: s.warDebt[id] ?? 0 };
+  return { ...s.polities[id - 1], cells, population, breakdown, warDebt: s.warDebt[id] ?? 0, vassals: s.polities.filter((p) => p.overlord === id && p.deathYear === null).map((p) => p.id) };
 }
 
 function harvestInfo(ctx: SimContext, cfg: SimConfig, cell: number): CellInfo["harvest"] {

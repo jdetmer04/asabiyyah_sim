@@ -12,6 +12,7 @@ import { herders, raidHarvest, raidShares, switching, takeovers } from "./rules/
 import { growth, migration } from "./rules/population";
 import { computePower, founding, projectFields } from "./rules/power";
 import { production } from "./rules/production";
+import { settleVassals, vassals } from "./rules/vassals";
 import { warLosses } from "./rules/war";
 import type { SimContext } from "./state";
 
@@ -36,11 +37,13 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
   if (year % config.fieldInterval === 0) {
     if (config.harvests) ctx.state.S.set(ctx.state.surplusMean!); // the field pass reads the average surplus
     computePower(ctx); //  5. Power (Rule 3) ...
+    vassals(ctx, config, log); //    ... levies, submissions, defections and annexations
     projectFields(ctx, config); //    ... and cost-distance fields (Rule 3)
     const takenBy = allegiance(ctx, config, log); // 6. Allegiance (Rule 4),
     if (config.rule5) fission(ctx, config, log); // fission (Rule 5),
     if (config.pastoralists && config.takeovers) takeovers(ctx, config, log); // outsider takeovers,
     settlePolities(ctx, config, log, takenBy); // deaths and center moves,
+    settleVassals(ctx, config, log); //            their vassals freed,
     if (config.warCost) warLosses(ctx, config); //  war losses in conquerors' heartlands
     founding(ctx, config, log); //                polity formation (Rule 3)
     if (config.pastoralists && config.raids) raidShares(ctx, config); //   raids on farmland next to herders

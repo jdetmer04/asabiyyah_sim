@@ -307,6 +307,8 @@ Because d jumps at contested river crossings and at ridge edges, the point where
 > - **Takeovers** (`takeovers`): an owned cell falls to the tribes when T, plus settled outsiders within reach at full cohesion, exceeds `takeoverHardness` (10) × (1 + h + ωW) Π_owner. Ruling is harder than raiding. Connected fallen cells become a new polity with the tribes' cohesion, and the whole state passes to it if the capital falls. Settled outsiders are herders who settled through switching and keep an identity for ~100 years. ~38 takeovers a run, ~4 significant; none ever holds the alluvium or Egypt.
 > - Tried and rejected: raids from the six neighbours only (no effect); herders migrating into farmland to settle (`settleMigration`, switch removed Oct 22, 2026: it flooded the margins with takeovers and still reached no core).
 
+> **Under test, off (Dec 22):** overlords and vassals (`vassals`, `sim/rules/vassals.ts`). An outmatched state may submit instead of being taken cell by cell; states of one bloc don't take each other's land, and a vassal's land has a higher bar for outsiders (+ `vassalGuard`). [vassals-design.md](vassals-design.md).
+
 ### Rule 5 — Asabiyya and fission
 
 Cohesion grows where a cell faces outsiders and decays in the secure interior, after Turchin's metaethnic-frontier model.

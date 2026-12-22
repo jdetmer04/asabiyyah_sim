@@ -11,6 +11,7 @@ import { cellCenter, type HexGrid } from "./grid";
 import type { WorldMap } from "./map";
 import type { Sim, SimEvent } from "./index";
 import { capacityPerLabor } from "./rules/production";
+import { blocOf } from "./rules/vassals";
 
 export const SAMPLE_EVERY = 25;
 /** A polity is "significant" for lifetimes if it ever held this share of all people at a sample. */
@@ -24,6 +25,10 @@ const TILE_KM = 300;
  * initial growth. A year of the run, not of the recorder: one that starts later (batches, at SCORE_FROM) skips nothing more.
  */
 const SYNCHRONY_FROM = 500;
+/** Cultural distance (0..1 of cultureFrontierDist) below which an overlord counts as kin. */
+const KIN = 0.25;
+/** An empire, for the vassal measures: a bloc that ever held this share of all people. */
+const EMPIRE_SHARE = 0.1;
 /** City measures and highland resistance start at this year of the run. */
 const CITIES_FROM = 300;
 
@@ -304,6 +309,30 @@ export class RunRecorder {
     this.tileMarginRain.push(z.map((x, t) => (cells[t] > 0 ? x / cells[t] : NaN)));
   }
 
+  /** Per overlord: its bloc's share of all people at each sample at which it had vassals or had had them */
+  readonly blocs = new Map<number, { year: number; share: number }[]>();
+  /** Vassal-years seen, under kin (cultural distance < KIN) and foreign overlords; people under overlords per sample; most vassals at once */
+  vassalYears = { kin: 0, foreign: 0 };
+  readonly vassalShare: number[] = [];
+  mostVassals = 0;
+
+  private sampleVassals(sim: Sim, pop: Float64Array, bloc: Float64Array, total: number): void {
+    const n = new Map<number, number>();
+    let under = 0;
+    for (const p of sim.state.polities) {
+      if (p.deathYear !== null || !p.overlord) continue;
+      under += pop[p.id];
+      n.set(p.overlord, (n.get(p.overlord) ?? 0) + 1);
+      this.vassalYears[p.foreign! < KIN ? "kin" : "foreign"] += SAMPLE_EVERY;
+    }
+    this.vassalShare.push(total > 0 ? under / total : 0);
+    for (const [k, count] of n) {
+      this.mostVassals = Math.max(this.mostVassals, count);
+      if (!this.blocs.has(k)) this.blocs.set(k, []);
+    }
+    for (const [k, series] of this.blocs) series.push({ year: sim.year, share: total > 0 ? bloc[k] / total : 0 });
+  }
+
   /** Call every SAMPLE_EVERY years. */
   sample(sim: Sim): void {
     const { P, owner, polities } = sim.state;
@@ -359,6 +388,18 @@ export class RunRecorder {
         if (k && map.elevation[polities[k - 1].center] < 400) hlForeign += P[i];
       }
     }
+    // Unity is judged by blocs: an overlord with his vassals is one power (vassals.ts). Without vassals a bloc is a polity.
+    const byBloc = (x: Float64Array): Float64Array => {
+      if (!vassalState) return x;
+      const out = new Float64Array(nPol);
+      for (let k = 1; k < nPol; k++) if (x[k]) out[blocOf(polities, k)] += x[k];
+      return out;
+    };
+    const vassalState = sim.config.vassals;
+    const coreBloc = byBloc(corePop);
+    const egyptBloc = byBloc(egyptPop);
+    const popBloc = byBloc(pop);
+    if (vassalState) this.sampleVassals(sim, pop, popBloc, total);
     let coreLargest = 0;
     let coreSignificant = 0;
     let largest = 0;
@@ -367,16 +408,16 @@ export class RunRecorder {
     let egyptLeader = 0;
     for (let k = 1; k < nPol; k++) {
       if (total > 0) this.peakShare[k] = Math.max(this.peakShare[k] ?? 0, pop[k] / total);
-      if (egyptTotal > 0 && egyptPop[k] / egyptTotal > egyptLargest) {
-        egyptLargest = egyptPop[k] / egyptTotal;
+      if (egyptTotal > 0 && egyptBloc[k] / egyptTotal > egyptLargest) {
+        egyptLargest = egyptBloc[k] / egyptTotal;
         egyptLeader = k;
       }
       if (coreTotal > 0) {
-        if (corePop[k] / coreTotal > coreLargest) coreLeader = k;
-        coreLargest = Math.max(coreLargest, corePop[k] / coreTotal);
+        if (coreBloc[k] / coreTotal > coreLargest) coreLeader = k;
+        coreLargest = Math.max(coreLargest, coreBloc[k] / coreTotal);
         if (corePop[k] / coreTotal >= 0.05) coreSignificant++;
       }
-      if (total > 0) largest = Math.max(largest, pop[k] / total);
+      if (total > 0) largest = Math.max(largest, popBloc[k] / total);
     }
     this.recordCollapses(sim, pop);
     const { urban, residents, cities } = sim.state;
@@ -538,6 +579,31 @@ export interface RunScore {
   /** Phase 3 measures (docs/pastoralists-design.md, section 9) */
   /** Phase 3; missing in reports written before Oct 22, 2026 */
   outsiders: OutsiderScore;
+  /** Overlords and vassals (docs/vassals-design.md); only with vassals on */
+  vassals?: VassalScore;
+}
+
+export interface VassalScore {
+  /** Mean share of all people living in vassal states */
+  share: number;
+  /** Most vassals one overlord had at once */
+  most: number;
+  /** Largest share of all people one bloc ever held */
+  peak: number;
+  /** Blocs that ever held EMPIRE_SHARE of all people, with the median years from half their peak up to it, and from it down to half */
+  empires: number;
+  rise: number;
+  fall: number;
+  /** Per century */
+  submissions: number;
+  switches: number;
+  annexations: number;
+  /** Times a vassal broke free per 100 vassal-years, under kin and under foreign overlords, and the share of all such breaks under a new king */
+  breaksKin: number;
+  breaksForeign: number;
+  heirShare: number;
+  /** Empires whose founding state had once been a vassal itself */
+  risen: number;
 }
 
 export interface OutsiderScore {
@@ -606,6 +672,48 @@ export interface Lifetimes {
   longLived: number;
   /** Longest lifetime in years */
   longest: number;
+}
+
+function vassalScore(rec: RunRecorder, sim: Sim, events: readonly SimEvent[], span: number): VassalScore {
+  const mean = (x: number[]) => x.reduce((a, b) => a + b, 0) / Math.max(1, x.length);
+  const centuries = Math.max(1, span) / 100;
+  const once = new Set<number>();
+  for (const e of sim.events) if (e.type === "submitted") once.add(e.polity);
+  const broke = events.filter((e) => e.type === "freed" && e.cause === "broke") as Extract<SimEvent, { type: "freed" }>[];
+  const rises: number[] = [];
+  const falls: number[] = [];
+  let peak = 0;
+  let empires = 0;
+  let risen = 0;
+  for (const [k, series] of rec.blocs) {
+    let top = series[0];
+    for (const x of series) if (x.share > top.share) top = x;
+    peak = Math.max(peak, top.share);
+    if (top.share < EMPIRE_SHARE) continue;
+    empires++;
+    if (once.has(k)) risen++;
+    let from = series[0].year;
+    for (const x of series) if (x.year < top.year && x.share < top.share / 2) from = x.year;
+    rises.push(top.year - from);
+    const end = series.find((x) => x.year > top.year && x.share < top.share / 2);
+    if (end) falls.push(end.year - top.year); // an empire still standing at the end has not fallen
+  }
+  const count = (f: (e: SimEvent) => boolean) => events.filter(f).length / centuries;
+  return {
+    share: mean(rec.vassalShare),
+    most: rec.mostVassals,
+    peak,
+    empires,
+    rise: median(rises),
+    fall: median(falls),
+    submissions: count((e) => e.type === "submitted" && !e.from),
+    switches: count((e) => e.type === "submitted" && e.from > 0),
+    annexations: count((e) => e.type === "absorbed" && !!e.annexed),
+    breaksKin: (100 * broke.filter((e) => e.foreign < KIN).length) / Math.max(1, rec.vassalYears.kin),
+    breaksForeign: (100 * broke.filter((e) => e.foreign >= KIN).length) / Math.max(1, rec.vassalYears.foreign),
+    heirShare: broke.length ? broke.filter((e) => e.heir).length / broke.length : NaN,
+    risen,
+  };
 }
 
 /** Scores a finished run. `densestInCore` is computed from the final state. */
@@ -763,6 +871,7 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
     sacksPerCentury: (100 * events.filter((e) => e.type === "sacked").length) / Math.max(1, span),
     rainfedFoundings: rainfedShare(sim, map, events),
     outsiders: outsiderScore(s, after(SYNCHRONY_FROM), rec, events),
+    ...(sim.config.vassals ? { vassals: vassalScore(rec, sim, events, span) } : {}),
   };
 }
 

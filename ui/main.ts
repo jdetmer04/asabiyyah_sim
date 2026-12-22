@@ -13,7 +13,7 @@ import type { PaintFile } from "./paintEdits";
 import { buildParamPanel } from "./params";
 import { TimePlot } from "./plot";
 import type { SimEvent, SimStats } from "../sim/index";
-import { explainHtml, setLabels, swatch } from "./explain";
+import { explainHtml, overlordsOf, setLabels, setOverlords, swatch } from "./explain";
 import { RECORD_EVERY, type Board } from "./leaderboard";
 import { cellNames, PolityNames, polityOrigin, polityTitle, regionName, type CityRecord } from "./names";
 import type { ChronicleEntry, Regions } from "./chronicle";
@@ -312,7 +312,7 @@ function showOverlay(): void {
         ? `<div class="muted">One color per city: where each cell sends its tribute. Gray = none.</div>`
         : current.id === "cultureRegion"
           ? `<div class="muted">One color per culture region, with its name; the chronicle keeps a king list for each. Each cell joins the culture seed nearest it by terrain at year 0. Borders show regions here.</div>`
-          : `<div class="muted">One color per polity; borders on edges. ${unclaimed} = unclaimed.</div>`;
+          : `<div class="muted">One color per polity; vassals take paler shades of their overlord's. Borders on edges. ${unclaimed} = unclaimed.</div>`;
     return;
   }
   legendEl.innerHTML = `
@@ -565,6 +565,8 @@ const EVENT_TYPES: { type: SimEvent["type"]; label: string; on: boolean }[] = [
   { type: "centerMoved", label: "capital moved", on: false },
   { type: "sacked", label: "city sacked", on: true },
   { type: "takeover", label: "taken by outsiders", on: true },
+  { type: "submitted", label: "submitted", on: true },
+  { type: "freed", label: "vassal freed", on: true },
 ];
 const eventsEl = $<HTMLOListElement>("#events");
 const MAX_SHOWN = 300;
@@ -599,6 +601,8 @@ $("#event-filters").append(modeSel, typeBoxes);
 /** Sacks, revolts and takeovers this big make the chronicle */
 const BIG_SACK_LOST = 1_500;
 const BIG_KM2 = 5_000;
+/** A vassal won or lost makes the chronicle if it has this many people (farmers) */
+const BIG_VASSAL = 40_000;
 const km2 = (cells: number) => cells * map.hexKm * map.hexKm * (Math.sqrt(3) / 2);
 /** Whether an event is a headline (the chronicle's share of the event log). */
 function headline(e: SimEvent): boolean {
@@ -609,6 +613,9 @@ function headline(e: SimEvent): boolean {
       return km2(e.cells.length) >= BIG_KM2;
     case "takeover":
       return km2(e.cells) >= BIG_KM2;
+    case "submitted":
+    case "freed":
+      return e.people >= BIG_VASSAL;
     default:
       return false; // births and deaths of big states come as titles and obituaries
   }
@@ -649,7 +656,13 @@ function eventText(e: SimEvent): string {
     case "split":
       return `${swatch(e.polity)} revolted from ${swatch(e.parent)} (${e.cells.length} cells)`;
     case "absorbed":
-      return `${swatch(e.polity)} absorbed by ${swatch(e.by)}`;
+      return e.annexed ? `${swatch(e.by)} annexed its vassal ${swatch(e.polity)}` : `${swatch(e.polity)} absorbed by ${swatch(e.by)}`;
+    case "submitted":
+      return e.from ? `${swatch(e.polity)} changed sides, from ${swatch(e.from)} to ${swatch(e.to)}` : `${swatch(e.polity)} submitted to ${swatch(e.to)}`;
+    case "freed":
+      return e.cause === "broke"
+        ? `${swatch(e.polity)} threw off ${swatch(e.from)}${e.heir ? "'s new king" : ""} after ${e.year - e.since} years`
+        : `${swatch(e.polity)} is free: its overlord ${swatch(e.from)} fell`;
     case "died":
       return `${swatch(e.polity)} collapsed`;
     case "centerMoved":
@@ -687,6 +700,10 @@ function eventInvolves(e: SimEvent, id: number): boolean {
       return e.polity === id || e.parent === id;
     case "absorbed":
       return e.polity === id || e.by === id;
+    case "submitted":
+      return e.polity === id || e.to === id || e.from === id;
+    case "freed":
+      return e.polity === id || e.from === id;
     case "sacked":
       return e.polity === id || e.from === id;
     default:
@@ -869,6 +886,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
   if (msg.type === "state") {
     const { stats } = msg;
     fields = msg.fields;
+    setOverlords(overlordsOf(fields));
     playBtn.disabled = false; // enabled once the worker has a sim
 
     if (msg.history) {

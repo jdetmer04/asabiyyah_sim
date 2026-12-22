@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import { defaultConfig, type SimConfig } from "../config";
+import { EventLog } from "../events";
+import { createContext, init } from "../index";
+import type { Polity } from "../state";
+import { makeTestMap } from "../testMap";
+import { settleVassals, vassals } from "./vassals";
+
+/** Two states 6 cells apart in one row, k (id 1) with `power` against v (id 2) with 10; `foreign` = how foreign they are to each other. */
+function pair(power: number, foreign: number, change: Partial<SimConfig> = {}, seed = 1) {
+  // Every king alike and sure of his judgement, unless a test says otherwise.
+  const config: SimConfig = { ...defaultConfig, vassals: true, cities: false, cityMemory: false, rulerSpread: 0, rulerDoubt: 0.02, ...change };
+  const ctx = createContext(makeTestMap(32, 24), config, seed);
+  const s = ctx.state;
+  const row = 12 * 32;
+  const [a, b] = [row + 10, row + 16];
+  s.owner[a] = 1;
+  s.owner[b] = 2;
+  for (const c of s.culture) c.fill(0);
+  s.culture[0][b] = foreign * config.cultureFrontierDist;
+  const log = new EventLog();
+  const polity = (id: number, center: number): Polity => ({ id, center, birthYear: 0, parentId: 0, deathYear: null, power: 0 });
+  s.polities.push(polity(1, a), polity(2, b));
+  s.nextPolityId = 3;
+  /** `n` rounds of decisions with these powers; long enough (20) for anyone who has made up his mind to act. */
+  const rounds = (n: number, p = power) => {
+    for (let i = 0; i < n; i++) {
+      s.year += 2 * config.fieldInterval;
+      s.polities[0].power = p;
+      s.polities[1].power = 10;
+      vassals(ctx, config, log);
+    }
+  };
+  return { ctx, s, log, rounds, config, k: s.polities[0], v: s.polities[1] };
+}
+
+describe("overlords and vassals", () => {
+  /** k's power at which its army is as strong as v at v's gates: found, not assumed, so map costs can change. */
+  const even = (() => {
+    const { rounds, v } = pair(1e6, 0, { armyReach: 10 });
+    rounds(20);
+    return 1e6 / v.hold!;
+  })();
+  const near = { armyReach: 10 };
+
+  it("an outmatched king submits, one who can hold his own does not", () => {
+    const strong = pair(1.5 * even, 0, near);
+    strong.rounds(20);
+    expect(strong.v.overlord).toBe(1);
+    expect(strong.log.events.map((e) => e.type)).toEqual(["submitted"]);
+    const weak = pair(0.7 * even, 0, near);
+    weak.rounds(20);
+    expect(weak.v.overlord).toBeUndefined();
+  });
+
+  it("the same strength wins kin but not foreigners", () => {
+    const foreign = pair(1.5 * even, 1, near);
+    foreign.rounds(20);
+    expect(foreign.v.overlord).toBeUndefined();
+    const stronger = pair(2.5 * even, 1, near);
+    stronger.rounds(20);
+    expect(stronger.v.overlord).toBe(1);
+  });
+
+  it("in a downturn foreigners go first and kin hold on", () => {
+    for (const [foreign, stays] of [[0, true], [1, false]] as const) {
+      const w = pair(3 * even * (1 + foreign), foreign, near);
+      w.rounds(20);
+      expect(w.v.overlord).toBe(1);
+      w.rounds(20, 0.8 * even * (1 + foreign)); // the same fall for both: to 0.8 of what wins a submission
+      expect(w.v.overlord === 1).toBe(stays);
+    }
+  });
+
+  it("tempers and doubt make it a matter of the man: some give in and some don't", () => {
+    let submitted = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const w = pair(0.9 * even, 0, { ...near, rulerSpread: 0.4, rulerDoubt: 0.25 }, seed);
+      w.rounds(2);
+      if (w.v.overlord) submitted++;
+    }
+    expect(submitted).toBeGreaterThan(5);
+    expect(submitted).toBeLessThan(35);
+  });
+
+  it("the levy moves power, it doesn't make any", () => {
+    const w = pair(3 * even, 0, near);
+    w.rounds(20);
+    expect(w.v.power).toBeCloseTo(10 * (1 - w.config.vassalLevy), 6);
+    expect(w.k.power + w.v.power).toBeCloseTo(3 * even + 10, 6);
+  });
+
+  it("a fallen overlord's vassals are free", () => {
+    const w = pair(3 * even, 0, near);
+    w.rounds(20);
+    w.k.deathYear = w.s.year;
+    settleVassals(w.ctx, w.config, w.log);
+    expect(w.v.overlord).toBeUndefined();
+    expect(w.log.events.at(-1)).toMatchObject({ type: "freed", polity: 2, from: 1, cause: "fell" });
+  });
+
+  describe("in a running sim", () => {
+    const map = makeTestMap(48, 36, 7);
+    const run = () => init(map, { vassals: true }, 5);
+
+    it("no vassals of vassals or of the dead, and no war within a bloc", () => {
+      const sim = run();
+      let seen = 0;
+      for (let y = 0; y < 600; y += 5) {
+        const before = sim.state.owner.slice();
+        const lord = new Map(sim.state.polities.map((p) => [p.id, p.overlord ?? p.id]));
+        sim.step(5);
+        const { polities, change, owner } = sim.state;
+        for (const p of polities) {
+          if (!p.overlord) continue;
+          seen++;
+          expect(p.deathYear).toBeNull();
+          expect(polities[p.overlord - 1].overlord).toBeUndefined();
+        }
+        const now = new Map(polities.map((p) => [p.id, p.overlord ?? p.id]));
+        for (let i = 0; i < owner.length; i++) {
+          if (change.year[i] !== sim.year || change.kind[i] !== 2) continue; // conquered in this pass
+          const [from, to] = [before[i], owner[i]];
+          if (lord.get(from) === lord.get(to)) expect(now.get(from)).not.toBe(now.get(to));
+        }
+      }
+      expect(seen).toBeGreaterThan(0);
+    });
+
+    it("replays exactly from a snapshot, and everyone is free once it is switched off", () => {
+      const sim = run();
+      sim.step(300);
+      const snap = sim.snapshot();
+      sim.step(100);
+      const end = sim.snapshot();
+      sim.restore(snap);
+      sim.step(100);
+      expect(sim.snapshot()).toEqual(end);
+      sim.setConfig({ vassals: false });
+      sim.step(5);
+      expect(sim.state.polities.some((p) => p.overlord)).toBe(false);
+    });
+  });
+});
