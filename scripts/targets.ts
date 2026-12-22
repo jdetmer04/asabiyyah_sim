@@ -54,7 +54,7 @@ export function signTestP(worse: number, better: number): number {
 }
 
 /** Target t's per-seed figure: its score, or 1/0 for pass/fail where it has none. */
-function figure(r: RunScore, t: number): number {
+export function figure(r: RunScore, t: number): number {
   const x = r.targets[t];
   return x.score ?? (x.pass ? 1 : 0);
 }
@@ -122,6 +122,62 @@ export function pairedMean(base: RunScore[], results: RunScore[], f: (x: RunScor
   return { before: before / n, after: after / n, d, se, z: se > 0 ? d / se : d === 0 ? 0 : Infinity * Math.sign(d) };
 }
 
+/** Measures besides the targets: label, figure, decimals. */
+export const MEASURES: [string, (x: RunScore) => number, number][] = [
+  ["Births per century", (x) => x.birthsPerCentury, 0],
+  ["Median lifetime (y)", (x) => x.lifetimes.median, 0],
+  ["Synchrony φ_A", (x) => x.synchrony, 3],
+  ["Synchrony φ_P", (x) => x.population.synchrony, 3],
+  ["Population swing %", (x) => 100 * x.population.swing, 1],
+  ["Stasis %", (x) => 100 * x.stasis, 1],
+  ["Largest city", (x) => x.urban.meanLargest, 0],
+  ["Urban % alluvium", (x) => 100 * x.urban.coreShare, 1],
+  ["Urban % Egypt", (x) => 100 * x.urban.egyptShare, 1],
+  ["Alluvium held ≥ 75% (y)", (x) => x.outsiders?.coreHegemony ?? NaN, 0],
+  ["Egypt held ≥ 75% (y)", (x) => x.outsiders?.egyptHegemony ?? NaN, 0],
+  ["Dry margins % of people", (x) => 100 * (x.outsiders?.marginShare ?? NaN), 1],
+  ["Herders % of people", (x) => 100 * (x.outsiders?.herderShare ?? NaN), 1],
+  ["Margins cycle (corr.)", (x) => x.outsiders?.marginCycle ?? NaN, 2],
+  ["Raid load %", (x) => 100 * (x.outsiders?.raidLoad ?? NaN), 2],
+  ["Urban % highlands", (x) => 100 * (x.outsiders?.highlandUrban ?? NaN), 1],
+  ["Settled outsiders % (alluvium)", (x) => 100 * (x.outsiders?.coreOutsiderShare ?? NaN), 2],
+  ["Takeovers per run", (x) => x.outsiders?.takeovers ?? NaN, 1],
+  ["  of whole states", (x) => x.outsiders?.wholeTakeovers ?? NaN, 1],
+  ["  significant", (x) => x.outsiders?.significantTakeovers ?? NaN, 1],
+  ["  later held half the alluvium/Egypt", (x) => x.outsiders?.coreTakeovers ?? NaN, 1],
+  ["Sacks per century", (x) => x.sacksPerCentury, 1],
+];
+
+/** Who rules where (sim/regional.ts), from 3000 BCE unless it says otherwise: label, figure, decimals. */
+export const REGION_MEASURES: [string, (x: RunScore) => number, number][] = [
+  ["Alluvium united % of the time", (x) => 100 * (x.regions?.united.alluvium ?? NaN), 0],
+  ["Alluvium: hegemonies then interregna per 1000 y", (x) => x.regions?.interregna ?? NaN, 2],
+  ["Egypt united % of the time", (x) => 100 * (x.regions?.united.egypt ?? NaN), 0],
+  ["Largest power seated in Egypt, % of people", (x) => 100 * (x.regions?.power.egypt ?? NaN), 1],
+  ["Largest power seated in Anatolia, % of people", (x) => 100 * (x.regions?.power.anatolia ?? NaN), 1],
+  ["Largest power seated in Upper Mesopotamia, % of people", (x) => 100 * (x.regions?.power.upper ?? NaN), 1],
+  ["Largest power seated in the Levant, % of people", (x) => 100 * (x.regions?.power.levant ?? NaN), 1],
+  ["Levant under outside powers %", (x) => 100 * (x.regions?.levantOutside ?? NaN), 1],
+  ["Levant under Egypt, most at once %", (x) => 100 * (x.regions?.levantEgypt ?? NaN), 1],
+  ["Levant under Anatolia, most at once %", (x) => 100 * (x.regions?.levantAnatolia ?? NaN), 1],
+  ["First city of 1,000, alluvium (year)", (x) => x.regions?.firstCity.alluvium ?? NaN, 0],
+  ["First city of 1,000, Egypt (year)", (x) => x.regions?.firstCity.egypt ?? NaN, 0],
+  ["First city of 1,000, Kura-Araxes (year)", (x) => x.regions?.firstCity.kura ?? NaN, 0],
+  ["First city of 1,000, Turkmenistan (year)", (x) => x.regions?.firstCity.turkmen ?? NaN, 0],
+  ["First city of 1,000, Anatolia (year)", (x) => x.regions?.firstCity.anatolia ?? NaN, 0],
+];
+
+/** The regional measures in one line, with the spread between seeds where every run looks alike or not. */
+export function regionLine(results: RunScore[]): string {
+  const parts = REGION_MEASURES.map(([label, f, dp]) => {
+    const v = results.map(f).filter(Number.isFinite);
+    const m = v.reduce((a, x) => a + x, 0) / Math.max(1, v.length);
+    const sd = Math.sqrt(v.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, v.length - 1));
+    return `${label} ${v.length ? `${m.toFixed(dp)} ± ${sd.toFixed(dp)}` : "never"}`;
+  });
+  return `Regions (means over seeds ± spread between seeds): ${parts.join("; ")}.`;
+}
+
 /**
  * A comparison of two batches on the same seeds (batch --compare): per
  * measure, the mean before and after, the paired shift with its standard
@@ -149,31 +205,7 @@ export function comparisonTable(base: RunScore[], results: RunScore[], baseName:
   names.forEach((name, t) => {
     if (!HIDDEN_TARGETS.has(name)) row(name, (x) => figure(x, t), 2);
   });
-  const measures: [string, (x: RunScore) => number, number][] = [
-    ["Births per century", (x) => x.birthsPerCentury, 0],
-    ["Median lifetime (y)", (x) => x.lifetimes.median, 0],
-    ["Synchrony φ_A", (x) => x.synchrony, 3],
-    ["Synchrony φ_P", (x) => x.population.synchrony, 3],
-    ["Population swing %", (x) => 100 * x.population.swing, 1],
-    ["Stasis %", (x) => 100 * x.stasis, 1],
-    ["Largest city", (x) => x.urban.meanLargest, 0],
-    ["Urban % alluvium", (x) => 100 * x.urban.coreShare, 1],
-    ["Urban % Egypt", (x) => 100 * x.urban.egyptShare, 1],
-    ["Alluvium held ≥ 75% (y)", (x) => x.outsiders?.coreHegemony ?? NaN, 0],
-    ["Egypt held ≥ 75% (y)", (x) => x.outsiders?.egyptHegemony ?? NaN, 0],
-    ["Dry margins % of people", (x) => 100 * (x.outsiders?.marginShare ?? NaN), 1],
-    ["Herders % of people", (x) => 100 * (x.outsiders?.herderShare ?? NaN), 1],
-    ["Margins cycle (corr.)", (x) => x.outsiders?.marginCycle ?? NaN, 2],
-    ["Raid load %", (x) => 100 * (x.outsiders?.raidLoad ?? NaN), 2],
-    ["Urban % highlands", (x) => 100 * (x.outsiders?.highlandUrban ?? NaN), 1],
-    ["Settled outsiders % (alluvium)", (x) => 100 * (x.outsiders?.coreOutsiderShare ?? NaN), 2],
-    ["Takeovers per run", (x) => x.outsiders?.takeovers ?? NaN, 1],
-    ["  of whole states", (x) => x.outsiders?.wholeTakeovers ?? NaN, 1],
-    ["  significant", (x) => x.outsiders?.significantTakeovers ?? NaN, 1],
-    ["  later held half the alluvium/Egypt", (x) => x.outsiders?.coreTakeovers ?? NaN, 1],
-    ["Sacks per century", (x) => x.sacksPerCentury, 1],
-  ];
-  for (const [label, f, dp] of measures) row(label, f, dp);
+  for (const [label, f, dp] of [...MEASURES, ...REGION_MEASURES, ...VASSAL_MEASURES]) row(label, f, dp);
   return lines;
 }
 

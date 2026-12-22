@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "sweep:vassals": "tsx scripts/sweep.ts",
+    "screen": "tsx scripts/screen.ts",
     "batch": "tsx scripts/batch.ts"
   },
   "devDependencies": {

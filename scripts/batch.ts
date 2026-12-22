@@ -13,7 +13,7 @@
  *             and Egypt are always scored from the run's start)
  *   --config  JSON of config overrides (as copied from the app's "Copy JSON")
  *   --map     map name in public/maps (default near_east)
- *   --jobs    parallel processes (default: CPU count - 1)
+ *   --jobs    parallel processes (default: half the hardware threads, scripts/pool.ts)
  *   --label   name for the report files
  *   --compare an earlier batch (reports/<label>.json, or its label): the
  *             usual way to judge a change. Compares seed by seed (paired mean
@@ -38,10 +38,8 @@
  *
  * Writes reports/<label>.json and reports/<label>.md and prints the summary.
  */
-import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
-import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import { createGrid } from "../sim/grid";
 import { defaultConfig, init, type SimConfig } from "../sim/index";
@@ -49,7 +47,8 @@ import { RunRecorder, SAMPLE_EVERY, scoreRun, type RunScore } from "../sim/valid
 import { SCORE_FROM } from "../sim/constants";
 import { parseConfig, parseFlags, parseSeeds } from "./args";
 import { loadMap } from "./hash";
-import { HIDDEN_TARGETS, SIGN_P, ablationCell, comparisonTable, hasScore, summarize, vassalLine } from "./targets";
+import { DEFAULT_JOBS, runTasks, type Task } from "./pool";
+import { HIDDEN_TARGETS, SIGN_P, ablationCell, comparisonTable, hasScore, regionLine, summarize, vassalLine } from "./targets";
 
 const root = new URL("..", import.meta.url);
 
@@ -98,12 +97,6 @@ export const ABLATIONS: { name: string; what: string; tier: "doubt" | "adopted" 
 
 const FLAGS = ["seeds", "years", "from", "config", "map", "jobs", "label", "compare", "ablate", "all", "givens", "quick", "worker"];
 
-/** One run for a worker: a seed under a config. */
-interface Task {
-  seed: number;
-  config: string;
-}
-
 /** Worker: reads tasks (one JSON per stdin line), prints one JSON score per line, in order. */
 async function runWorker(args: Record<string, string>): Promise<void> {
   const map = loadMap(args.map);
@@ -127,46 +120,6 @@ async function runWorker(args: Record<string, string>): Promise<void> {
   }
 }
 
-/**
- * Runs every task over `jobs` worker processes sharing one queue: a worker
- * gets the next task as soon as it finishes one. Workers start once, so the
- * code they run is fixed when the batch starts. `label(i)` names task i in
- * the progress lines. Returns the scores in task order.
- */
-async function runTasks(tasks: Task[], years: number, from: number, map: string, jobs: number, label: (i: number) => string): Promise<RunScore[]> {
-  const self = fileURLToPath(import.meta.url);
-  const results: RunScore[] = new Array(tasks.length);
-  let next = 0;
-  const worker = () =>
-    new Promise<void>((resolve, reject) => {
-      const child = spawn(process.execPath, ["--import", "tsx", self, "--worker", "--years", `${years}`, "--from", `${from}`, "--map", map], {
-        stdio: ["pipe", "pipe", "inherit"],
-      });
-      let current = -1;
-      const give = () => {
-        if (next >= tasks.length) return child.stdin.end();
-        current = next++;
-        child.stdin.write(JSON.stringify(tasks[current]) + "\n");
-      };
-      let buf = "";
-      child.stdout.on("data", (d: Buffer) => {
-        buf += d.toString();
-        let nl;
-        while ((nl = buf.indexOf("\n")) >= 0) {
-          const r = JSON.parse(buf.slice(0, nl)) as RunScore;
-          buf = buf.slice(nl + 1);
-          results[current] = r;
-          console.log(`  ${label(current)}seed ${r.seed}: ${r.targets.map((t) => (t.pass ? "✓" : "✗")).join("")}`);
-          give();
-        }
-      });
-      child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`worker exited with ${code}`))));
-      give();
-    });
-  await Promise.all(Array.from({ length: Math.min(jobs, tasks.length) }, worker));
-  return results;
-}
-
 async function runParent(args: Record<string, string>): Promise<void> {
   const ablate = args.ablate === "true";
   const quick = ablate && args.quick === "true";
@@ -182,7 +135,7 @@ async function runParent(args: Record<string, string>): Promise<void> {
   if (before && (before.years !== years || before.map !== map)) throw new Error(`--compare: ${args.compare} ran ${before.years} years on ${before.map}`);
   if (before && (before.from ?? SCORE_FROM) !== from) throw new Error(`--compare: ${args.compare} was scored from year ${before.from ?? SCORE_FROM}`);
   if (before && seeds.filter((s) => before.seeds.includes(s)).length < 2) throw new Error(`--compare: needs at least 2 seeds shared with ${args.compare} (${seedSpec(before.seeds)})`);
-  const jobs = Math.max(1, Number(args.jobs ?? availableParallelism() - 1));
+  const jobs = Math.max(1, Number(args.jobs ?? DEFAULT_JOBS));
   mkdirSync(new URL("reports/", root), { recursive: true });
   if (ablate) {
     const rows = ABLATIONS.filter((a) => a.tier === "doubt" || (a.tier === "adopted" && args.all === "true") || (a.tier === "given" && args.givens === "true"));
@@ -327,6 +280,7 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
       `raids take ${(100 * mean((r) => r.outsiders.raidLoad)).toFixed(2)}% of farmers' surplus (people-weighted); highlands ${(100 * mean((r) => r.outsiders.highlandUrban)).toFixed(1)}% urban; ` +
       `takeovers per run ${mean((r) => r.outsiders.takeovers).toFixed(1)} (whole states ${mean((r) => r.outsiders.wholeTakeovers).toFixed(1)}, significant ${mean((r) => r.outsiders.significantTakeovers).toFixed(1)}, later held half the alluvium or Egypt ${mean((r) => r.outsiders.coreTakeovers).toFixed(1)}).`,
     ...(results[0]?.vassals ? [vassalLine(results)] : []),
+    ...(results[0]?.regions ? [regionLine(results)] : []),
     "",
     "## Per seed",
     "",

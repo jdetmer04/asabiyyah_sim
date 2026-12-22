@@ -7,6 +7,7 @@
  * "Egypt unifies easily" is scored only on maps that contain the Nile valley
  * (near_east); elsewhere the target is left out.
  */
+import { RegionRecorder, type RegionScore } from "./regional";
 import { cellCenter, type HexGrid } from "./grid";
 import type { WorldMap } from "./map";
 import type { Sim, SimEvent } from "./index";
@@ -183,6 +184,7 @@ export class RunRecorder {
   stasisWindows = 0;
   stasisStill = 0;
   private prevOwner: Int32Array | null = null;
+  readonly regional: RegionRecorder;
 
   /** Per sample (from SYNCHRONY_FROM): population-weighted mean asabiyya per tile (NaN where a tile has nobody). */
   readonly tileA: Float64Array[] = [];
@@ -226,6 +228,7 @@ export class RunRecorder {
     readonly from = 0,
   ) {
     this.regions = regions(map);
+    this.regional = new RegionRecorder(map);
     this.borderAge = new Int32Array(grid.edgeCount);
     // Square-ish tiles of TILE_KM over the grid (rows are 0.866 hex widths apart).
     const tw = Math.max(1, Math.round(TILE_KM / map.hexKm));
@@ -335,6 +338,7 @@ export class RunRecorder {
 
   /** Call every SAMPLE_EVERY years. */
   sample(sim: Sim): void {
+    this.regional.sample(sim);
     const { P, owner, polities } = sim.state;
     const { core, highland, egypt, margin } = this.regions;
     const { riverAccess } = sim.statics;
@@ -581,6 +585,8 @@ export interface RunScore {
   outsiders: OutsiderScore;
   /** Overlords and vassals (docs/vassals-design.md); only with vassals on */
   vassals?: VassalScore;
+  /** Who rules where (sim/regional.ts); missing in reports written before Dec 22, 2026 */
+  regions?: RegionScore;
 }
 
 export interface VassalScore {
@@ -872,6 +878,7 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
     rainfedFoundings: rainfedShare(sim, map, events),
     outsiders: outsiderScore(s, after(SYNCHRONY_FROM), rec, events),
     ...(sim.config.vassals ? { vassals: vassalScore(rec, sim, events, span) } : {}),
+    regions: origin.regional.score(rec.from),
   };
 }
 
