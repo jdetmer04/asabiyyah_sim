@@ -117,7 +117,7 @@ With the two Rule 1/Rule 3 variants on as well (core-rules.md), seed 1
   1000: 14.7% vs 7.4%).
 
 **Urban fix (Oct 21).** Nucleation now follows current catchment insecurity
-(share = 0.7 × min(1, I / `nucleationInsecurity` 0.1)) over a 30 km commute,
+(share = 0.7 × min(1, I / `nucleationInsecurity` 0.1, now 0.13)) over a 30 km commute,
 and cities found at 750 people. On held-out seeds the largest city averages
 ~22,000 (up to ~30,000), and 21.6% of the alluvium's people are urban against
 16.9% of Egypt's. See [STATUS.md](STATUS.md) and [history/2026-10-21-urban-fix.md](history/2026-10-21-urban-fix.md) for the cost to rivers as frontiers.

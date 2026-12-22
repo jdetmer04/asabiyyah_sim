@@ -159,7 +159,7 @@ Surplus S is hump-shaped in population: low with too few workers, negative past 
 
 > **Revised (Oct 21, 2026, Phase 2; Jack approved [shocks-design.md](shocks-design.md)).** Ymax varies by year: Y_i = Ymax_i · H_i(t) · (1 − ε I_i) · (1 − e^(−P/L)), with L unchanged.
 > - **Harvest H** (`harvests`, `sim/rules/climate.ts`): this year's rain and flood through the formula above, over a normal year. Rain varies on a ~400 km lattice (yearly, decadal and centennial parts, its own Rng); floods follow from runoff upstream plus off-map inflows found from the map's own flow. H is mean-preserving: each cell's long-run average is its calibrated Ymax.
-> - **Devastation** (`devastation`): ε = 0.5 times the cell's insecurity (the ~50-year average of it or a neighbour changing hands). Strife lowers carrying capacity (Turchin and Korotayev).
+> - **Devastation** (`devastation`): ε = 0.375 (0.5 until Dec 22, 2026) times the cell's insecurity (the ~50-year average of it or a neighbour changing hands). Strife lowers carrying capacity (Turchin and Korotayev).
 > - Why: population sat at 0.92–0.99 of K with ~1% variation from year 600 on. With both, regional populations swing by about a third over centuries, and churn falls compared with harvests alone.
 > - Tried and rejected: famine (deaths once the set-aside is eaten), which overshot and failed the stasis guard. History: [history/2026-10-21-phase2-step2-harvests.md](history/2026-10-21-phase2-step2-harvests.md), [step 3](history/2026-10-21-phase2-step3-devastation.md).
 

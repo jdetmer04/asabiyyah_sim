@@ -14,7 +14,7 @@ import type { City, SimContext } from "../state";
  */
 
 /** Insecurity averages losses over about this many years. */
-const INSECURITY_YEARS = 50;
+export const INSECURITY_YEARS = 50;
 
 /**
  * Insecurity: per cell, a moving average over ~INSECURITY_YEARS of "this cell
@@ -36,7 +36,7 @@ export function updateInsecurity(ctx: SimContext, config: SimConfig): void {
   for (let i = 0; i < n; i++) {
     let hit: number = lost[i];
     if (raid && raid[i] > 0) hit = Math.max(hit, Math.min(1, raid[i] / rMax)); // shares from before raidMax was lowered can exceed it
-    for (let d = 0; d < 6 && !hit; d++) {
+    for (let d = 0; d < 6 && hit < 1; d++) {
       const j = grid.neighbors[i * 6 + d];
       if (j >= 0 && lost[j]) hit = 1;
     }

@@ -238,7 +238,7 @@ export const PARAMS = {
     group: "production",
     label: "δ_I canals wrecked by insecurity (per year)",
     doc: "deltaI: yearly share of built canals (above a0) lost at insecurity 1 (land changing hands)",
-    def: 0.02, min: 0, max: 0.2, step: 0.005,
+    def: 0.015, min: 0, max: 0.2, step: 0.005,
   }),
   // ---- Rule 2 · Population ----
   growthRate: num({
@@ -579,7 +579,7 @@ export const PARAMS = {
     group: "cities",
     label: "I_ref insecurity that counts as constant war",
     doc: "I_ref: catchment insecurity (share of passes with a loss nearby, ~50 y average) that counts as constant war for nucleation",
-    def: 0.1, min: 0.01, max: 1, step: 0.01,
+    def: 0.13, min: 0.01, max: 1, step: 0.01,
   }),
   commuteKm: num({
     group: "cities",
@@ -603,7 +603,7 @@ export const PARAMS = {
     group: "cities",
     label: "g_W wall building per year",
     doc: "g_W: yearly wall building rate at full tribute and full insecurity (how often the city's catchment changes hands)",
-    def: 0.02, min: 0, max: 0.1, step: 0.001,
+    def: 0.015, min: 0, max: 0.1, step: 0.001,
   }),
   wallTribute: num({
     group: "cities",
@@ -701,7 +701,7 @@ export const PARAMS = {
     group: "shocks",
     label: "ε output lost at full insecurity",
     doc: "epsilon: share of output lost where insecurity is 1 (a cell or neighbour lost every pass for ~50 years)",
-    def: 0.5, min: 0, max: 1, step: 0.05,
+    def: 0.375, min: 0, max: 1, step: 0.025,
   }),
   // ---- Pastoralists (sim/rules/herders.ts; docs/pastoralists-design.md) ----
   pastoralists: bool({

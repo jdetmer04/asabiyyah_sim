@@ -211,6 +211,7 @@ export function raidShares(ctx: SimContext, config: SimConfig): void {
   if (!ctx.state.raidIncome || ctx.state.raidIncome.length !== n) ctx.state.raidIncome = new Float32Array(n);
   const raid = ctx.state.raid;
   const income = ctx.state.raidIncome;
+  const before = raid.slice();
   raid.fill(0);
   income.fill(0);
   const { P, A, S, owner, proj, catchment, walls, cities } = ctx.state;
@@ -232,7 +233,8 @@ export function raidShares(ctx: SimContext, config: SimConfig): void {
     const city = config.raidWalls ? catchment[i] : 0;
     const shield = city ? 1 + config.raidWallShield * walls[cities[city - 1].cell] : 1;
     raid[i] = (config.raidMax * T) / (T + (pi + R) * shield);
-    const take = raid[i] * Math.max(0, S[i]);
+    // S is what earlier raids left (raidHarvest runs before the average in tick.ts): S / (1 - raid) is the surplus they were taken from.
+    const take = (raid[i] / Math.max(0.01, 1 - before[i])) * Math.max(0, S[i]);
     if (take <= 0) continue;
     // Pay the raiders: each pastoral cell's share of T (the off-map herders' share leaves the map).
     const target = owner[i];

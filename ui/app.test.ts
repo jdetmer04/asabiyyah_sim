@@ -111,6 +111,10 @@ describe("the app on the synthetic map", () => {
   });
 
   it("shows a king list and a state's history", async () => {
+    // A living state's row opens a cell it rules, whatever the event clicked above was about.
+    $<HTMLButtonElement>('#board-tabs button[data-tab="polities"]').click();
+    $<HTMLTableRowElement>("#board tr[data-cell]").click();
+    await until(() => $("#history-btn") !== null);
     $<HTMLButtonElement>('#board-tabs button[data-tab="kings"]').click();
     expect($<HTMLSelectElement>("#king-region").hidden).toBe(false);
     expect($("#board").textContent).toContain("Kings of the land of");

@@ -87,6 +87,20 @@ describe("herders (Phase 3 step 1)", () => {
     expect(any).toBeGreaterThan(0);
   });
 
+  it("raids: raiders receive all that farmers lose", () => {
+    const sim = init(makeTestMap(32, 24), { ...STATIC, raids: true, offmapSteppe: false, raidMax: 0.6 }, 4);
+    sim.step(1001); // the year after a field pass: these shares cut this year's surplus
+    const { raid, raidIncome, S } = sim.state;
+    let lost = 0;
+    let paid = 0;
+    for (let i = 0; i < S.length; i++) {
+      lost += (raid![i] * Math.max(0, S[i])) / (1 - raid![i]); // S is what is left after the raids
+      paid += raidIncome![i];
+    }
+    expect(lost).toBeGreaterThan(0);
+    expect(paid / lost).toBeCloseTo(1, 1);
+  });
+
   it("off-map steppe: edge herders raid the farmland beside them, and nothing changes while it's off", () => {
     const map = makeTestMap(32, 24);
     map.offmapSteppe = new Float32Array(map.land.length);
