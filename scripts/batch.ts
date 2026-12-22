@@ -64,7 +64,7 @@ const root = new URL("..", import.meta.url);
 export const ABLATIONS: { name: string; what: string; tier: "doubt" | "adopted" | "given"; config: Partial<SimConfig> }[] = [
   { name: "baseline", what: "everything on", tier: "doubt", config: {} },
   { name: "with raid walls", what: "walls raise their catchment's defence against raids (under test, off by default)", tier: "doubt", config: { raidWalls: true } },
-  { name: "with vassals", what: "outmatched states submit to an overlord, pay a levy and break free when he weakens (under test, off by default)", tier: "doubt", config: { vassals: true } },
+  { name: "no vassals", what: "outmatched states are eaten cell by cell instead of submitting to an overlord", tier: "adopted", config: { vassals: false } },
   { name: "no land pressure", what: "founding and tribute read all surplus, however sparse the land", tier: "adopted", config: { landPressure: false } },
   { name: "no city memory", what: "every polity has the full administrative reach from year 0", tier: "adopted", config: { cityMemory: false } },
   { name: "with canals", what: "canals built over time from canalStart of river access (under test, off by default)", tier: "doubt", config: { canals: true } },

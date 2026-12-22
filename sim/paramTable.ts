@@ -460,14 +460,20 @@ export const PARAMS = {
   vassals: bool({
     group: "vassals",
     label: "overlords and vassals",
-    doc: "Under test: a state outmatched at its own capital submits to an overlord instead of being eaten hex by hex, keeps its king, pays a levy, and breaks free when his hold weakens",
-    def: false,
+    doc: "A state outmatched at its own capital submits to an overlord instead of being eaten hex by hex, keeps its king, pays a levy, and breaks free when his hold weakens",
+    def: true,
   }),
   armyReach: num({
     group: "vassals",
     label: "army reach (× administrative reach)",
-    doc: "How much further a king can threaten than he can govern: the decay distance of his army's strength over that of his administration",
+    doc: "How much further a king can threaten than he can govern: the decay distance of his army's strength over that of his administration, for a capital with full city memory",
     def: 6, min: 1, max: 10, step: 0.25,
+  }),
+  armyReachFloor: num({
+    group: "vassals",
+    label: "army reach with no city memory",
+    doc: "The same for a capital with no memory: army reach grows from this to armyReach as institutions build up (at armyReach or above: no growth)",
+    def: 1, min: 1, max: 10, step: 0.25,
   }),
   submitRatio: num({
     group: "vassals",

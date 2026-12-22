@@ -13,10 +13,9 @@ const map = loadMap("mesopotamia");
 const grid = createGrid(map.width, map.height);
 
 describe("milestone 3 on the Mesopotamia map", () => {
-  // Milestone 3's rules: no Rule 5, no cities or war losses (founding is the hinterland rule since Oct 21).
-  // Milestone 3's rules: no Rule 5, cities or war losses, and a static world (no harvests or devastation).
+  // Milestone 3's rules: no Rule 5, cities, war losses or vassals, and a static world (no harvests or devastation). Founding is the hinterland rule since Oct 21.
   // foundingFloorShare 0 keeps the one-cell polities these borders counted (the founding floor, Oct 22, removes them).
-  const M3 = { landPressure: false, cityMemory: false, adminReachKm: 30, foundingFloorShare: 0, rule5: false, cities: false, warCost: false, harvests: false, devastation: false };
+  const M3 = { landPressure: false, cityMemory: false, adminReachKm: 30, foundingFloorShare: 0, rule5: false, cities: false, warCost: false, harvests: false, devastation: false, vassals: false };
   const sim = init(map, M3, 1);
   sim.step(600);
 

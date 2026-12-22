@@ -39,6 +39,13 @@ const VARIANTS: [string, Partial<SimConfig>][] = [
   // Against a frozen map: no protection, vassals quick to leave, foreigners quicker; and the same with a shorter reach.
   ["loose empires", { vassalGuard: 0, vassalLeave: 0.8, vassalCulture: 2 }],
   ["loose and short", { vassalGuard: 0, vassalLeave: 0.8, vassalCulture: 2, armyReach: 4 }],
+  // Army reach that grows with the capital's memory instead of being there from the first year.
+  ["growing", { armyReachFloor: 1 }],
+  ["growing from 2", { armyReachFloor: 2 }],
+  ["growing short", { armyReachFloor: 1, armyReach: 4 }],
+  ["growing long", { armyReachFloor: 1, armyReach: 9 }],
+  ["growing wild", { armyReachFloor: 1, rulerSpread: 0.8 }],
+  ["growing loose", { armyReachFloor: 1, vassalGuard: 0, vassalLeave: 0.8, vassalCulture: 2 }],
 ];
 
 const root = new URL("..", import.meta.url);
@@ -57,7 +64,7 @@ const done: [string, RunScore[]][] = [];
 const t0 = Date.now();
 for (const [name, change] of chosen) {
   const label = `vassals-${name.replace(/ /g, "-")}`;
-  const config = { vassals: true, ...change };
+  const config = { vassals: true, armyReachFloor: 6, ...change }; // floor 6: the fixed reach the first rows were compared at
   const key = JSON.stringify({ seeds, config, version });
   const keyFile = report(`${label}.key`);
   const fresh = existsSync(keyFile) && existsSync(report(`${label}.json`)) && readFileSync(keyFile, "utf8") === key;

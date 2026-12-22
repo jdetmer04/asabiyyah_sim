@@ -65,13 +65,18 @@ export function memoryPull(ctx: SimContext, config: SimConfig, cell: number, G: 
   return best;
 }
 
+/** The memory G (0..1) polity p's capital can draw on, its own or borrowed from a city nearby; 1 without cityMemory. */
+export function polityMemory(ctx: SimContext, config: SimConfig, p: Polity): number {
+  if (!config.cityMemory) return 1;
+  const s = ctx.state;
+  const id = s.cityAt[p.center];
+  return Math.max(id ? (s.cities[id - 1].memory ?? 0) : 0, spilledMemory(ctx, config, p.center));
+}
+
 /** Polity p's reach (km): with cityMemory, from reachFloorKm to adminReachKm with its capital's memory; else adminReachKm. */
 export function polityReachKm(ctx: SimContext, config: SimConfig, p: Polity): number {
-  const s = ctx.state;
   if (!config.cityMemory) return config.adminReachKm;
-  const id = s.cityAt[p.center];
-  const G = Math.max(id ? (s.cities[id - 1].memory ?? 0) : 0, spilledMemory(ctx, config, p.center));
-  return config.reachFloorKm + (config.adminReachKm - config.reachFloorKm) * G;
+  return config.reachFloorKm + (config.adminReachKm - config.reachFloorKm) * polityMemory(ctx, config, p);
 }
 
 const kernels = new Map<string, Kernel>();

@@ -13,23 +13,24 @@
  * Nov 1: pins 1, 2 and 4 re-pinned for city memory that spreads by delay, not fade (contact 250 km, spill 500 km); pin 3 has no cities and kept its hash.
  * Dec 22: all four re-pinned: the hash now covers the event log, and both maps were rebuilt (lakes at their real size, the Kizilirmak back in the Black Sea).
  * Dec 22, later: the three with raids or walls re-pinned: insecurity counts every loss next door, raiders are paid what farmers lose, and the parameters that read insecurity were rescaled.
+ * Dec 22, evening: pins 1, 2 and 4 re-pinned for overlords and vassals on by default, with an army reach that grows with city memory; pin 3 turns them off and kept its hash.
  */
 import { describe, expect, it } from "vitest";
 import { init, type SimConfig } from "../sim/index";
 import { hashSim, loadMap } from "../scripts/hash";
 
 const PINS: { map: string; seed: number; years: number; config: Partial<SimConfig>; hash: string }[] = [
-  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "5edf8d03192d5bf9" },
-  { map: "near_east", seed: 3, years: 300, config: {}, hash: "5be021be2836f112" },
+  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "df391e5123bf5639" },
+  { map: "near_east", seed: 3, years: 300, config: {}, hash: "ba52d2b2c3e8d22b" },
   // The code paths ablations run: every switch off but Rule 5, and cities without walls, persistence or nucleation.
   {
     map: "near_east",
     seed: 3,
     years: 300,
-    config: { culture: false, cultureFrontier: false, cities: false, warCost: false, marsh: false, oasis: false, playa: false, windAssistRef: 0, harvests: false, devastation: false, pastoralists: false, thermal: false, forest: false, fishing: false },
+    config: { culture: false, cultureFrontier: false, cities: false, warCost: false, marsh: false, oasis: false, playa: false, windAssistRef: 0, harvests: false, devastation: false, pastoralists: false, thermal: false, forest: false, fishing: false, vassals: false },
     hash: "0ea6603ba7b67aaa",
   },
-  { map: "mesopotamia", seed: 7, years: 400, config: { walls: false, cityPersistence: false, nucleation: false }, hash: "1824d446b01eb602" },
+  { map: "mesopotamia", seed: 7, years: 400, config: { walls: false, cityPersistence: false, nucleation: false }, hash: "32df52f304537506" },
 ];
 
 describe("pinned state hashes", () => {

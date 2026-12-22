@@ -14,7 +14,7 @@ An **ancient-world history sim**: zero-player, on real terrain, where states, ci
 Phases 0–3, the map cleanup and the Oct 22 audit's safe items are done. Jack's direction: keep the sim fast and simple, then proceed down the phases; a design doc goes to Jack before anything big.
 
 0. Done (Dec 22): the insecurity and raid-payout bugs fixed and retuned ([decisions.md](decisions.md), "Pastoralists").
-1. **Overlords and vassals** (Jack, Dec 22: first; then trade, Phase 4; city biographies once there is more to tell). First version built, off ([vassals-design.md](vassals-design.md)); next: judge `npm run sweep:vassals` with Jack.
+1. **Overlords and vassals** (Jack, Dec 22: first; then trade, Phase 4; city biographies once there is more to tell). Done, on by default ([vassals-design.md](vassals-design.md)). Open: whether consolidation's 25% bar suits blocs.
 1. **Walls that matter militarily** (Jack, Oct 22). Idea: a walled city raises the conquest bar for its catchment, not just its own cell; tune ω down first. Expect a big effect on consolidation and city-states. [decisions.md](decisions.md), "Constants and the Oct 22 audit".
 2. **Takeovers that reach the cores.** Look at pasture on the alluvium (`pastureFarmShare`) and at the desert edge (`pastureRainMin`) before adding anything; Jack finds takeovers too rare. Judge with `--compare`.
 3. **Audit leftovers** ([history/2026-10-22-audit.md](history/2026-10-22-audit.md)), small and optional: fold the map modes into variants (33 now, in five picker sections); ablate the `doubt` rows when a decision needs it (nothing decisive on Oct 22). Decided against: a kernel-window helper (the loop is pasted in 4 hot places; a callback form would cost speed for ~20 lines) and sharing sums between `RunRecorder.sample` and `computeStats` (the recorder is 0.6% of a run).
@@ -77,7 +77,7 @@ Writing and administration lengthen λ and spread through connected population; 
 - Done (Oct 23): the chronicle (`ui/chronicle.ts`): regional kingship and unity over culture regions, first titles, obituaries, big sacks, revolts and takeovers; the default view of the event log.
 - Done (Oct 23): the place panel (`ui/story.ts`), a plain-English reading of a cell; the explain panel is collapsed under it. Culture-region map mode; parameter groups and plots collapsed by default.
 - Done (Oct 23): firsts in the chronicle, a Kings tab (per-region king lists), "History of X" (a state's events), an app smoke test (`ui/app.test.ts`).
-- Next (Jack, Oct 23): simple diplomacy with tributary states, shown in shades of the overlord's colour (now item 1 of "Next up"); named wars wait for it. Maybe a per-region hegemon ribbon. Declined: auto-pause, lineage colours (decisions.md, "Story layer").
+- Next (Jack, Oct 23): simple diplomacy with tributary states, shown in shades of the overlord's colour: done Dec 22; named wars can now follow. Maybe a per-region hegemon ribbon. Declined: auto-pause, lineage colours (decisions.md, "Story layer").
 - Later: a per-polity chronicle from lineage, events and city captures.
 - Later: an LLM-written chronicle over the chronicle and event log; save and load runs and shareable links; a ~5000 BCE start with settlement spreading from Eridu and Abydos.
 

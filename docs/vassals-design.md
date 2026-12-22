@@ -1,6 +1,6 @@
 # Overlords and vassals
 
-Design and first version, Dec 22, 2026. Built, **off by default** (`vassals`), not yet judged on a batch. Rule: `sim/rules/vassals.ts`. Tests: `sim/rules/vassals.test.ts`.
+Design and first version, Dec 22, 2026. Built, **on by default** since Dec 22 (`vassals`). Judged Dec 22: with a fixed army reach southern Iraq unites far too early ("Results"); a reach that grows with city memory fixes the timing ("Growing army reach"). Jack adopted it that afternoon. Rule: `sim/rules/vassals.ts`. Tests: `sim/rules/vassals.test.ts`.
 
 ## Why
 
@@ -16,7 +16,7 @@ Every field pass (5 years) vassals hand over the levy. Every second pass each ki
 
 | Quantity | Meaning |
 | --- | --- |
-| Threat T | overlord's power × exp(−distance / (6 × his administrative reach)), at the other's capital; 0 beyond 3 such lengths |
+| Threat T | overlord's power × exp(−distance / (m × his administrative reach)), m = 6 (`armyReach`), or growing to it from `armyReachFloor` with his capital's memory, at the other's capital; 0 beyond 3 such lengths |
 | Pride B | the smaller state's own power, more with walls, up to twice as much against a fully foreign overlord |
 | Hold H | T / B, times exp(overlord's temper − vassal's temper) |
 
@@ -41,11 +41,58 @@ Said before the batch, so the result can't choose the test:
 
 First looks, one or two seeds each, on earlier drafts of the rule: blocs up to 32% that rose over ~100 years and fell by half in ~125. Not evidence yet.
 
-A two-seed rehearsal with the defaults: largest bloc 23% of the people, empires falling to half in ~106 years, breaks more frequent under foreigners (0.27 against 0.18 per 100 vassal-years), two thirds of breaks under a new king. **Warning sign:** one bloc takes the alluvium early and it never breaks up again (city-states first 0.42, consolidation 0, stasis up from 1.38 to 1.92). Two "loose" settings in the sweep aim at that. Prediction 3 turned out too easy: nearly every state is a vassal at some time, so every empire's founder was.
+A two-seed rehearsal with the defaults (the full batch bore it out): largest bloc 23% of the people, empires falling to half in ~106 years, breaks more frequent under foreigners (0.27 against 0.18 per 100 vassal-years), two thirds of breaks under a new king. **Warning sign:** one bloc takes the alluvium early and it never breaks up again (city-states first 0.42, consolidation 0, stasis up from 1.38 to 1.92). Two "loose" settings in the sweep aim at that. Prediction 3 turned out too easy: nearly every state is a vassal at some time, so every empire's founder was.
 
-## The morning sweep
+## Results (Dec 22, 20 settings, seeds 13–36)
 
-`npm run sweep:vassals` runs 20 settings (off, defaults, each parameter low and high, and two loose mixes) on seeds 13–36. It can be stopped and restarted, and writes `reports/sweep-vassals.md` after each.
+`npm run sweep:vassals` (59 minutes on 12 cores) runs off, the defaults, each parameter low and high, and two loose mixes; it can be stopped and restarted, and writes `reports/sweep-vassals.md`. Means over seeds unless marked; "one power" counts an overlord with his vassals.
+
+| | Off | Defaults | Loose and short | Army reach 3 |
+| --- | --- | --- | --- | --- |
+| Largest bloc ever, % of all people (median) | n/a | 26 | 20 | 19 |
+| Seeds where it passes 20% | n/a | 23 | 13 | 6 |
+| Empire falls to half its peak (median years) | n/a | 81 | 142 | 109 |
+| Alluvium first under one power (median year; 0 = 3750 BCE) | ~740 | ~210 | ~310 | ~400 |
+| Alluvium under one power, % of the time | 21 | 59 | 43 | 41 |
+| Unify-then-break episodes | 1.5 | 0.7 | 0.9 | 1.3 |
+| Egypt under one power, % of the time | 19 | 87 | 71 | 70 |
+| Egypt target, seeds passing | 4 | 8 | 12 | 15 |
+| Stasis score (higher = stiller) | 1.35 | 1.89 | 1.47 | 1.59 |
+
+Against the predictions:
+
+1. **Holds** with the defaults: 23 of 24 seeds pass 20%, and the median fall is under 150 years on all 24 (empires still standing at the end are not counted).
+2. **Holds:** foreigners break away more often than kin on 24 of 24 seeds (medians 0.27 against 0.18 per 100 vassal-years).
+3. True but empty, as the rehearsal said.
+4. **Partly fails.** Small states survive and most targets hold, but city-states first drops below 1 (z −8.3 against off), consolidation falls (z −4.5) and the map is stiller (z +12.6). Sacks fall from 21 to 14 per century.
+
+What the parameters do: army reach matters most (3 against 6: alluvium under one power z −7.2, bloc size z −8.0), and it trades one goal for the other. Tempers set the pace (wild: falls in ~47 years, z −6.9; none: ~114). Ignoring culture makes southern Iraq freeze harder (z +4.6). A heavy levy freezes borders most (stasis 2.61). Protection, annexation speed and the vassals' leaving point matter little. No setting kept both big blocs and a late first union.
+
+**Likely cause:** `armyReach` multiplies every state's reach by the same amount from the first year, so young city-states a day's march apart submit to each other at once. So the multiplier should grow with the capital's memory G, which already sets administrative reach: next section.
+
+## Growing army reach (Dec 22, second round)
+
+m = `armyReachFloor` + (`armyReach` − `armyReachFloor`) × G. With the floor at 1, a new capital's army goes no further than its tax collectors; big blocs wait for old, strong capitals, with no clock and no named place. 6 is the old fixed reach; the default is 1.
+
+The bar, set before the run: blocs still pass 20% on most seeds; city-states first back to 1; the alluvium unites clearly later *and* breaks up more often than with fixed reach. Seeds 13–36, then fresh seeds 37–60 (never used before); medians for the first four rows, means below.
+
+| | Off | Fixed 6 | Growing 1→6 | Off, fresh | Fixed, fresh | Growing, fresh |
+| --- | --- | --- | --- | --- | --- | --- |
+| Largest bloc ever, % of people | n/a | 25 | 25 | n/a | 27 | 24 |
+| Empire falls to half (years) | n/a | 75 | 75 | n/a | 75 | 75 |
+| City-states first | 1.58 | 0.67 | 1.39 | 1.55 | 0.62 | 1.17 |
+| Alluvium first under one power (year) | 738 | 213 | 575 | 1150 | 200 | 400 |
+| Seeds with a bloc over 20% | n/a | 23 | 23 | n/a | 24 | 21 |
+| Alluvium under one power, % of the time | 21 | 59 | 49 | 20 | 64 | 55 |
+| Unify-then-break episodes | 1.50 | 0.67 | 0.62 | 1.50 | 0.54 | 0.88 |
+| Egypt target, seeds passing | 4 | 8 | 20 | 7 | 6 | 16 |
+| Stasis score (higher = stiller) | 1.35 | 1.89 | 1.74 | 1.33 | 1.89 | 1.80 |
+
+**Two of three pass on both sets of seeds; the third passes by half.** The alluvium unites later (z +7.0, fresh +5.9), but episodes don't rise beyond noise (z −0.2, fresh +1.4).
+
+**Why the episodes stay low:** the map isn't frozen. On 8 seeds from 3000 BCE a new power took the alluvium 46 times, ~6 per run against ~2 without vassals (4 seeds), and a unifier typically lasted ~200 years. Between two powers the largest share usually falls to 25–50% (43 of 60 times), and under the target's 25% only 5 times. That bar was set for single states, not blocs. It has not been changed: moving a bar after seeing the result is Jack's decision.
+
+Variants (seeds 13–36): from 2 instead of 1 unites earlier (city-states 1.23); full reach 4 gives the loosest alluvium (37% of the time) and the most episodes (0.92) but blocs over 20% on only 9 seeds; full reach 9 gives 33% blocs and holds the alluvium 62% of the time; wild tempers halve an empire's life to ~50 years; the loose mix comes close (44%, 0.88) but has blocs over 20% on 15 seeds. Growing 1→6 is the best balance. Cost: a batch takes ~20% longer than without vassals (149 against 124 s).
 
 ## Pushback on "live fast, die hard"
 

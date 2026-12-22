@@ -4,7 +4,7 @@ import { EventLog } from "../events";
 import { createContext, init } from "../index";
 import type { Polity } from "../state";
 import { makeTestMap } from "../testMap";
-import { settleVassals, vassals } from "./vassals";
+import { armyReachOf, settleVassals, vassals } from "./vassals";
 
 /** Two states 6 cells apart in one row, k (id 1) with `power` against v (id 2) with 10; `foreign` = how foreign they are to each other. */
 function pair(power: number, foreign: number, change: Partial<SimConfig> = {}, seed = 1) {
@@ -97,6 +97,22 @@ describe("overlords and vassals", () => {
     settleVassals(w.ctx, w.config, w.log);
     expect(w.v.overlord).toBeUndefined();
     expect(w.log.events.at(-1)).toMatchObject({ type: "freed", polity: 2, from: 1, cause: "fell" });
+  });
+
+  it("army reach grows from its floor to its full value with the capital's memory", () => {
+    const w = pair(100, 0, { cities: true, cityMemory: true, armyReach: 6, armyReachFloor: 1, memorySpillKm: 0 });
+    const at = (memory: number, change: Partial<SimConfig> = {}) => {
+      w.s.cities[0].memory = memory;
+      return armyReachOf(w.ctx, { ...w.config, ...change }, w.k);
+    };
+    w.s.cities.push({ id: 1, cell: w.k.center, foundedYear: 0, abandonedYear: null } as (typeof w.s.cities)[number]);
+    w.s.cityAt[w.k.center] = 1;
+    expect(at(0)).toBe(1);
+    expect(at(0.5)).toBe(3.5);
+    expect(at(1)).toBe(6);
+    expect(at(0, { armyReachFloor: 6 })).toBe(6);
+    expect(at(0, { armyReachFloor: 9 })).toBe(6); // a floor above the full reach is no growth, not a shrinking reach
+    expect(at(0, { cityMemory: false })).toBe(6);
   });
 
   describe("in a running sim", () => {

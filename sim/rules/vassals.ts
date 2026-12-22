@@ -2,7 +2,7 @@ import type { SimConfig } from "../config";
 import type { EventLog } from "../events";
 import { ChangeKind, recordChange, type Polity, type SimContext } from "../state";
 import { cultureDistance } from "./culture";
-import { polityReachKm } from "./hinterland";
+import { polityMemory, polityReachKm } from "./hinterland";
 import { COST_UNIT_KM } from "./movement";
 import { costSearch } from "./search";
 
@@ -18,16 +18,17 @@ const CAMPAIGN_CUTOFF = 3;
 const ODDS_CUTOFF = 4;
 
 /**
- * Overlords and vassals (docs/vassals-design.md; `vassals`, under test).
+ * Overlords and vassals (docs/vassals-design.md; `vassals`).
  *
  * Armies reach further than tax collectors: between the land a king can
- * govern (reach lambda) and the land he can only threaten (armyReach x
- * lambda) lie states that keep their own king and pay for peace.
+ * govern (reach lambda) and the land he can only threaten (m lambda, m from
+ * armyReachFloor to armyReach with his capital's memory) lie states that keep
+ * their own king and pay for peace.
  *
  * Each field pass (levies) and every DECIDE_EVERY-th (the rest), right after computePower() and before the power fields:
  *   levies   every vassal hands `vassalLevy` of its power to its overlord
- *   threat   T_k(v) = Power_k exp(-d_k(c_v) / (armyReach lambda_k)), k's army at v's capital c_v;
- *            0 beyond CAMPAIGN_CUTOFF armyReach lambda_k
+ *   threat   T_k(v) = Power_k exp(-d_k(c_v) / (m_k lambda_k)), k's army at v's capital c_v;
+ *            0 beyond CAMPAIGN_CUTOFF m_k lambda_k
  *   pride    B_k(v) = submitRatio Power_v (1 + omega W) (1 + vassalCulture D_kv), v's own strength
  *            there (levy added back), more where the overlord is foreign:
  *            D = min(1, cultural distance of the capitals / cultureFrontierDist)
@@ -123,7 +124,7 @@ export function vassals(ctx: SimContext, config: SimConfig, log: EventLog): void
     }
     if (!left) continue;
     const lambda = polityReachKm(ctx, config, k) / COST_UNIT_KM;
-    const army = lambda * config.armyReach;
+    const army = lambda * armyReachOf(ctx, config, k);
     costSearch(ctx, k.id, [k.center], army * Math.min(CAMPAIGN_CUTOFF, Math.log(most)), (u, d) => {
       const v = seatOf[u];
       if (!v || !(pride[v] > 0)) return;
@@ -235,6 +236,17 @@ function clearOverlord(p: Polity): void {
   delete p.vassalSince;
   delete p.hold;
   delete p.foreign;
+}
+
+/**
+ * How many times its administrative reach k's army campaigns: from
+ * armyReachFloor, with no city memory, to armyReach with full memory. A
+ * march beyond home needs stores, records and officers, which only an old,
+ * strong capital has built up.
+ */
+export function armyReachOf(ctx: SimContext, config: SimConfig, k: Polity): number {
+  const floor = Math.min(config.armyReachFloor, config.armyReach);
+  return floor + (config.armyReach - floor) * polityMemory(ctx, config, k);
 }
 
 /** The bloc polity k belongs to: its overlord's id, or its own if it is free. */
