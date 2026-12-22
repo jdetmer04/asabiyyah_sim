@@ -24,7 +24,7 @@ import { Rng } from "../sim/rng";
 import type { RunScore } from "../sim/validation";
 import { parseFlags } from "./args";
 import { DEFAULT_JOBS, runTasks } from "./pool";
-import { HIDDEN_TARGETS, MEASURES, VASSAL_MEASURES, figure } from "./targets";
+import { HIDDEN_TARGETS, MEASURES, REGION_MEASURES, VASSAL_MEASURES, figure } from "./targets";
 
 const STEP = 1.2;
 const ORDER = 128;
@@ -106,7 +106,7 @@ const pairs = [...done.keys()].filter((i) => i % 2 === 0 && done.has(i + 1)).sor
 const names = done.values().next().value!.targets.map((t) => t.name);
 const measures: [string, (x: RunScore) => number][] = [
   ...names.map((n, t) => [n, (x: RunScore) => figure(x, t)] as [string, (x: RunScore) => number]).filter(([n]) => !HIDDEN_TARGETS.has(n)),
-  ...[...MEASURES, ...VASSAL_MEASURES].map(([n, f]) => [n.trim(), f] as [string, (x: RunScore) => number]),
+  ...[...MEASURES, ...REGION_MEASURES, ...VASSAL_MEASURES].map(([n, f]) => [n.trim(), f] as [string, (x: RunScore) => number]),
 ];
 /** effects[m][k] = { shift: change in measure m from knob k's low to its high level; z } */
 const effects = measures.map(([, f]) => {
