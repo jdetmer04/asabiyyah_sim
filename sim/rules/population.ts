@@ -58,10 +58,14 @@ export function migrate(ctx: SimContext, pop: Float32Array, m: number, enter?: F
   dP.fill(0);
 
   // Pressure as seen by those arriving: infinite where they may not enter, so nobody flows there.
-  const { uIn } = ctx.scratch;
-  uIn.set(u);
-  if (enter) for (let i = 0; i < n; i++) if (!(enter[i] > 0)) uIn[i] = Infinity;
+  let uIn = u;
+  if (enter) {
+    uIn = ctx.scratch.uIn;
+    for (let i = 0; i < n; i++) uIn[i] = enter[i] > 0 ? u[i] : Infinity;
+  }
+  // The links that carry people out of the cell, and how many.
   const out = new Float64Array(6);
+  const goes = new Int32Array(6);
   for (let i = 0; i < n; i++) {
     if (pop[i] <= 0) continue; // sea cells have no links
     const ui = u[i];
@@ -69,22 +73,26 @@ export function migrate(ctx: SimContext, pop: Float32Array, m: number, enter?: F
     const q0 = start[i];
     const q1 = start[i + 1];
     let total = 0;
+    let k = 0;
     for (let q = q0; q < q1; q++) {
-      const diff = ui - uIn[to[q]];
+      const j = to[q];
+      const diff = ui - uIn[j];
       if (diff > 0) {
         const f = (m * diff * pi) / cost[q];
-        out[q - q0] = f;
+        goes[k] = j;
+        out[k++] = f;
         total += f;
-      } else out[q - q0] = 0;
+      }
     }
     if (total <= 0) continue;
-    const scale = Math.min(1, (MAX_OUTFLOW_FRACTION * pi) / total);
-    for (let q = q0; q < q1; q++) {
-      if (out[q - q0] <= 0) continue;
-      const f = out[q - q0] * scale;
-      dP[i] -= f;
-      dP[to[q]] += f;
+    const cap = (MAX_OUTFLOW_FRACTION * pi) / total;
+    let left = dP[i];
+    for (let q = 0; q < k; q++) {
+      const f = cap < 1 ? out[q] * cap : out[q];
+      left -= f;
+      dP[goes[q]] += f;
     }
+    dP[i] = left;
   }
 
   for (let i = 0; i < n; i++) pop[i] = Math.max(0, pop[i] + dP[i]);

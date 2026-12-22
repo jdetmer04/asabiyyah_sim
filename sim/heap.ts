@@ -19,16 +19,18 @@ export class MinHeap {
 
   push(key: number, node: number): void {
     if (this.size === this.keys.length) this.grow();
+    const { keys, nodes } = this;
     let i = this.size++;
     while (i > 0) {
       const p = (i - 1) >> 1;
-      if (!this.less(key, node, this.keys[p], this.nodes[p])) break;
-      this.keys[i] = this.keys[p];
-      this.nodes[i] = this.nodes[p];
+      const kp = keys[p];
+      if (key > kp || (key === kp && node >= nodes[p])) break;
+      keys[i] = kp;
+      nodes[i] = nodes[p];
       i = p;
     }
-    this.keys[i] = key;
-    this.nodes[i] = node;
+    keys[i] = key;
+    nodes[i] = node;
   }
 
   /** Key of the top entry; read before pop(). */
@@ -38,27 +40,31 @@ export class MinHeap {
 
   /** Removes the smallest entry and returns its node. */
   pop(): number {
-    const top = this.nodes[0];
-    const key = this.keys[--this.size];
-    const node = this.nodes[this.size];
+    const { keys, nodes } = this;
+    const size = --this.size;
+    const top = nodes[0];
+    const key = keys[size];
+    const node = nodes[size];
     let i = 0;
     for (;;) {
-      const l = 2 * i + 1;
-      if (l >= this.size) break;
-      const r = l + 1;
-      const c = r < this.size && this.less(this.keys[r], this.nodes[r], this.keys[l], this.nodes[l]) ? r : l;
-      if (!this.less(this.keys[c], this.nodes[c], key, node)) break;
-      this.keys[i] = this.keys[c];
-      this.nodes[i] = this.nodes[c];
+      let c = 2 * i + 1;
+      if (c >= size) break;
+      let kc = keys[c];
+      if (c + 1 < size) {
+        const kr = keys[c + 1];
+        if (kr < kc || (kr === kc && nodes[c + 1] < nodes[c])) {
+          c++;
+          kc = kr;
+        }
+      }
+      if (kc > key || (kc === key && nodes[c] >= node)) break;
+      keys[i] = kc;
+      nodes[i] = nodes[c];
       i = c;
     }
-    this.keys[i] = key;
-    this.nodes[i] = node;
+    keys[i] = key;
+    nodes[i] = node;
     return top;
-  }
-
-  private less(ka: number, na: number, kb: number, nb: number): boolean {
-    return ka < kb || (ka === kb && na < nb);
   }
 
   private grow(): void {
