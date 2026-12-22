@@ -61,6 +61,48 @@ describe("Rule 1 statics", () => {
     expect(Array.from(computeStatics(salt, grid, { ...defaultConfig, playa: false }).Ymax)).toEqual(Array.from(before.Ymax));
   });
 
+  describe("with the floodplain layer", () => {
+    const layered = (floodplain: number) => {
+      const m = makeTestMap(32, 24);
+      m.floor = new Float32Array(grid.cellCount);
+      m.floodplain = new Float32Array(grid.cellCount).fill(floodplain);
+      return m;
+    };
+    const isBank = (m: typeof map, i: number) => Array.from({ length: 6 }, (_, d) => grid.edgeOf[i * 6 + d]).some((e) => e >= 0 && m.riverFlow[e] > 0);
+
+    it("waters the floodplain share of a cell, whatever its mean slope", () => {
+      const whole = computeStatics(layered(1), grid, defaultConfig).riverAccess;
+      const steep = layered(0.25);
+      steep.slope = steep.slope.map(() => 0.05);
+      const part = computeStatics(steep, grid, defaultConfig).riverAccess;
+      expect(whole.some((a) => a > 0)).toBe(true);
+      for (let i = 0; i < grid.cellCount; i++) expect(part[i]).toBeCloseTo(whole[i] / 4, 5);
+    });
+
+    it("doesn't carry water up to a cell well above its river", () => {
+      const m = layered(1);
+      const before = computeStatics(m, grid, defaultConfig).riverAccess;
+      const spread = m.land.findIndex((l, i) => l === 1 && before[i] > 0 && !isBank(m, i));
+      expect(spread).toBeGreaterThanOrEqual(0);
+      m.floor![spread] = 14;
+      expect(computeStatics(m, grid, defaultConfig).riverAccess[spread]).toBeCloseTo(before[spread], 6);
+      m.floor![spread] = 16;
+      expect(computeStatics(m, grid, defaultConfig).riverAccess[spread]).toBe(0);
+    });
+
+    it("lets a bigger river water ground farther off, but no cell more than fully", () => {
+      const small = layered(1);
+      const big = layered(1);
+      big.riverFlow = big.riverFlow.map((q) => q * 16);
+      const a = computeStatics(small, grid, defaultConfig).riverAccess;
+      const b = computeStatics(big, grid, defaultConfig).riverAccess;
+      expect(Math.max(...b)).toBeLessThanOrEqual(1);
+      const spread = small.land.findIndex((l, i) => l === 1 && a[i] > 0 && a[i] < 0.5 && !isBank(small, i));
+      expect(spread).toBeGreaterThanOrEqual(0);
+      expect(b[spread]).toBeGreaterThan(a[spread]);
+    });
+  });
+
   it("raises Ymax when the irrigation bonus rises", () => {
     const lo = computeStatics(map, grid, { ...defaultConfig, irrigationBonus: 0.5 }).Ymax;
     const hi = computeStatics(map, grid, { ...defaultConfig, irrigationBonus: 2 }).Ymax;

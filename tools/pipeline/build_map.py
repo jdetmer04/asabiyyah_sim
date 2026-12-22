@@ -1,7 +1,8 @@
 """Build a Chronicle map file from elevation and rainfall rasters.
 
   1. Lay a hex grid over the box in an equal-area projection (plus padding).
-  2. Average elevation, rainfall and slope over each hex; land = where
+  2. Average elevation, rainfall and slope over each hex, and the share of it
+     that is floodplain (flat, near the hex's floor); land = where
      WorldClim has data, minus coastline corrections (the ancient Gulf head,
      the Nile delta lagoons) and lakes (WorldClim has data over them).
      Rainfall is corrected toward station normals where WorldClim is far off.
@@ -46,6 +47,7 @@ from .sample import (
     SLOPE_RES_M,
     annual_rainfall,
     fill_from_neighbors,
+    floodplain_layer,
     hex_fraction,
     hex_mean,
     hex_percentile_low,
@@ -253,13 +255,15 @@ def main() -> None:
         print("\n".join(station_lines))
         print(f"  station rain correction: {int((land & (np.abs(factor - 1) > 0.05)).sum())} land hexes changed by > 5%")
     if fine.res == SLOPE_RES_M:
-        slope_f, slope_grid, slope_land = slope_magnitude(elev_f, fine.res), fine, land_f
+        elev_s, slope_grid, slope_land = elev_f, fine, land_f
     else:
         slope_grid = make_fine_grid(frame, SLOPE_RES_M)
-        slope_f = slope_magnitude(warp(str(args.elevation), frame, slope_grid), SLOPE_RES_M)
+        elev_s = warp(str(args.elevation), frame, slope_grid)
         slope_land = land_pixels(args.rainfall, frame, slope_grid)
         print(f"  slope grid {slope_grid.width} x {slope_grid.height} at {SLOPE_RES_M / 1000:.2f} km")
+    slope_f = slope_magnitude(elev_s, SLOPE_RES_M)
     slope = np.where(land, np.nan_to_num(from_near(hex_mean(slope_grid, slope_f, n_full, slope_land))), 0.0)
+    floor, floodplain = (np.where(land, np.nan_to_num(from_near(v)), 0.0) for v in floodplain_layer(slope_grid, elev_s, slope_f, n_full, slope_land))
     if "rainfall" in paint:
         n_rain = apply_rainfall(frame, parse_rainfall(paint["rainfall"]), full_lon, full_lat, rainfall, land)
         print(f"  painted rainfall: {n_rain} hexes set")
@@ -411,6 +415,8 @@ def main() -> None:
         "elevation": crop_cells(frame, elevation).astype(np.float32),
         "rainfall": crop_cells(frame, rainfall).astype(np.float32),
         "slope": crop_cells(frame, slope).astype(np.float32),
+        "floor": crop_cells(frame, floor).astype(np.float32),
+        "floodplain": crop_cells(frame, floodplain).astype(np.float32),
         "land": crop_cells(frame, land).astype(np.uint8),
         "riverFlow": edge_flow,
         "vertexFlow": vertex_flow,

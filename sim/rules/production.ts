@@ -17,9 +17,13 @@ import { FOOD_PER_PERSON } from "../constants";
  * riverAccess is 0..1: cells touching a river edge get sqrt(flow / flowRef)
  * (capped at 1), which then spreads across flat land (canal irrigation),
  * multiplied by irrigationDecay per 10 km, up to irrigationReachKm. Canals
- * need very flat ground, so access is finally scaled by flatness,
- * 1 / (1 + (slope / irrigationSlopeScale)^2): wide on the alluvium, thin
- * where rivers run in incised valleys.
+ * run level, so water spreads only to cells whose floor is less than
+ * CANAL_RISE_M above the floor it left the river at, and it reaches only a
+ * cell's floodplain (map.floodplain: flat ground near the floor), so access is
+ * finally times that share: the whole cell on the alluvium, the valley floor
+ * between its cliffs on the Nile, next to nothing in a gorge. Maps without
+ * the layer judge by mean slope instead: canals on cells below
+ * irrigationSlopeScale, access times 1 / (1 + (slope / irrigationSlopeScale)^2).
  * The marsh share of a cell feeds people by fishing, buffalo and rice
  * instead, at marshYield whatever the rain or rivers: about 40% of what
  * irrigated farmland feeds (Ma'dan vs irrigated-farmer densities, 1950s).
@@ -51,6 +55,9 @@ export interface ProductionStatics {
   irrigationSource: Int32Array;
 }
 
+/** Canals climb no higher than this above the river they leave (m), as the floodplain itself (FLOODPLAIN_RISE_M in tools/pipeline/sample.py). */
+const CANAL_RISE_M = 15;
+
 export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: SimConfig): ProductionStatics {
   const n = grid.cellCount;
   const Ymax = new Float32Array(n);
@@ -58,6 +65,8 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
   const riverAccess = new Float32Array(n);
   const source = new Int32Array(n).fill(-1);
   const playaAt = (i: number) => (config.playa ? (map.playa?.[i] ?? 0) : 0);
+
+  const { floor, floodplain } = map;
 
   // River access at the bank.
   for (let i = 0; i < n; i++) {
@@ -70,7 +79,7 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
         source[i] = upstreamEnd(map, grid, i, d);
       }
     }
-    if (flow > 0) riverAccess[i] = Math.min(1, Math.sqrt(flow / config.irrigationFlowRef));
+    if (flow > 0) riverAccess[i] = floodplain ? Math.sqrt(flow / config.irrigationFlowRef) : Math.min(1, Math.sqrt(flow / config.irrigationFlowRef));
   }
 
   // Spread across flat land, one hex per pass (Jacobi-style, so cell order doesn't matter).
@@ -78,27 +87,34 @@ export function computeProductionStatics(map: WorldMap, grid: HexGrid, config: S
   // irrigationDecay is per 10 km: per hex it is decay^(hexKm / 10).
   const { s: hexS } = hexScale(map.hexKm);
   const decay = hexS === 1 ? config.irrigationDecay : config.irrigationDecay ** hexS;
+  // The floor each cell's water left its river at.
+  const from = floor ? floor.slice() : new Float32Array(0);
+  const nextFrom = from.slice();
   const next = new Float32Array(n);
   const nextSource = new Int32Array(n);
   for (let s = 0; s < steps; s++) {
     next.set(riverAccess);
     nextSource.set(source);
+    nextFrom.set(from);
     for (let i = 0; i < n; i++) {
-      if (!map.land[i] || map.slope[i] > config.irrigationSlopeScale || playaAt(i) >= 0.5) continue;
+      if (!map.land[i] || playaAt(i) >= 0.5) continue;
+      if (!floor && map.slope[i] > config.irrigationSlopeScale) continue;
       for (let d = 0; d < 6; d++) {
         const j = grid.neighbors[i * 6 + d];
-        if (j < 0) continue;
+        if (j < 0 || (floor && floor[i] > from[j] + CANAL_RISE_M)) continue;
         const a = riverAccess[j] * decay;
         if (a > next[i]) {
           next[i] = a;
           nextSource[i] = source[j];
+          if (floor) nextFrom[i] = from[j];
         }
       }
     }
     riverAccess.set(next);
     source.set(nextSource);
+    from.set(nextFrom);
   }
-  for (let i = 0; i < n; i++) riverAccess[i] /= 1 + (map.slope[i] / config.irrigationSlopeScale) ** 2;
+  for (let i = 0; i < n; i++) riverAccess[i] = floodplain ? Math.min(1, riverAccess[i]) * floodplain[i] : riverAccess[i] / (1 + (map.slope[i] / config.irrigationSlopeScale) ** 2);
 
   // With canals (canals.ts), riverAccess is the ceiling and year 0 starts at canalStart of it.
   const access0 = config.canals ? riverAccess.map((a) => config.canalStart * a) : riverAccess;

@@ -60,7 +60,7 @@ export const OVERLAY_GROUPS: { title: string; ids: string[] }[] = [
   { title: "Cities", ids: ["urban", "residents", "walls", "catchment", "hinterland"] },
   { title: "People and economy", ids: ["density", "surplus", "harvest", "insecurity", "canals"] },
   { title: "Herders", ids: ["herders", "herderShare", "switchGap", "raid", "outsiders"] },
-  { title: "Land and climate (inputs)", ids: ["terrain", "rainfall", "runoff", "marsh", "oasis", "playa", "growingSeason", "forest", "offmapSteppe", "ymax", "pasture", "moveCost", "riverNet", "wind"] },
+  { title: "Land and climate (inputs)", ids: ["terrain", "rainfall", "runoff", "floodplain", "marsh", "oasis", "playa", "growingSeason", "forest", "offmapSteppe", "ymax", "pasture", "moveCost", "riverNet", "wind"] },
 ];
 
 /** What the political palettes draw: the owner's id, or for a vassal's land its overlord's id plus a fraction picking the shade. */
@@ -104,6 +104,13 @@ export const overlays: Overlay[] = [
       const [lo, hi] = landRange(v, m);
       return { palette: Palette.Sequential, min: lo, max: hi, log: false };
     },
+  },
+  {
+    id: "floodplain",
+    label: "Floodplain (canals reach it)",
+    unit: "share of the cell that is flat and near its floor",
+    values: ({ map }) => map.floodplain ?? new Float32Array(map.land.length),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
   {
     id: "marsh",

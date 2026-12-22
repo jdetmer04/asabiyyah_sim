@@ -6,7 +6,7 @@ from pipeline.frame import make_frame
 from pipeline.grid import ROW_H, cell_centers, edge_corners, neighbor_table, vertex_count, vertex_id
 from pipeline.marsh import MarshPolygon, marsh_from_polygons, parse_marsh
 from pipeline.paint import apply_land_cells, apply_rainfall, apply_river_edges, cells_at, parse_rainfall
-from pipeline.sample import fill_from_neighbors
+from pipeline.sample import fill_from_neighbors, floodplain_layer, make_fine_grid, slope_magnitude, SLOPE_RES_M
 
 
 def small_frame():
@@ -206,3 +206,39 @@ def test_painted_land_takes_its_neighbors_data():
     out = fill_from_neighbors(v, where, 5, 1)
     assert out[:3].tolist() == [400.0, 400.0, 400.0]
     assert np.isnan(out[3:]).all()
+
+
+def test_floodplain_counts_the_valley_floor_and_not_the_cliffs():
+    f = small_frame()
+    g = make_fine_grid(f, SLOPE_RES_M)
+    n = f.full_width * f.full_height
+    x = np.arange(g.width) * SLOPE_RES_M
+    land = np.ones((g.height, g.width), dtype=bool)
+
+    def share(profile):
+        elev = np.broadcast_to(profile, (g.height, g.width)).astype(np.float32)
+        floor, plain = floodplain_layer(g, elev, slope_magnitude(elev, SLOPE_RES_M), n, land)
+        return floor, plain
+
+    # A plain is all floodplain; so is a high plateau, since the floor is each hex's own.
+    for level in (5.0, 900.0):
+        floor, plain = share(np.full(g.width, level))
+        assert np.allclose(floor, level) and np.allclose(plain, 1.0)
+    # An even hillside has none.
+    assert np.nanmax(share(0.02 * x)[1]) == 0.0
+    # A flat floor 5 km wide between cliffs, every 10 km: about 4 of 8 pixels, less the cliff-foot ones.
+    valley = np.where((np.arange(g.width) % 8) < 4, 0.0, 200.0)
+    mid = share(valley)[1].mean()
+    assert 0.2 < mid < 0.5
+    # Flat ground 200 m up beside it (the terrace top) doesn't count, though its slope is nil.
+    step = np.where(np.arange(g.width) < g.width // 2, 0.0, 200.0)
+    edge = share(step)[1]
+    assert edge.min() < 0.9 and edge.max() == 1.0
+
+
+def test_floodplain_is_nan_without_land():
+    f = small_frame()
+    g = make_fine_grid(f, SLOPE_RES_M)
+    elev = np.zeros((g.height, g.width), dtype=np.float32)
+    floor, plain = floodplain_layer(g, elev, elev, f.full_width * f.full_height, np.zeros_like(elev, dtype=bool))
+    assert np.isnan(floor).all() and np.isnan(plain).all()

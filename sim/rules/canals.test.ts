@@ -38,8 +38,10 @@ describe("canals as built capital (docs/urbanization-design.md, section 6)", () 
   it("keep harvests mean-preserving: at the ceiling the parts match static access", () => {
     const map = makeTestMap(32, 24);
     const grid = createGrid(32, 24);
-    const stat = computeStatics(map, grid, { ...defaultConfig, canals: false });
-    const cfg = { ...defaultConfig, canals: true, canalStart: 0.4 };
+    // The test map's rivers are small: a low flow reference gives them real access.
+    const small = { ...defaultConfig, irrigationFlowRef: 200 };
+    const stat = computeStatics(map, grid, { ...small, canals: false });
+    const cfg = { ...small, canals: true, canalStart: 0.4 };
     const dyn = computeStatics(map, grid, cfg);
     const st = dyn.climate!;
     const i = Array.from(dyn.riverAccess.keys()).find((c) => map.land[c] && dyn.riverAccess[c] > 0.1 && st.farmOf![c] >= 0)!;

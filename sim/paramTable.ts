@@ -74,8 +74,8 @@ export const PARAMS = {
   irrigationBonus: num({
     group: "production",
     label: "β irrigation bonus",
-    doc: "beta: irrigation bonus for river access (relative to ideal rain-fed yield)",
-    def: 3, min: 0, max: 8, step: 0.1,
+    doc: "beta: irrigation bonus for river access (relative to ideal rain-fed yield). 9 puts ~55 people on a km2 of watered farmland; Butzer (1976, table 4) has 75 in the Nile valley around 3000 BCE",
+    def: 9, min: 0, max: 20, step: 0.1,
   }),
   yieldPerKm2: num({
     group: "production",
@@ -104,8 +104,8 @@ export const PARAMS = {
   irrigationFlowRef: num({
     group: "production",
     label: "flow for full irrigation (m³/s)",
-    doc: "River flow (m^3/s) that gives full irrigation access on its banks",
-    def: 200, min: 10, max: 2000, step: 10,
+    doc: "River flow (m^3/s) that gives full irrigation access on its banks; a bigger river has water left for ground farther off (access before the cap at 1 goes with the root of its flow)",
+    def: 2000, min: 10, max: 10000, step: 10,
   }),
   irrigationReachKm: num({
     group: "production",
@@ -117,12 +117,12 @@ export const PARAMS = {
     group: "production",
     label: "irrigation decay per 10 km",
     doc: "Irrigation access multiplier per 10 km away from the river (per hex on the 10 km map)",
-    def: 0.6, min: 0, max: 1, step: 0.05,
+    def: 0.4, min: 0, max: 1, step: 0.05,
   }),
   irrigationSlopeScale: num({
     group: "production",
     label: "slope halving irrigation",
-    doc: "Slope at which irrigation access halves (canals need flat land)",
+    doc: "Slope at which irrigation access halves; read only on maps without the floodplain layer (built before Dec 22, 2026)",
     def: 0.003, min: 0.0005, max: 0.05, step: 0.0005,
   }),
   laborPerFood: num({

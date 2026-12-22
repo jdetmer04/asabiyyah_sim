@@ -16,6 +16,12 @@ export interface WorldMap {
   rainfall: Float32Array;
   /** rise over run, dimensionless */
   slope: Float32Array;
+  /**
+   * Optional (maps built since Dec 22, 2026): per-cell floor, the low ground a river or canal runs on (m), and the share
+   * of the cell that is floodplain, 0..1: flat and near the floor (tools/pipeline/sample.py). Missing = judged by mean slope.
+   */
+  floor?: Float32Array;
+  floodplain?: Float32Array;
   /** 1 = land, 0 = sea */
   land: Uint8Array;
   /** Per edge: river flow in m^3/s, 0 = no river */
@@ -90,7 +96,7 @@ export function gridFor(map: WorldMap): HexGrid {
 
 export function validateMap(map: WorldMap): void {
   const n = map.width * map.height;
-  const perCell = { elevation: map.elevation, rainfall: map.rainfall, slope: map.slope, land: map.land, marsh: map.marsh, oasis: map.oasis, playa: map.playa, runoffMm: map.runoffMm, runoffSlope: map.runoffSlope, windX: map.windX, windY: map.windY, gdd5: map.gdd5, forest: map.forest, offmapSteppe: map.offmapSteppe };
+  const perCell = { elevation: map.elevation, rainfall: map.rainfall, slope: map.slope, floor: map.floor, floodplain: map.floodplain, land: map.land, marsh: map.marsh, oasis: map.oasis, playa: map.playa, runoffMm: map.runoffMm, runoffSlope: map.runoffSlope, windX: map.windX, windY: map.windY, gdd5: map.gdd5, forest: map.forest, offmapSteppe: map.offmapSteppe };
   for (const [name, arr] of Object.entries(perCell)) {
     if (arr && arr.length !== n) throw new Error(`map.${name} has length ${arr.length}, expected ${n}`);
   }
