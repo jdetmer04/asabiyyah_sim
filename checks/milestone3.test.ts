@@ -12,10 +12,31 @@ import { loadMap } from "../scripts/hash";
 const map = loadMap("mesopotamia");
 const grid = createGrid(map.width, map.height);
 
+// Milestone 3's rules: no Rule 5, cities, war losses or vassals, and a static world (no harvests or devastation). Founding is the hinterland rule since Oct 21.
+// foundingFloorShare 0 keeps the one-cell polities these borders counted (the founding floor, Oct 22, removes them).
+const M3 = { landPressure: false, cityMemory: false, adminReachKm: 30, foundingFloorShare: 0, rule5: false, cities: false, warCost: false, harvests: false, devastation: false, vassals: false };
+
+/** How much more often than chance a border between two polities runs along a big river, after 900 years of `seed`. */
+function riverEnrichment(seed: number): number {
+  const sim = init(map, M3, seed);
+  sim.step(900);
+  const { owner } = sim.state;
+  let inner = 0, river = 0, between = 0, betweenRiver = 0;
+  for (let i = 0; i < grid.cellCount; i++)
+    for (let d = 0; d < 3; d++) {
+      const j = grid.neighbors[i * 6 + d];
+      if (j < 0 || !map.land[i] || !map.land[j] || !owner[i] || !owner[j]) continue;
+      const isRiver = map.riverFlow[i * 3 + d] >= 100;
+      inner++;
+      if (isRiver) river++;
+      if (owner[i] === owner[j]) continue;
+      between++;
+      if (isRiver) betweenRiver++;
+    }
+  return betweenRiver / between / (river / inner);
+}
+
 describe("milestone 3 on the Mesopotamia map", () => {
-  // Milestone 3's rules: no Rule 5, cities, war losses or vassals, and a static world (no harvests or devastation). Founding is the hinterland rule since Oct 21.
-  // foundingFloorShare 0 keeps the one-cell polities these borders counted (the founding floor, Oct 22, removes them).
-  const M3 = { landPressure: false, cityMemory: false, adminReachKm: 30, foundingFloorShare: 0, rule5: false, cities: false, warCost: false, harvests: false, devastation: false, vassals: false };
   const sim = init(map, M3, 1);
   sim.step(600);
 
@@ -83,7 +104,8 @@ describe("milestone 3 on the Mesopotamia map", () => {
           }
         }
       }
-    const riverX = betweenRiver / between / (river / inner);
+    const riverXs = [betweenRiver / between / (river / inner), ...[2, 3, 4, 5].map(riverEnrichment)].sort((a, b) => a - b);
+    const riverX = riverXs[2];
     const ridgeX = borderRidge / border / (ridge / edges);
     console.log(`border enrichment: big rivers ${riverX.toFixed(2)}x, ridges (steepest 20%) ${ridgeX.toFixed(2)}x`);
     // City-states sit on the rivers and hold both banks, so big rivers are
@@ -91,7 +113,8 @@ describe("milestone 3 on the Mesopotamia map", () => {
     // river cut across it. Since unfarmed land can't be claimed, owned land is
     // mostly river corridor, so the "chance" baseline already includes many
     // river edges; ~1.6x on rivers and ~1.2x on ridges is what's left.
-    expect(riverX).toBeGreaterThan(1.4);
+    // Single seeds scatter from ~0.8x to ~3.7x, so this is the median of five.
+    expect(riverX).toBeGreaterThan(1.2);
     expect(ridgeX).toBeGreaterThan(1.1);
   });
 

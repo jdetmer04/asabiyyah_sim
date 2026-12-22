@@ -154,8 +154,10 @@ export function vassals(ctx: SimContext, config: SimConfig, log: EventLog): void
       continue;
     }
     const h = (v.hold = hold[v.id]);
-    if (k && best[v.id] > (1 + config.hysteresis) * h && roll < chance(best[v.id])) submit(v, k, v.overlord, best[v.id]);
-    else if (roll < (h > 0 ? chance(leaveAt(v) / h) : decide)) {
+    const change = k && best[v.id] > (1 + config.hysteresis) * h ? chance(best[v.id]) : 0;
+    const leave = h > 0 ? chance(leaveAt(v) / h) : decide;
+    if (roll < change) submit(v, k, v.overlord, best[v.id]);
+    else if (roll < change + (1 - change) * leave) { // the rest of the roll: a suitor doesn't make a vassal less likely to break free
       v.rebellions = (v.rebellions ?? 0) + 1;
       free(ctx, v, "broke", log, peopleOf);
     } else if (govern[v.id] >= 1 && year - v.vassalSince! >= config.annexYears / (1 + (v.rebellions ?? 0))) annex(v, polities[v.overlord - 1], govern[v.id]);

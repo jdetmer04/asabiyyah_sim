@@ -30,7 +30,7 @@ export const PARAM_GROUPS: readonly ParamGroup[] = [
   { id: "population", title: "Rule 2 · Population" },
   { id: "movement", title: "Movement and rivers" },
   { id: "polities", title: "Rules 3–4 · Polities" },
-  { id: "vassals", title: "Overlords and vassals (under test)" },
+  { id: "vassals", title: "Overlords and vassals" },
   { id: "asabiyya", title: "Rule 5 · Asabiyya" },
   { id: "culture", title: "Culture" },
   { id: "cities", title: "Cities" },
@@ -276,8 +276,8 @@ export const PARAMS = {
   riverCrossKm: num({
     group: "movement",
     label: "river crossing cost (km of flat land)",
-    doc: "Extra cost to cross a full-size river, in km of flat land",
-    def: 200, min: 0, max: 400, step: 5,
+    doc: "Extra cost to cross a full-size river, in km of flat land. Above twice riverBoardKm, boarding a boat and landing on the far bank is the cheaper way across",
+    def: 40, min: 0, max: 400, step: 5,
   }),
   riverCrossFlowRef: num({
     group: "movement",
