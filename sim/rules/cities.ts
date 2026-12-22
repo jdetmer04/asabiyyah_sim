@@ -50,11 +50,14 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
     if (city.holder) (held[city.holder] ??= []).push(city.id);
   }
 
+  const cellsHeld = new Int32Array(polities.length + 1);
+  for (let i = 0; i < owner.length; i++) cellsHeld[owner[i]]++;
+
   catchment.fill(0);
   const fed: Dest[] = [];
   for (const p of polities) {
     if (p.deathYear !== null) continue;
-    const { dests, seatCells } = collectTribute(ctx, config, p, held[p.id] ?? []);
+    const { dests, seatCells } = collectTribute(ctx, config, p, held[p.id] ?? [], cellsHeld[p.id]);
 
     // Nucleation: the share of commuting farmers living in town follows the catchment's insecurity now.
     // Without walls nobody moves into town (Jack, Oct 21), even where devastation keeps insecurity tracked.

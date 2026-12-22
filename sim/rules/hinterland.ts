@@ -16,10 +16,23 @@ import type { Polity, SimContext } from "../state";
  * pool as much as a narrow strip of irrigated land.
  */
 
-/** Neighbourhood offsets (dcol, drow, weight) for even and odd rows; odd-r offset rows shift, so the two differ. */
+/**
+ * A neighbourhood disc as row spans, for even and odd rows (odd-r offset rows
+ * shift, so the two differ). Span s covers row + dr[s], columns col + c0[s] to
+ * col + c0[s] + len[s] - 1, with weights w[at[s]...]. A caller clips each span to
+ * the map once and then walks consecutive cells, in index order.
+ */
+export interface KernelRows {
+  dr: Int32Array;
+  c0: Int32Array;
+  len: Int32Array;
+  at: Int32Array;
+  w: Float64Array;
+}
+
 export interface Kernel {
-  even: Float64Array; // triples
-  odd: Float64Array;
+  even: KernelRows;
+  odd: KernelRows;
 }
 
 /** Know-how a capital at `cell` draws from standing cities: the strongest G exp(-km / memorySpillKm); 0 with spillover off. */
@@ -64,7 +77,7 @@ export function polityReachKm(ctx: SimContext, config: SimConfig, p: Polity): nu
 const kernels = new Map<string, Kernel>();
 
 /**
- * Offsets (dcol, drow, exp(-km / reachKm)) of every cell within `cutoff`
+ * Offsets, with weights exp(-km / reachKm), of every cell within `cutoff`
  * reachKm (3 for the founding hinterland), for cells in even rows (`even`)
  * and odd rows (`odd`). Cached per grid, reach and cutoff.
  */
@@ -75,23 +88,30 @@ export function kernel(grid: HexGrid, hexKm: number, reachKm: number, cutoff = 3
   const maxKm = cutoff * reachKm;
   const rows = Math.ceil(maxKm / (hexKm * 0.866)) + 1;
   const cols = Math.ceil(maxKm / hexKm) + 1;
-  const build = (row0: number): Float64Array => {
+  const build = (row0: number): KernelRows => {
     // Odd-r offset positions in hex widths: odd rows shift half a hex right, rows are sqrt(3)/2 apart.
     const col0 = 0;
     const x0 = col0 + (row0 & 1 ? 0.5 : 0);
     const y0 = row0 * 0.8660254037844386;
-    const out: number[] = [];
+    const [drs, c0, len, at, w]: number[][] = [[], [], [], [], []];
     for (let dr = -rows; dr <= rows; dr++) {
+      const first = w.length;
       for (let dc = -cols; dc <= cols; dc++) {
         // Positions only: an imaginary grid big enough for any offset (x, y in hex widths).
         const r = row0 + dr;
         const x = col0 + dc + (r & 1 ? 0.5 : 0);
         const y = r * 0.8660254037844386;
         const km = Math.hypot(x - x0, y - y0) * hexKm;
-        if (km <= maxKm) out.push(dc, dr, Math.exp(-km / reachKm));
+        if (km > maxKm) continue;
+        if (w.length === first) c0.push(dc); // a disc is convex, so each row is one run of columns
+        w.push(Math.exp(-km / reachKm));
       }
+      if (w.length === first) continue;
+      drs.push(dr);
+      at.push(first);
+      len.push(w.length - first);
     }
-    return Float64Array.from(out);
+    return { dr: Int32Array.from(drs), c0: Int32Array.from(c0), len: Int32Array.from(len), at: Int32Array.from(at), w: Float64Array.from(w) };
   };
   // Row parity of the reference rows: any even and any odd row (the grid is at least 2 rows).
   const k = { even: build(0), odd: build(1) };
@@ -106,12 +126,15 @@ export function hinterlandAt(map: WorldMap, grid: HexGrid, config: SimConfig, S:
   const col = i - row * width;
   const offs = row & 1 ? k.odd : k.even;
   let sum = 0;
-  for (let q = 0; q < offs.length; q += 3) {
-    const r = row + offs[q + 1];
-    const c = col + offs[q];
-    if (r < 0 || r >= height || c < 0 || c >= width) continue;
-    const j = r * width + c;
-    if (owner[j] === 0 && S[j] > 0) sum += S[j] * offs[q + 2];
+  const { dr, c0, len, at, w: kw } = offs;
+  for (let s = 0; s < dr.length; s++) {
+    const r = row + dr[s];
+    if (r < 0 || r >= height) continue;
+    const left = col + c0[s];
+    const base = r * width;
+    const end = base + Math.min(width, left + len[s]);
+    const shift = at[s] - (base + left);
+    for (let j = base + Math.max(0, left); j < end; j++) if (owner[j] === 0 && S[j] > 0) sum += S[j] * kw[j + shift];
   }
   return sum;
 }

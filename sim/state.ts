@@ -81,6 +81,8 @@ export interface Scratch {
   yieldScale: Float32Array;
   /** Population pressure for migration */
   u: Float64Array;
+  /** That pressure as arrivals see it (migrate) */
+  uIn: Float64Array;
   /** Migration deltas */
   dP: Float64Array;
   /** Dijkstra: distance per graph node (Infinity between searches), visited list, queue */
@@ -106,6 +108,7 @@ export function createScratch(cellCount: number, nodeCount: number): Scratch {
     Y: new Float32Array(cellCount),
     yieldScale: new Float32Array(cellCount).fill(1),
     u: new Float64Array(cellCount),
+    uIn: new Float64Array(cellCount),
     dP: new Float64Array(cellCount),
     dist: new Float64Array(nodeCount).fill(Infinity),
     touched: new Int32Array(nodeCount),

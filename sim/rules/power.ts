@@ -122,17 +122,20 @@ export function founding(ctx: SimContext, config: SimConfig, log: EventLog): voi
     const x = capacityPerLabor(config);
     const { L } = ctx.statics;
     const { P } = ctx.state;
-    pool = Float32Array.from(S, (v, i) => (v > 0 ? v * pressureShare(config, x, P[i], L[i]) : 0));
+    const taken = new Float32Array(S.length);
+    for (let i = 0; i < S.length; i++) if (S[i] > 0) taken[i] = S[i] * pressureShare(config, x, P[i], L[i]);
+    pool = taken;
   }
   for (let i = 0; i < owner.length; i++) {
     if (!map.land[i] || owner[i] !== 0) continue;
-    // Pooled surplus over the threshold, as (value - bar) / bar.
-    const value = S[i] > 0 ? hinterlandAt(map, ctx.grid, config, pool, owner, i, k) : 0;
     // Cities outlive states: an unclaimed city with people re-founds a polity, whatever the surplus test says.
     const { cityAt, urban } = ctx.state;
     const city = config.cities && config.cityPersistence && cityAt[i] ? (config.foundingProbability * urban[i]) / CITY_REFOUND_REF : 0;
     // The founder's power is its own cell's surplus, not the pool's: below the floor it could never hold anything.
     const viable = S[i] >= floor;
+    if (!viable && city <= 0) continue; // most cells: skip the sum below, the costly part
+    // Pooled surplus over the threshold, as (value - bar) / bar.
+    const value = S[i] > 0 ? hinterlandAt(map, ctx.grid, config, pool, owner, i, k) : 0;
     if ((value <= bar || !viable) && city <= 0) continue;
     const yearly = Math.min(1, (value > bar && viable ? (area * config.foundingProbability * (value - bar)) / bar : 0) + city);
     const prob = 1 - (1 - yearly) ** config.fieldInterval;

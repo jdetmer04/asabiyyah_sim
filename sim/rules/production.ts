@@ -173,7 +173,7 @@ function upstreamEnd(map: WorldMap, grid: HexGrid, i: number, d: number): number
 
 /** Output of a cell with population p: Y = Ymax (1 - exp(-p / L)). */
 export function output(Ymax: number, L: number, p: number): number {
-  return L > 0 ? Ymax * (1 - Math.exp(-p / L)) : 0;
+  return L > 0 && p > 0 ? Ymax * (1 - Math.exp(-p / L)) : 0;
 }
 
 /**

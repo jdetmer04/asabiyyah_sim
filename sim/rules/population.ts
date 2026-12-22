@@ -57,20 +57,28 @@ export function migrate(ctx: SimContext, pop: Float32Array, m: number, enter?: F
   const n = pop.length;
   dP.fill(0);
 
+  // Pressure as seen by those arriving: infinite where they may not enter, so nobody flows there.
+  const { uIn } = ctx.scratch;
+  uIn.set(u);
+  if (enter) for (let i = 0; i < n; i++) if (!(enter[i] > 0)) uIn[i] = Infinity;
   const out = new Float64Array(6);
   for (let i = 0; i < n; i++) {
-    if (pop[i] <= 0 || !ctx.map.land[i]) continue;
+    if (pop[i] <= 0) continue; // sea cells have no links
+    const ui = u[i];
+    const pi = pop[i];
     const q0 = start[i];
     const q1 = start[i + 1];
     let total = 0;
     for (let q = q0; q < q1; q++) {
-      const diff = !enter || enter[to[q]] > 0 ? u[i] - u[to[q]] : 0;
-      const f = diff > 0 ? (m * diff * pop[i]) / cost[q] : 0;
-      out[q - q0] = f;
-      total += f;
+      const diff = ui - uIn[to[q]];
+      if (diff > 0) {
+        const f = (m * diff * pi) / cost[q];
+        out[q - q0] = f;
+        total += f;
+      } else out[q - q0] = 0;
     }
     if (total <= 0) continue;
-    const scale = Math.min(1, (MAX_OUTFLOW_FRACTION * pop[i]) / total);
+    const scale = Math.min(1, (MAX_OUTFLOW_FRACTION * pi) / total);
     for (let q = q0; q < q1; q++) {
       if (out[q - q0] <= 0) continue;
       const f = out[q - q0] * scale;

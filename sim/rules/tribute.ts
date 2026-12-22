@@ -46,9 +46,10 @@ export interface Dest {
  * Collects polity p's tribute into its capital (dests[0], a seat even before
  * it is a city) and the other cities it holds (`heldCities`, ids). Sets
  * `catchment` for cells paying a city; cells paying a seat that isn't a city
- * yet are returned in seatCells.
+ * yet are returned in seatCells. `cellsHeld` is how many cells p owns: the
+ * searches read only those, so they stop once all are settled (an exact shortcut).
  */
-export function collectTribute(ctx: SimContext, config: SimConfig, p: Polity, heldCities: number[]): { dests: Dest[]; seatCells: number[] } {
+export function collectTribute(ctx: SimContext, config: SimConfig, p: Polity, heldCities: number[], cellsHeld: number): { dests: Dest[]; seatCells: number[] } {
   const s = ctx.state;
   const { owner, S, P, cityAt, catchment, insecurity } = s;
   const commute = config.commuteKm / COST_UNIT_KM;
@@ -69,6 +70,7 @@ export function collectTribute(ctx: SimContext, config: SimConfig, p: Polity, he
   const lnMax = Math.log(Math.max(...size));
   const offset = size.map((z) => lambda * config.cityAttraction * (lnMax - Math.log(z)));
   const seatCells: number[] = [];
+  let left = cellsHeld;
   costSearch(
     ctx,
     k,
@@ -86,6 +88,7 @@ export function collectTribute(ctx: SimContext, config: SimConfig, p: Polity, he
       if (S[u] > 0) dest.tribute += S[u] * pressureShare(config, x, P[u], L[u]) * Math.exp(-d / lambda);
       // Nucleation: farmers within a commute may live in the city (share set by nucleation.ts).
       if (config.nucleation && d <= commute) dest.residents += P[u];
+      return --left === 0;
     },
     { label, sourceLabels: dests.map((_, i) => i), sourceDist: offset, ownedOnly: true },
   );
@@ -93,13 +96,16 @@ export function collectTribute(ctx: SimContext, config: SimConfig, p: Polity, he
   // The capital's cut of every other city's tribute, decayed over the distance between them.
   if (dests.length > 1) {
     const distTo = new Map<number, number>();
+    let toFind = dests.length - (capitalCity ? 0 : 1);
     costSearch(
       ctx,
       k,
       [p.center],
       lambda * REACH_CUTOFF,
       (u, d) => {
-        if (cityAt[u] && owner[u] === k) distTo.set(cityAt[u], d);
+        if (!cityAt[u] || owner[u] !== k) return;
+        distTo.set(cityAt[u], d);
+        return --toFind === 0;
       },
       { ownedOnly: true },
     );

@@ -240,12 +240,17 @@ export function raidShares(ctx: SimContext, config: SimConfig): void {
     const col = i - row * width;
     const offs = row & 1 ? k.odd : k.even;
     const f = (take * rho) / T;
-    for (let q = 0; q < offs.length; q += 3) {
-      const r = row + offs[q + 1];
-      const c = col + offs[q];
-      if (r < 0 || r >= height || c < 0 || c >= width) continue;
-      const j = r * width + c;
-      if (w[j] > 0 && (target === 0 || owner[j] !== target)) income[j] += f * w[j] * offs[q + 2];
+    const { dr, c0, len, at, w: kw } = offs;
+    for (let s = 0; s < dr.length; s++) {
+      const r = row + dr[s];
+      if (r < 0 || r >= height) continue;
+      const left = col + c0[s];
+      const base = r * width;
+      const end = base + Math.min(width, left + len[s]);
+      const shift = at[s] - (base + left);
+      // Unclaimed land is open to every raider: no test needed, since w is 0 where nobody raids.
+      if (target === 0) for (let j = base + Math.max(0, left); j < end; j++) income[j] += f * w[j] * kw[j + shift];
+      else for (let j = base + Math.max(0, left); j < end; j++) if (w[j] > 0 && owner[j] !== target) income[j] += f * w[j] * kw[j + shift];
     }
   }
 }
@@ -359,14 +364,25 @@ function tribalStrength(ctx: SimContext, config: SimConfig, k: Kernel, w: Float6
   const col = i - row * width;
   const offs = row & 1 ? k.odd : k.even;
   let sum = 0;
-  for (let q = 0; q < offs.length; q += 3) {
-    const r = row + offs[q + 1];
-    const c = col + offs[q];
-    if (r < 0 || r >= height || c < 0 || c >= width) continue;
-    const j = r * width + c;
-    if (w[j] > 0 && (target === 0 || owner[j] !== target)) sum += w[j] * offs[q + 2];
-    if (inside && inside[j] > 0) sum += inside[j] * offs[q + 2];
-    if (off && off[j] > 0) sum += off[j] * offs[q + 2];
+  const { dr, c0, len, at, w: kw } = offs;
+  for (let s = 0; s < dr.length; s++) {
+    const r = row + dr[s];
+    if (r < 0 || r >= height) continue;
+    const left = col + c0[s];
+    const base = r * width;
+    const end = base + Math.min(width, left + len[s]);
+    const shift = at[s] - (base + left);
+    if (target === 0 && !inside) {
+      // Unclaimed land, the common case for raids: every raider counts, and w and off are 0 where there is none.
+      if (off) for (let j = base + Math.max(0, left); j < end; j++) sum = sum + w[j] * kw[j + shift] + off[j] * kw[j + shift];
+      else for (let j = base + Math.max(0, left); j < end; j++) sum += w[j] * kw[j + shift];
+      continue;
+    }
+    for (let j = base + Math.max(0, left); j < end; j++) {
+      if (w[j] > 0 && (target === 0 || owner[j] !== target)) sum += w[j] * kw[j + shift];
+      if (inside && inside[j] > 0) sum += inside[j] * kw[j + shift];
+      if (off && off[j] > 0) sum += off[j] * kw[j + shift];
+    }
   }
   return config.resistancePerPerson * sum;
 }
@@ -440,22 +456,28 @@ export function takeovers(ctx: SimContext, config: SimConfig, log: EventLog): vo
     const offs = row & 1 ? k.odd : k.even;
     let hw = 0;
     let haw = 0;
-    for (let q = 0; q < offs.length; q += 3) {
-      const r = row + offs[q + 1];
-      const c = col + offs[q];
-      if (r < 0 || r >= height || c < 0 || c >= width) continue;
-      const i = r * width + c;
-      if (w[i] > 0 && owner[i] !== o) {
-        hw += H[i] * offs[q + 2];
-        haw += w[i] * offs[q + 2];
-      }
-      if (O && O[i] > 0) {
-        hw += O[i] * offs[q + 2];
-        haw += O[i] * offs[q + 2];
-      }
-      if (off && off.H[i] > 0) {
-        hw += off.H[i] * offs[q + 2];
-        haw += off.w[i] * offs[q + 2];
+    const { dr, c0, len, at, w: kw } = offs;
+    for (let s = 0; s < dr.length; s++) {
+      const r = row + dr[s];
+      if (r < 0 || r >= height) continue;
+      const left = col + c0[s];
+      const base = r * width;
+      const end = base + Math.min(width, left + len[s]);
+      const shift = at[s] - (base + left);
+      for (let i = base + Math.max(0, left); i < end; i++) {
+        const x = kw[i + shift];
+        if (w[i] > 0 && owner[i] !== o) {
+          hw += H[i] * x;
+          haw += w[i] * x;
+        }
+        if (O && O[i] > 0) {
+          hw += O[i] * x;
+          haw += O[i] * x;
+        }
+        if (off && off.H[i] > 0) {
+          hw += off.H[i] * x;
+          haw += off.w[i] * x;
+        }
       }
     }
     tribeA[j] = hw > 0 ? haw / hw : 0;
