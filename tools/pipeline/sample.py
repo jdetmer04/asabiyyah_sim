@@ -16,7 +16,7 @@ from rasterio.transform import from_origin
 from rasterio.warp import Resampling, reproject
 
 from .frame import Frame
-from .grid import ROW_H, cell_at
+from .grid import ROW_H, cell_at, neighbor_table
 
 FINE_PER_HEX = 8
 # Slope is measured at one fixed resolution for every box, so slope-based sim
@@ -101,6 +101,24 @@ def hex_mean(fine: FineGrid, values: np.ndarray, n_cells: int, mask: np.ndarray 
     sums = np.bincount(idx, weights=values[ok].astype(np.float64), minlength=n_cells)
     counts = np.bincount(idx, minlength=n_cells)
     return np.where(counts > 0, sums / np.maximum(counts, 1), np.nan)
+
+
+def fill_from_neighbors(values: np.ndarray, where: np.ndarray, width: int, height: int) -> np.ndarray:
+    """`values` with NaNs at `where` replaced by the mean of their neighbours', ring by ring (NaN if nothing is connected)."""
+    out = values.astype(np.float64, copy=True)
+    todo = np.flatnonzero(where & ~np.isfinite(out))
+    if todo.size == 0:
+        return out
+    nb = neighbor_table(width, height)
+    while todo.size:
+        near = np.where(nb[todo] >= 0, out[nb[todo]], np.nan)
+        have = np.isfinite(near)
+        n = have.sum(axis=1)
+        if not n.any():
+            break
+        out[todo[n > 0]] = np.where(have, near, 0.0).sum(axis=1)[n > 0] / n[n > 0]
+        todo = todo[n == 0]
+    return out
 
 
 def hex_fraction(fine: FineGrid, flag: np.ndarray, n_cells: int) -> np.ndarray:

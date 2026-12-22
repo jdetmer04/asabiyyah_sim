@@ -6,6 +6,7 @@ from pipeline.frame import make_frame
 from pipeline.grid import ROW_H, cell_centers, edge_corners, neighbor_table, vertex_count, vertex_id
 from pipeline.marsh import MarshPolygon, marsh_from_polygons, parse_marsh
 from pipeline.paint import apply_land_cells, apply_rainfall, apply_river_edges, cells_at, parse_rainfall
+from pipeline.sample import fill_from_neighbors
 
 
 def small_frame():
@@ -196,3 +197,12 @@ def test_offmap_steppe_marks_edge_land_in_the_segment():
     seg = [{"side": "north", "lonMin": 0.0, "lonMax": 2.5, "latMin": 41.5, "depthKm": 100, "rainMm": 150}]
     out = offmap_steppe_layer(seg, w, h, lon, lat, land)
     assert out.tolist() == [50.0, 0.0, 50.0, 0.0] + [0.0] * 8
+
+
+def test_painted_land_takes_its_neighbors_data():
+    # A 5 x 1 strip: data at one end, two painted cells without any, then sea.
+    v = np.array([400.0, np.nan, np.nan, np.nan, np.nan])
+    where = np.array([True, True, True, False, False])
+    out = fill_from_neighbors(v, where, 5, 1)
+    assert out[:3].tolist() == [400.0, 400.0, 400.0]
+    assert np.isnan(out[3:]).all()

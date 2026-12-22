@@ -1,6 +1,7 @@
 """Coastline corrections: polygons where low ground becomes sea."""
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,11 +15,15 @@ class SeaPolygon:
     name: str
     max_elevation: float
     lonlat: np.ndarray  # (n, 2)
+    water_level: float | None = None  # lakes: see apply_coast
 
 
 def load_coast(path: Path) -> list[SeaPolygon]:
     data = json.loads(path.read_text())
-    return [SeaPolygon(p["name"], p["maxElevation"], np.array(p["points"], dtype=float)) for p in data["polygons"]]
+    return [
+        SeaPolygon(p["name"], p.get("maxElevation", -np.inf), np.array(p["points"], dtype=float), p.get("waterLevel"))
+        for p in data["polygons"]
+    ]
 
 
 def inside(poly: np.ndarray, lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
@@ -35,11 +40,29 @@ def inside(poly: np.ndarray, lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
     return result
 
 
-def apply_coast(polys: list[SeaPolygon], lon: np.ndarray, lat: np.ndarray, elevation: np.ndarray, land: np.ndarray) -> int:
-    """Turn matching land cells to sea in place; returns how many changed."""
+def apply_coast(
+    polys: list[SeaPolygon],
+    lon: np.ndarray,
+    lat: np.ndarray,
+    elevation: np.ndarray,
+    land: np.ndarray,
+    share_below: Callable[[float], np.ndarray] | None = None,
+) -> int:
+    """Turn matching land cells to sea in place; returns how many changed.
+
+    A cell matches if its mean elevation is at or below max_elevation. A polygon
+    with a water_level instead takes the cells that are mostly at or below it
+    (`share_below`: level -> share of each cell): a lake shore under a mountain
+    has a high mean and is still mostly water.
+    """
     changed = 0
     for p in polys:
-        hit = land & inside(p.lonlat, lon, lat) & (elevation <= p.max_elevation)
+        if p.water_level is None:
+            low = elevation <= p.max_elevation
+        else:
+            assert share_below is not None, f"{p.name} has a water level: pass share_below"
+            low = share_below(p.water_level) > 0.5
+        hit = land & inside(p.lonlat, lon, lat) & low
         land[hit] = False
         changed += int(hit.sum())
     return changed

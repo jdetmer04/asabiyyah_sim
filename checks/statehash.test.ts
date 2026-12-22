@@ -11,24 +11,24 @@
  * Nov 1: pins 1, 2 and 4 re-pinned for the food haul on by default (tribute over haulKm); pin 3 has no cities and kept its hash.
  * Nov 1: all four re-pinned for land pressure and city memory on by default (floor 20 km, reach 35 km), reach ramp retired.
  * Nov 1: pins 1, 2 and 4 re-pinned for city memory that spreads by delay, not fade (contact 250 km, spill 500 km); pin 3 has no cities and kept its hash.
- * Dec 22: all four re-pinned: the hash now covers the event log (same behavior).
+ * Dec 22: all four re-pinned: the hash now covers the event log, and both maps were rebuilt (lakes at their real size, the Kizilirmak back in the Black Sea).
  */
 import { describe, expect, it } from "vitest";
 import { init, type SimConfig } from "../sim/index";
 import { hashSim, loadMap } from "../scripts/hash";
 
 const PINS: { map: string; seed: number; years: number; config: Partial<SimConfig>; hash: string }[] = [
-  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "03cd0e90f7be4db3" },
-  { map: "near_east", seed: 3, years: 300, config: {}, hash: "402797ef174d2dda" },
+  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "11aa6058c7beadf8" },
+  { map: "near_east", seed: 3, years: 300, config: {}, hash: "7e94c5e48d998f85" },
   // The code paths ablations run: every switch off but Rule 5, and cities without walls, persistence or nucleation.
   {
     map: "near_east",
     seed: 3,
     years: 300,
     config: { culture: false, cultureFrontier: false, cities: false, warCost: false, marsh: false, oasis: false, playa: false, windAssistRef: 0, harvests: false, devastation: false, pastoralists: false, thermal: false, forest: false, fishing: false },
-    hash: "6c68ce9cc41f1e1d",
+    hash: "0ea6603ba7b67aaa",
   },
-  { map: "mesopotamia", seed: 7, years: 400, config: { walls: false, cityPersistence: false, nucleation: false }, hash: "153d058d6ff3de03" },
+  { map: "mesopotamia", seed: 7, years: 400, config: { walls: false, cityPersistence: false, nucleation: false }, hash: "55bd3f4d64b71f1d" },
 ];
 
 describe("pinned state hashes", () => {

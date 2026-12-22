@@ -19,8 +19,13 @@ const SIGNIFICANT_SHARE = 0.01;
 const LONG_LIVED = 300;
 /** Synchrony is measured on tiles of about this size (km). */
 const TILE_KM = 300;
-/** Synchrony ignores the start, when every cell begins at the same asabiyya. Phase 2's measures start here too, after the initial growth. */
+/**
+ * Synchrony ignores the start, when every cell begins at the same asabiyya. Phase 2's measures start here too, after the
+ * initial growth. A year of the run, not of the recorder: one that starts later (batches, at SCORE_FROM) skips nothing more.
+ */
 const SYNCHRONY_FROM = 500;
+/** City measures and highland resistance start at this year of the run. */
+const CITIES_FROM = 300;
 
 // Phase 2 measures and bars (docs/shocks-design.md, section 4; Jack, Oct 21).
 /** Population swing and phi_P use tiles holding at least this share of the map's carrying capacity. */
@@ -259,7 +264,7 @@ export class RunRecorder {
       if ((this.peakShare[k] ?? 0) < SIGNIFICANT_SHARE) continue;
       if (p.deathYear === null && pop[k] >= COLLAPSE_FALL * peak) continue;
       this.collapsed[k] = 1;
-      if (year < SYNCHRONY_FROM) continue;
+      if (sim.year < SYNCHRONY_FROM) continue;
       const [cx, cy] = cellCenter(this.grid, p.center);
       this.collapses.push({ year, x: cx * km, y: cy * km });
     }
@@ -419,7 +424,7 @@ export class RunRecorder {
       highlandUrban: hlTotal > 0 ? hlUrban / (hlTotal + hlUrban) : 0,
     });
 
-    if (sim.year - this.from >= SYNCHRONY_FROM) {
+    if (sim.year >= SYNCHRONY_FROM) {
       const { A } = sim.state;
       const w = new Float64Array(this.tileCount);
       const a = new Float64Array(this.tileCount);
@@ -609,7 +614,8 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
   const s = rec.samples;
   // City-states first and Egypt are about the start of state formation: `origin` records from the run's start.
   const whole = origin.samples;
-  const after = (y: number) => s.filter((x) => x.year >= y);
+  // Samples from year y of the run (sample years count from the recorder's start).
+  const after = (y: number) => s.filter((x) => x.year + rec.from >= y);
   // Years since the recorder started, and the events since then.
   const span = sim.year - rec.from;
   const events = rec.from ? sim.events.filter((e) => e.year >= rec.from) : sim.events;
@@ -640,7 +646,7 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
   const peakCore = Math.max(0, ...s.map((x) => x.coreLargest));
 
   // 4. Highland resistance: highland people mostly not ruled from the lowlands.
-  const late = after(300);
+  const late = after(CITIES_FROM);
   const foreign = late.length ? late.reduce((a, x) => a + x.highlandForeign, 0) / late.length : 0;
 
   // 6. Rivers as frontiers: long-lived borders on big rivers vs chance.
@@ -706,7 +712,7 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
         name: "Highland resistance",
         pass: foreign <= 0.3,
         score: Math.min(SCORE_CAP, 0.3 / Math.max(foreign, 1e-9)),
-        value: `${(100 * foreign).toFixed(0)}% of highland people ruled from the lowlands (mean after year 300)`,
+        value: `${(100 * foreign).toFixed(0)}% of highland people ruled from the lowlands (mean from year ${Math.max(rec.from, CITIES_FROM)})`,
       },
       {
         name: "Rivers as frontiers",
@@ -720,7 +726,7 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
         name: "Population swing",
         pass: population.swing >= SWING_BAR,
         score: population.swing / SWING_BAR,
-        value: `median tile's largest fall ${(100 * population.swing).toFixed(0)}% (${population.tiles} tiles, from year ${SYNCHRONY_FROM})`,
+        value: `median tile's largest fall ${(100 * population.swing).toFixed(0)}% (${population.tiles} tiles, from year ${Math.max(rec.from, SYNCHRONY_FROM)})`,
       },
       {
         name: "Collapse synchrony",
@@ -738,7 +744,7 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
         name: "Alluvial density",
         pass: density >= DENSITY_BAR,
         score: density / DENSITY_BAR,
-        value: `the alluvium holds ${(100 * density).toFixed(0)}% of its carrying capacity on average from year ${SYNCHRONY_FROM}`,
+        value: `the alluvium holds ${(100 * density).toFixed(0)}% of its carrying capacity on average from year ${Math.max(rec.from, SYNCHRONY_FROM)}`,
       },
       {
         name: "Stasis",
@@ -751,17 +757,17 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
     largestShareSd: sd,
     lifetimes: life,
     synchrony: synchrony(rec.tileA),
-    urban: urbanScore(after(300)),
+    urban: urbanScore(after(CITIES_FROM)),
     stasis,
     population,
     sacksPerCentury: (100 * events.filter((e) => e.type === "sacked").length) / Math.max(1, span),
     rainfedFoundings: rainfedShare(sim, map, events),
-    outsiders: outsiderScore(s, rec, events),
+    outsiders: outsiderScore(s, after(SYNCHRONY_FROM), rec, events),
   };
 }
 
 /** Phase 3 measures, reported only (docs/pastoralists-design.md, section 9). */
-function outsiderScore(s: Sample[], rec: RunRecorder, events: readonly SimEvent[]): OutsiderScore {
+function outsiderScore(s: Sample[], mid: Sample[], rec: RunRecorder, events: readonly SimEvent[]): OutsiderScore {
   const taken = events.filter((e) => e.type === "takeover");
   const ids = new Set(taken.map((e) => e.polity));
   const core = new Set<number>();
@@ -769,7 +775,6 @@ function outsiderScore(s: Sample[], rec: RunRecorder, events: readonly SimEvent[
     if (x.coreLargest >= 0.5 && ids.has(x.coreLeader)) core.add(x.coreLeader);
     if (x.egyptLargest >= 0.5 && ids.has(x.egyptLeader)) core.add(x.egyptLeader);
   }
-  const mid = s.filter((x) => x.year >= SYNCHRONY_FROM);
   let share = 0;
   let herders = 0;
   let marginHerders = 0;
@@ -797,6 +802,14 @@ function outsiderScore(s: Sample[], rec: RunRecorder, events: readonly SimEvent[
   };
 }
 
+/** Median, the mean of the middle two for an even count; NaN for none. */
+export function median(xs: readonly number[]): number {
+  if (!xs.length) return NaN;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length & 1 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
 /** See OutsiderScore.marginCycle. */
 function marginCycle(rec: RunRecorder): number {
   const hs = rec.tileMarginHerders;
@@ -819,9 +832,7 @@ function marginCycle(rec: RunRecorder): number {
     }
     if (sxx > 0 && syy > 0) cors.push(sxy / Math.sqrt(sxx * syy));
   }
-  if (!cors.length) return NaN;
-  cors.sort((a, b) => a - b);
-  return cors[Math.floor(cors.length / 2)];
+  return median(cors);
 }
 
 /** Longest stretch (years) in which one and the same polity held >= HEGEMONY_SHARE of a region's people. */
@@ -873,7 +884,7 @@ function lifetimes(sim: Sim, rec: RunRecorder): Lifetimes {
   spans.sort((a, b) => a - b);
   return {
     count: spans.length,
-    median: spans.length ? spans[spans.length >> 1] : 0,
+    median: spans.length ? median(spans) : 0,
     longLived: spans.filter((y) => y >= LONG_LIVED).length,
     longest: spans.length ? spans[spans.length - 1] : 0,
   };
@@ -881,10 +892,10 @@ function lifetimes(sim: Sim, rec: RunRecorder): Lifetimes {
 
 function populationScore(rec: RunRecorder): PopulationScore {
   const tiles = rec.heavyTiles;
-  const falls = tiles.map((t) => largestFall(rec.tileP.map((x) => x[t]))).sort((a, b) => a - b);
+  const falls = tiles.map((t) => largestFall(rec.tileP.map((x) => x[t])));
   const sync = collapseSynchrony(rec.collapses, rec.tileP.length);
   return {
-    swing: falls.length ? falls[falls.length >> 1] : 0,
+    swing: falls.length ? median(falls) : 0,
     tiles: tiles.length,
     synchrony: synchrony(rec.tileP.map((x) => Float64Array.from(tiles, (t) => x[t]))),
     collapses: rec.collapses.length,

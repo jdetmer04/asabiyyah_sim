@@ -1,18 +1,18 @@
 {
-  "description": "Lakes. WorldClim has rainfall data over inland water, so lakes come out as land; worse, the routing fills every closed basin and spills it over its lowest divide, inventing outflow rivers. Hexes inside a polygon whose mean elevation (m) is at or below maxElevation become sea, i.e. impassable water and river outlets, which makes the terminal lakes sinks. ETOPO has bathymetry for the Caspian and the Dead Sea and the water surface for the others, so the thresholds sit just above each lake's surface (Caspian -28 m, Dead Sea about -430 m today and higher c. 3000 BCE, Van 1,640 m, Urmia 1,270 m, Tuz Golu 905 m, Sevan 1,900 m). Sinks are terminal playas and marshes of closed basins without standing water to speak of,  the lowest corner of the hex containing each point becomes an outlet, so the basin's runoff ends there and the land stays land. riverEnds are inland deltas on sloping ground, where a sink would be bypassed: the corner with the most flow in the hex containing each point loses its receiver, so the river stops there (the Tejen and Murghab end in the Karakum; without this they are routed down the dry Uzboy to the Caspian). Lake Moeris (Faiyum) is left out on purpose: as an outlet it captures the whole Nile, because the Faiyum's rim at Hawara is lower than the valley's route to the sea; as land it is a filled pit that takes no flow. Lake Nasser is a modern reservoir and stays land; routing crosses its flat surface to Aswan within about a hex of the old valley, and only ~4 rows of it are on the near_east grid.",
+  "description": "Lakes. WorldClim has rainfall data over inland water, so lakes come out as land; worse, the routing fills every closed basin and spills it over its lowest divide, inventing outflow rivers. Hexes inside a polygon that are mostly (over half their area) at or below waterLevel (m) become sea, i.e. impassable water and river outlets, which makes the terminal lakes sinks; for the Caspian, those whose mean elevation is at or below maxElevation. (Until Dec 22, 2026 every lake used the mean, which left mostly-water hexes under steep shores as farmland: Van had 10 of its ~19.) Levels are in ETOPO's terms and chosen so the hexes add up to each lake's area on both maps (near_east / mesopotamia hexes, against the area in hexes): Dead Sea 6 / 12 (5 / 12, at its higher level c. 3000 BCE), Van 17 / 40 (19 / 43), Urmia 26 / 67 (27 / 60, before its modern shrinking), Tuz Golu 8 / 5 (8 / 19), Sevan 6 / 11 (7 / 16). Keep the outlines tight: a neighbouring valley below the lake's level would count as water (the old Tuz Golu box caught the Kizilirmak and drained it into the lake). Sinks are terminal playas and marshes of closed basins without standing water to speak of,  the lowest corner of the hex containing each point becomes an outlet, so the basin's runoff ends there and the land stays land. riverEnds are inland deltas on sloping ground, where a sink would be bypassed: the corner with the most flow in the hex containing each point loses its receiver, so the river stops there (the Tejen and Murghab end in the Karakum; without this they are routed down the dry Uzboy to the Caspian). Lake Moeris (Faiyum) is left out on purpose: as an outlet it captures the whole Nile, because the Faiyum's rim at Hawara is lower than the valley's route to the sea; as land it is a filled pit that takes no flow. Lake Nasser is a modern reservoir and stays land; routing crosses its flat surface to Aswan within about a hex of the old valley, and only ~4 rows of it are on the near_east grid.",
   "polygons": [
     { "name": "Caspian Sea", "maxElevation": -24,
       "points": [[46.5, 44.9], [53.5, 47.5], [56.0, 46.0], [55.5, 41.5], [54.5, 36.6], [50.5, 36.6], [48.6, 38.2], [48.8, 41.8], [46.5, 44.0]] },
-    { "name": "Dead Sea", "maxElevation": -300,
+    { "name": "Dead Sea", "waterLevel": -385,
       "points": [[35.3, 31.0], [35.65, 31.0], [35.7, 31.85], [35.4, 31.85]] },
-    { "name": "Lake Van", "maxElevation": 1660,
-      "points": [[42.2, 38.3], [43.0, 38.2], [43.7, 38.6], [43.3, 39.1], [42.7, 39.05], [42.0, 38.8]] },
-    { "name": "Lake Urmia", "maxElevation": 1280,
+    { "name": "Lake Van", "waterLevel": 1660,
+      "points": [[42.2, 38.35], [43.0, 38.2], [43.7, 38.6], [43.55, 39.1], [42.9, 39.05], [42.4, 38.85], [42.2, 38.6]] },
+    { "name": "Lake Urmia", "waterLevel": 1277,
       "points": [[45.0, 37.0], [46.0, 37.1], [46.0, 38.4], [45.3, 38.4], [44.95, 37.8]] },
-    { "name": "Tuz Golu", "maxElevation": 912,
-      "points": [[33.1, 38.4], [33.8, 38.4], [33.8, 39.2], [33.1, 39.2]] },
-    { "name": "Lake Sevan", "maxElevation": 1915,
-      "points": [[44.85, 40.05], [45.7, 40.05], [45.7, 40.65], [44.85, 40.65]] }
+    { "name": "Tuz Golu", "waterLevel": 906,
+      "points": [[33.1, 38.4], [33.75, 38.4], [33.65, 38.9], [33.5, 39.07], [33.1, 39.07]] },
+    { "name": "Lake Sevan", "waterLevel": 1900,
+      "points": [[44.85, 40.05], [45.75, 40.05], [45.75, 40.3], [45.45, 40.45], [45.2, 40.6], [45.0, 40.68], [44.85, 40.65]] }
   ],
   "sinks": [
     { "name": "Daryacheh-ye Namak (Qom)", "lon": 51.75, "lat": 34.75 },

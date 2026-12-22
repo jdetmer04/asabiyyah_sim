@@ -45,6 +45,7 @@ from .wind import U_FILE, V_FILE, wind_layer
 from .sample import (
     SLOPE_RES_M,
     annual_rainfall,
+    fill_from_neighbors,
     hex_fraction,
     hex_mean,
     hex_percentile_low,
@@ -236,11 +237,15 @@ def main() -> None:
         print(f"  coastline correction: {n_sea} hexes to sea, {n_cells} set by cell")
     if not args.no_lakes:
         lakes = load_coast(args.lakes)
-        for lake in lakes:
-            print(f"  lake {lake.name}: {apply_coast([lake], full_lon, full_lat, elevation, land)} hexes to sea")
+        with np.errstate(invalid="ignore"):
+            for lake in lakes:
+                n_lake = apply_coast([lake], full_lon, full_lat, elevation, land, lambda level: hex_fraction(fine, elev_f <= level, n_full))
+                print(f"  lake {lake.name}: {n_lake} hexes to sea")
     if "coast" in paint:
         print(f"  painted land/sea: {apply_land_cells(frame, paint['coast'].get('cells', []), land)} hexes changed")
-    rainfall = np.where(land, np.nan_to_num(hex_mean(fine, rain_f, n_full)), 0.0)
+    # Land painted onto open sea has no rain, temperature or slope data: it takes its neighbours'.
+    from_near = lambda v: fill_from_neighbors(v, land, frame.full_width, frame.full_height)
+    rainfall = np.where(land, np.nan_to_num(from_near(hex_mean(fine, rain_f, n_full))), 0.0)
     if not args.no_rain_stations:
         cx_m, cy_m = frame.hex_to_m(fx, fy)
         factor, station_lines = rain_correction(load_stations(args.rain_stations), frame, fine, rain_f, cx_m, cy_m)
@@ -254,7 +259,7 @@ def main() -> None:
         slope_f = slope_magnitude(warp(str(args.elevation), frame, slope_grid), SLOPE_RES_M)
         slope_land = land_pixels(args.rainfall, frame, slope_grid)
         print(f"  slope grid {slope_grid.width} x {slope_grid.height} at {SLOPE_RES_M / 1000:.2f} km")
-    slope = np.where(land, np.nan_to_num(hex_mean(slope_grid, slope_f, n_full, slope_land)), 0.0)
+    slope = np.where(land, np.nan_to_num(from_near(hex_mean(slope_grid, slope_f, n_full, slope_land))), 0.0)
     if "rainfall" in paint:
         n_rain = apply_rainfall(frame, parse_rainfall(paint["rainfall"]), full_lon, full_lat, rainfall, land)
         print(f"  painted rainfall: {n_rain} hexes set")
@@ -279,8 +284,8 @@ def main() -> None:
     runoff_slope = None
     climate_layers = {}
     if args.runoff_model == "waterbalance" or not args.no_climate_layers:
-        prec_m = np.nan_to_num(monthly_hex_means(args.rainfall, frame, fine, n_full))
-        tavg_m = monthly_hex_means(args.temperature, frame, fine, n_full)
+        prec_m = np.nan_to_num(np.stack([from_near(m) for m in monthly_hex_means(args.rainfall, frame, fine, n_full)]))
+        tavg_m = np.stack([from_near(m) for m in monthly_hex_means(args.temperature, frame, fine, n_full)])
         tavg_m = np.where(np.isfinite(tavg_m), tavg_m, np.nanmean(tavg_m, axis=1, keepdims=True))
         # Monthly rain scaled to the corrected (and painted) yearly total.
         raw = prec_m.sum(axis=0)
@@ -345,8 +350,9 @@ def main() -> None:
     edge_flow, vertex_flow, vertex_down = crop_rivers(frame, net, args.min_flow)
     w, h = frame.width, frame.height
     if "riverEdges" in paint:
+        listed_edges = len(paint["riverEdges"].get("edges", []))
         n_edges = apply_river_edges(frame, paint["riverEdges"].get("edges", []), edge_flow, vertex_down)
-        print(f"  painted river edges: {n_edges}")
+        print(f"  painted river edges: {n_edges} of {listed_edges} (the rest are off this grid, or not between neighbours at this hex size)")
     marks = ([] if args.no_cataracts else load_cataracts(args.cataracts)) + parse_cataracts(paint.get("cataracts", {}))
     vx, vy = vertex_positions(w, vertex_flow.size)
     mx, my = frame.lonlat_to_inner_hex([m.lon for m in marks], [m.lat for m in marks]) if marks else ([], [])
