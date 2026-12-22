@@ -7,6 +7,8 @@
  *   npm run screen                     both rounds (512 runs), then the table
  *   npm run screen -- --rounds 1       one round (256 runs)
  *   npm run screen -- --report         the table from the runs so far
+ *   npm run screen -- --label quiet --knobs hysteresis,wallBuild --step 2
+ *                                      only these knobs, halved and doubled (the check at the extremes)
  *
  * Runs are appended to reports/screen-<label>.jsonl as they finish; a stopped
  * screen picks up where it left off (delete the file after changing the sim).
@@ -26,7 +28,6 @@ import { parseFlags } from "./args";
 import { DEFAULT_JOBS, runTasks } from "./pool";
 import { HIDDEN_TARGETS, MEASURES, REGION_MEASURES, VASSAL_MEASURES, figure } from "./targets";
 
-const STEP = 1.2;
 const ORDER = 128;
 const YEARS = 2750;
 const SEED0 = 13;
@@ -38,14 +39,17 @@ const SKIP = new Set(["fieldInterval", "irrigationSlopeScale", "canalStart", "ca
 /** Upper levels held below another knob they must not cross. */
 const CAP: Record<string, number> = { cityAbandonMin: 600 };
 
-const args = parseFlags(process.argv.slice(2), ["rounds", "jobs", "label", "report"]);
+const args = parseFlags(process.argv.slice(2), ["rounds", "jobs", "label", "report", "knobs", "step"]);
 const label = args.label ?? "knobs";
+const STEP = Number(args.step ?? 1.2);
+const only = args.knobs ? new Set(String(args.knobs).split(",")) : null;
+for (const k of only ?? []) if (PARAMS[k as keyof typeof PARAMS]?.kind !== "number") throw new Error(`no numeric knob "${k}"`);
 const rounds = Number(args.rounds ?? 2);
 const root = new URL("..", import.meta.url);
 const file = new URL(`reports/screen-${label}.jsonl`, root);
 
 const knobs = Object.entries(PARAMS)
-  .filter(([k, p]) => p.kind === "number" && !SKIP.has(k))
+  .filter(([k, p]) => p.kind === "number" && (only ? only.has(k) : !SKIP.has(k)))
   .map(([name, p]) => {
     const { def, min, max } = p as NumDef;
     return { name, def, lo: Math.max(min, def / STEP), hi: Math.min(max, CAP[name] ?? Infinity, def * STEP) };
