@@ -99,8 +99,9 @@ export interface ClimateStatics {
    * otherwise raise the margins' and lower wet land's; Jensen's inequality).
    */
   farmNorm: Float32Array;
-  /** With canals: per cell its index in `farmed` (-1 if none), and per farmed cell the mean output at the start access and at the ceiling (canalMeans) */
+  /** With canals: per cell its index in `farmed` (-1 if none), and per farmed cell farmNorm at the start access, and the mean output there and at the ceiling (canalMeans) */
   farmOf?: Int32Array;
+  canalNorm0?: Float32Array;
   canalMean0?: Float32Array;
   canalMean1?: Float32Array;
   /** Working buffers: rain multiplier per cell, flow per source */
@@ -260,7 +261,7 @@ export function computeClimateStatics(map: WorldMap, grid: HexGrid, config: SimC
     flow: new Float64Array(sources.length),
   };
   yearFlow(map, st, null, null, st.normalFlow);
-  st.farmNorm.set(meanNorm(map, config, st, n));
+  st.farmNorm.set(rememberedNorm(map, config, st, n));
   if (ceiling) canalMeans(map, grid, config, st, n, ceiling);
   return st;
 }
@@ -302,6 +303,7 @@ function canalMeans(map: WorldMap, grid: HexGrid, config: SimConfig, st: Climate
   for (let q = 0; q < nf; q++) m1[q] = normalOutput(map, grid, config, farmed[q], ceiling[farmed[q]]) / norm1[q];
   [farmA, farmB, farmC, farmAccess].forEach((a, k) => a.set(saved[k]));
   st.farmOf = farmOf;
+  st.canalNorm0 = norm0;
   st.canalMean0 = m0;
   st.canalMean1 = m1;
 }
@@ -324,9 +326,31 @@ export function setCanalAccess(map: WorldMap, grid: HexGrid, config: SimConfig, 
   const q = st.farmOf?.[i] ?? -1;
   if (q < 0 || !st.canalMean0 || !st.canalMean1) return;
   setParts(map, grid, config, st, q, a);
+  if (a === a0) {
+    st.farmNorm[q] = st.canalNorm0![q]; // not recomputed: rounding would make a replay from year 0 drift
+    return;
+  }
   const t = A > a0 ? (a - a0) / (A - a0) : 0;
   const mean = st.canalMean0[q] + (st.canalMean1[q] - st.canalMean0[q]) * t;
   st.farmNorm[q] = mean > 0 ? normalOutput(map, grid, config, i, a) / mean : 1;
+}
+
+/** The last meanNorm() and everything it read, so a slider that doesn't touch harvests needn't sample 200 years again (~0.3 s). */
+let lastNorm: { map: WorldMap; scalars: number[]; arrays: ArrayLike<number>[]; norm: Float32Array } | null = null;
+
+function rememberedNorm(map: WorldMap, config: SimConfig, st: ClimateStatics, cellCount: number): Float32Array {
+  const scalars = [config.shockScaleKm, config.rainCv, config.inflowCv, st.fOffset];
+  const arrays = [st.farmed, st.farmRain, st.farmA, st.farmB, st.farmC, st.farmAccess, st.farmOasis, st.farmSource, st.sources];
+  const same = (a: ArrayLike<number>, b: ArrayLike<number>): boolean => {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  };
+  if (lastNorm && lastNorm.map === map && same(lastNorm.scalars, scalars) && lastNorm.arrays.every((a, k) => same(a, arrays[k]))) return lastNorm.norm;
+  const norm = meanNorm(map, config, st, cellCount);
+  // Copies: canals rewrite these arrays in place.
+  lastNorm = { map, scalars, arrays: arrays.map((a) => Float64Array.from(a)), norm: norm.slice() };
+  return norm;
 }
 
 /** Irrigated cells' mean harvest is sampled over this many years of weather from its own seed. */

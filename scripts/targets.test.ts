@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RunScore } from "../sim/validation";
-import { pairedMean, quantile, signTestP } from "./targets";
+import { pairedMean, quantile, signTestP, zFlag } from "./targets";
 
 describe("target statistics", () => {
   it("sign test", () => {
@@ -9,6 +9,11 @@ describe("target statistics", () => {
     expect(signTestP(8, 0)).toBeCloseTo(0.0078, 4);
     expect(signTestP(17, 7)).toBeLessThanOrEqual(0.1);
     expect(signTestP(0, 0)).toBe(1);
+  });
+  it("flags at Student's t, 1% two-sided", () => {
+    expect(zFlag(8)).toBeCloseTo(3.499, 1);
+    expect(zFlag(24)).toBeCloseTo(2.807, 2);
+    expect(zFlag(1000)).toBeCloseTo(2.581, 2);
   });
   it("quantiles", () => {
     expect(quantile([3, 1, 2], 0.5)).toBe(2);

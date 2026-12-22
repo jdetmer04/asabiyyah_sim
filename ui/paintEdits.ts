@@ -184,8 +184,25 @@ export function vertexExportable(map: WorldMap, grid: HexGrid, v: number): boole
   return vertexCells(grid, v).length === 3 && !!map.lon && !!map.lat;
 }
 
-/** The pipeline's paint file for these edits. Needs the map's lon/lat arrays. */
-export function editsToFile(map: WorldMap, grid: HexGrid, edits: PaintEdits, mapName: string): PaintFile {
+/** The sections of a paint file, without its description. */
+export type PaintSections = Pick<PaintFile, "coast" | "marsh" | "rainfall" | "riverEdges" | "cataracts">;
+
+/** Two sets of sections as one, without exact repeats. */
+export function joinSections(a: PaintSections, b: PaintSections): PaintSections {
+  const join = <T>(x: T[] = [], y: T[] = []): T[] => [...new Map([...x, ...y].map((e) => [JSON.stringify(e), e])).values()];
+  const out: PaintSections = {};
+  for (const k of ["coast", "marsh", "rainfall"] as const) if (a[k] || b[k]) out[k] = { cells: join(a[k]?.cells, b[k]?.cells) };
+  if (a.riverEdges || b.riverEdges) out.riverEdges = { edges: join(a.riverEdges?.edges, b.riverEdges?.edges) };
+  if (a.cataracts || b.cataracts) out.cataracts = { cataracts: join(a.cataracts?.cataracts, b.cataracts?.cataracts) };
+  return out;
+}
+
+/**
+ * The pipeline's paint file for these edits. Needs the map's lon/lat arrays.
+ * `elsewhere` (from editsFromFile) is written back as it was: both maps share
+ * one paint.json, so an export from one must not drop the other's edits.
+ */
+export function editsToFile(map: WorldMap, grid: HexGrid, edits: PaintEdits, mapName: string, elsewhere: PaintSections = {}): PaintFile {
   const { lon, lat } = map;
   if (!lon || !lat) throw new Error("This map has no lon/lat, so its edits can't be exported.");
   const ll = (c: number): [number, number] => [round(lon[c], 5), round(lat[c], 5)];
@@ -216,14 +233,15 @@ export function editsToFile(map: WorldMap, grid: HexGrid, edits: PaintEdits, map
     }
     file.cataracts = { cataracts: marks };
   }
-  return file;
+  return { ...file, ...joinSections(elsewhere, file) };
 }
 
-/** Edits from a paint file; points that fall off this map are counted in `skipped`. */
-export function editsFromFile(file: PaintFile, map: WorldMap, grid: HexGrid): { edits: PaintEdits; skipped: number } {
+/** Edits from a paint file; those that don't fit this map are counted in `skipped` and kept in `elsewhere`. */
+export function editsFromFile(file: PaintFile, map: WorldMap, grid: HexGrid): { edits: PaintEdits; skipped: number; elsewhere: PaintSections } {
   const edits = new PaintEdits();
+  const elsewhere: PaintSections = {};
   const { lon, lat } = map;
-  if (!lon || !lat) return { edits, skipped: 0 };
+  if (!lon || !lat) return { edits, skipped: 0, elsewhere };
   let skipped = 0;
   // Nearest cell center within 0.6 hex widths (brute force; files are small).
   const maxKm = 0.6 * map.hexKm;
@@ -240,22 +258,28 @@ export function editsFromFile(file: PaintFile, map: WorldMap, grid: HexGrid): { 
     }
     return Math.sqrt(bestD) * 111 <= maxKm ? best : -1;
   };
-  const cellLayer = (cells: Cell3[] | undefined, into: Map<number, number>) => {
-    for (const [plon, plat, v] of cells ?? []) {
-      const c = nearest(plon, plat);
-      if (c < 0) skipped++;
-      else into.set(c, v);
+  const cellLayer = (key: "coast" | "marsh" | "rainfall", into: Map<number, number>) => {
+    for (const cell of file[key]?.cells ?? []) {
+      const c = nearest(cell[0], cell[1]);
+      if (c >= 0) into.set(c, cell[2]);
+      else {
+        skipped++;
+        (elsewhere[key] ??= { cells: [] }).cells.push(cell);
+      }
     }
   };
-  cellLayer(file.coast?.cells, edits.land);
-  cellLayer(file.marsh?.cells, edits.marsh);
-  cellLayer(file.rainfall?.cells, edits.rain);
-  for (const [lonA, latA, lonB, latB, flow] of file.riverEdges?.edges ?? []) {
+  cellLayer("coast", edits.land);
+  cellLayer("marsh", edits.marsh);
+  cellLayer("rainfall", edits.rain);
+  for (const edge of file.riverEdges?.edges ?? []) {
+    const [lonA, latA, lonB, latB, flow] = edge;
     const a = nearest(lonA, latA);
     const b = nearest(lonB, latB);
     const d = a >= 0 && b >= 0 ? [0, 1, 2, 3, 4, 5].find((d) => grid.neighbors[a * 6 + d] === b) : undefined;
-    if (d === undefined) skipped++;
-    else edits.river.set(grid.edgeOf[a * 6 + d], flow);
+    if (d === undefined) {
+      skipped++;
+      (elsewhere.riverEdges ??= { edges: [] }).edges.push(edge);
+    } else edits.river.set(grid.edgeOf[a * 6 + d], flow);
   }
   for (const m of file.cataracts?.cataracts ?? []) {
     const c = nearest(m.lon, m.lat);
@@ -271,8 +295,10 @@ export function editsFromFile(file: PaintFile, map: WorldMap, grid: HexGrid): { 
         best = v;
       }
     }
-    if (best < 0) skipped++;
-    else edits.cataract.set(best, m.off ? 0 : 1);
+    if (best < 0) {
+      skipped++;
+      (elsewhere.cataracts ??= { cataracts: [] }).cataracts.push(m);
+    } else edits.cataract.set(best, m.off ? 0 : 1);
   }
-  return { edits, skipped };
+  return { edits, skipped, elsewhere };
 }

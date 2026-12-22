@@ -9,11 +9,14 @@ import { HexLayer, Palette, type HexStyle } from "./hexLayer";
 export class Renderer {
   readonly camera = new Camera();
   private readonly gl: WebGL2RenderingContext;
-  private readonly hexes: HexLayer;
-  private readonly rivers: EdgeLayer;
-  private readonly borders: EdgeLayer;
-  private readonly highlight: EdgeLayer;
-  private readonly paintMarks: EdgeLayer;
+  private hexes!: HexLayer;
+  private rivers!: EdgeLayer;
+  private borders!: EdgeLayer;
+  private highlight!: EdgeLayer;
+  private paintMarks!: EdgeLayer;
+  /** What the layers show, kept so they can be rebuilt after the browser drops the graphics context. */
+  private readonly shown: { land: Uint8Array; elevation: Float32Array; values: Float32Array | null; rivers: readonly EdgeLine[]; borders: readonly EdgeLine[]; highlight: readonly EdgeLine[]; paintMarks: readonly EdgeLine[] };
+  private lost = false;
   private style: HexStyle = { palette: Palette.Terrain, min: 0, max: 1, log: false };
   private showRivers = true;
   private showBorders = true;
@@ -31,15 +34,38 @@ export class Renderer {
     const gl = canvas.getContext("webgl2", { antialias: true });
     if (!gl) throw new Error("WebGL2 is not available in this browser.");
     this.gl = gl;
-    this.hexes = new HexLayer(gl, grid.width, grid.height, map.land, map.elevation);
-    this.rivers = new EdgeLayer(gl, grid);
-    this.rivers.setLines(riverLines(map.riverFlow));
-    this.borders = new EdgeLayer(gl, grid, 1.5);
-    this.highlight = new EdgeLayer(gl, grid, 2.5);
-    this.paintMarks = new EdgeLayer(gl, grid, 1.5);
+    this.shown = { land: map.land, elevation: map.elevation, values: null, rivers: riverLines(map.riverFlow), borders: [], highlight: [], paintMarks: [] };
+    this.buildLayers();
+    canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault(); // asks the browser to give it back
+      this.lost = true;
+    });
+    canvas.addEventListener("webglcontextrestored", () => {
+      this.lost = false;
+      this.buildLayers();
+      this.requestDraw();
+    });
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
     this.fitMap();
+  }
+
+  /** Creates every layer and fills it from `shown`: at the start, and again when a lost context comes back. */
+  private buildLayers(): void {
+    const { gl, grid, shown } = this;
+    this.hexes = new HexLayer(gl, grid.width, grid.height, shown.land, shown.elevation);
+    if (shown.values) this.hexes.setValues(shown.values);
+    this.rivers = new EdgeLayer(gl, grid);
+    this.borders = new EdgeLayer(gl, grid, 1.5);
+    this.highlight = new EdgeLayer(gl, grid, 2.5);
+    this.paintMarks = new EdgeLayer(gl, grid, 1.5);
+    for (const k of ["rivers", "borders", "highlight", "paintMarks"] as const) this[k].setLines(shown[k]);
+  }
+
+  private setLines(layer: "rivers" | "borders" | "highlight" | "paintMarks", lines: readonly EdgeLine[]): void {
+    this.shown[layer] = lines;
+    this[layer].setLines(lines);
+    this.requestDraw();
   }
 
   fitMap(): void {
@@ -50,6 +76,7 @@ export class Renderer {
   }
 
   setOverlay(values: Float32Array, style: HexStyle): void {
+    this.shown.values = values;
     this.hexes.setValues(values);
     this.style = style;
     this.requestDraw();
@@ -57,24 +84,22 @@ export class Renderer {
 
   /** Redraws the static map layers after the paint tool changed them. */
   setLand(land: Uint8Array): void {
+    this.shown.land = land;
     this.hexes.setLand(land);
     this.requestDraw();
   }
 
   setRivers(riverFlow: Float32Array): void {
-    this.rivers.setLines(riverLines(riverFlow));
-    this.requestDraw();
+    this.setLines("rivers", riverLines(riverFlow));
   }
 
   /** Outlines of painted cells and edges (paint mode only). */
   setPaintMarks(lines: readonly EdgeLine[]): void {
-    this.paintMarks.setLines(lines);
-    this.requestDraw();
+    this.setLines("paintMarks", lines);
   }
 
   setBorders(lines: readonly EdgeLine[]): void {
-    this.borders.setLines(lines);
-    this.requestDraw();
+    this.setLines("borders", lines);
   }
 
   /** Outlines one cell (or nothing, for -1). */
@@ -83,8 +108,7 @@ export class Renderer {
       cell < 0
         ? []
         : [0, 1, 2, 3, 4, 5].map((dir) => ({ cell, dir, width: 0.12, color: [1, 1, 1, 0.95] as [number, number, number, number] }));
-    this.highlight.setLines(lines);
-    this.requestDraw();
+    this.setLines("highlight", lines);
   }
 
   /** Centers the view on a cell, zooming in if the view is far out. */
@@ -128,6 +152,7 @@ export class Renderer {
   }
 
   private draw(): void {
+    if (this.lost) return; // drawn again once it is restored
     const { gl } = this;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(0.07, 0.07, 0.08, 1);

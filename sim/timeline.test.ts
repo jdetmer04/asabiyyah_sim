@@ -104,4 +104,21 @@ describe("Timeline", () => {
     sim.step(5);
     expect(Math.max(...sim.state.insecurity)).toBeLessThanOrEqual(1);
   });
+
+  it("replays from year 0 exactly with canals on", () => {
+    const tl = new Timeline(init(map, { canals: true }, 7));
+    tl.step(120);
+    const end = tl.sim.snapshot();
+    tl.seek(0);
+    tl.step(120);
+    expect(tl.sim.snapshot()).toEqual(end);
+  });
+
+  it("keeps the computed future when a setting is set to the value it has", () => {
+    const tl = new Timeline(init(map, {}, 7));
+    tl.step(60);
+    tl.seek(20);
+    tl.setConfig({ hysteresis: tl.sim.config.hysteresis });
+    expect(tl.maxYear).toBe(60);
+  });
 });

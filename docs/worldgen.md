@@ -18,7 +18,7 @@ and the river vertex network. The app and the milestone checks only read the `.c
 cd tools
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e '.[dev]'
-python -m pipeline.fetch                          # rasters into tools/data/raw/ (~540 MB)
+python -m pipeline.fetch                          # rasters into tools/data/raw/ (~980 MB)
 python -m pipeline.build_map --box mesopotamia    # -> public/maps/mesopotamia.chmap
 python -m pipeline.build_map --box near_east      # -> public/maps/near_east.chmap
 pytest                                            # pipeline unit tests
@@ -500,7 +500,7 @@ The live preview approximates the pipeline in two ways:
 ## 9. The Near East box
 
 Built Oct 18, 2026: `python -m pipeline.build_map --box near_east` writes
-`public/maps/near_east.chmap` (211 x 154 hexes at 15 km, ~7 s). The checklist, with
+`public/maps/near_east.chmap` (211 x 154 hexes at 15 km, ~13 s). The checklist, with
 what was done:
 
 ### Pipeline (`tools/pipeline`)

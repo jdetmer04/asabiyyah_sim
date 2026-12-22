@@ -74,4 +74,23 @@ describe("paint edits", () => {
     expect(edits.size).toBe(0);
     expect(skipped).toBe(1);
   });
+
+  it("keep edits that don't fit this map through an export", () => {
+    const { map, grid } = mapWithLonLat();
+    const file = {
+      marsh: { cells: [[10, 10, 1]] as [number, number, number][] },
+      riverEdges: { edges: [[10, 10, 11, 10, 50]] as [number, number, number, number, number][] },
+      cataracts: { cataracts: [{ name: "far", lon: 10, lat: 10 }] },
+    };
+    const { edits, elsewhere } = editsFromFile(file, map, grid);
+    edits.marsh.set(5 * grid.width + 6, 0.5);
+    const out = editsToFile(map, grid, edits, "test", elsewhere);
+    expect(out.marsh!.cells).toHaveLength(2);
+    expect(out.marsh!.cells).toContainEqual([10, 10, 1]);
+    expect(out.riverEdges).toEqual(file.riverEdges);
+    expect(out.cataracts).toEqual(file.cataracts);
+    // Loading and exporting again repeats nothing.
+    const again = editsFromFile(out, map, grid);
+    expect(editsToFile(map, grid, again.edits, "test", again.elsewhere)).toEqual(out);
+  });
 });

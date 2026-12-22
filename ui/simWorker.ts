@@ -119,8 +119,9 @@ function handle(msg: ToWorker): void {
       if (!timeline) return;
       Object.assign(config, msg.changes);
       timeline.setConfig(msg.changes);
-      records.truncateAfter(timeline.year);
-      chronicle!.truncateAfter(timeline.year, timeline.events());
+      // What is left of the future: all of it if nothing really changed, else none.
+      records.truncateAfter(timeline.maxYear);
+      if (chronicle!.lastYear > timeline.maxYear) chronicle!.truncateAfter(timeline.maxYear, timeline.events());
       postState("setConfig", true);
       break;
     case "query":

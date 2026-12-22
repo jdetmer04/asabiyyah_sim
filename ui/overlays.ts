@@ -3,7 +3,7 @@ import type { HexGrid } from "../sim/grid";
 import { cultureDistance, frontierStrength } from "../sim/rules/culture";
 import { hinterlandSurplus } from "../sim/rules/hinterland";
 import type { WorldMap } from "../sim/map";
-import { thermalFactor } from "../sim/rules/production";
+import { cellYield, thermalFactor } from "../sim/rules/production";
 import type { DerivedStatics } from "../sim/state";
 import type { Fields } from "./protocol";
 import { Palette, type HexStyle } from "./render/hexLayer";
@@ -184,8 +184,11 @@ export const overlays: Overlay[] = [
   {
     id: "ymax",
     label: "Ymax (food potential)",
+    dynamic: true,
     unit: "food/yr",
-    values: ({ statics }) => statics.Ymax,
+    // With canals on, the statics hold the starting canals; the state says what is built now.
+    values: ({ map, grid, statics, fields, config }) =>
+      config.canals && fields ? statics.Ymax.map((y, i) => (y > 0 && statics.riverAccess[i] > 0 ? cellYield(map, grid, config, i, fields.canals[i]) : y)) : statics.Ymax,
     style: (v, m) => {
       const [, hi] = landRange(v, m);
       return { palette: Palette.Sequential, min: 0, max: Math.max(hi, 1), log: false };

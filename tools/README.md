@@ -16,11 +16,13 @@ pip install -e '.[dev]'
 ## Source data (not committed)
 
 ```bash
-python -m pipeline.fetch   # ~540 MB into data/raw/
+python -m pipeline.fetch   # ~980 MB into data/raw/
 ```
 
 - Elevation: ETOPO 2022 v1, 60 arc-second global surface GeoTIFF (NOAA NCEI).
 - Rainfall: WorldClim 2.1 monthly precipitation, 2.5 arc-minutes; annual = sum of months. Cells where WorldClim has no data are sea.
+- Temperature: WorldClim 2.1 monthly means, 2.5 arc-minutes (runoff, growing season and forest).
+- Wind: NCEP/NCAR reanalysis monthly means (river travel).
 
 ## Run
 

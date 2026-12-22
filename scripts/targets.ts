@@ -7,7 +7,7 @@
  *   How many seeds got worse and better, and whether that split is one-sided
  *   enough not to be noise (two-sided sign test, p <= SIGN_P);
  * - a --compare: paired mean difference per measure, with its standard error
- *   and z (Oct 22 audit). Flagged at |z| >= Z_FLAG. A 0.1% nudge to one
+ *   and z (Oct 22 audit). Flagged at |z| >= zFlag(seeds). A 0.1% nudge to one
  *   parameter gives |z| < 2 on every measure but the quantized stasis, so
  *   that is the noise to expect from "no change".
  */
@@ -16,8 +16,17 @@ import type { RunScore } from "../sim/validation";
 /** A paired split this lopsided or more is marked as an effect: 7 of 8 seeds, or 17 of 24. */
 export const SIGN_P = 0.1;
 
-/** --compare flags a measure whose paired shift is this many standard errors from zero. */
-export const Z_FLAG = 2.5;
+/**
+ * --compare flags a measure whose paired shift is this many standard errors from zero: the 1% two-sided point of Student's t
+ * for n seeds (3.5 for 8, 2.8 for 24), since the error is itself estimated from them. Until Dec 22, 2026 it was 2.5 for any n,
+ * which flagged 4% of unchanged measures on 8 seeds.
+ */
+export function zFlag(n: number): number {
+  const df = Math.max(1, n - 1);
+  const z = 2.5758;
+  // Cornish-Fisher expansion of t's quantile around the normal's.
+  return z + (z ** 3 + z) / (4 * df) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * df ** 2) + (3 * z ** 7 + 19 * z ** 5 + 17 * z ** 3 - 15 * z) / (384 * df ** 3);
+}
 
 /** Targets left out of tables: Highland resistance sits at its cap on every seed (a sanity check in milestone6, no information). */
 export const HIDDEN_TARGETS = new Set(["Highland resistance"]);
@@ -116,7 +125,7 @@ export function pairedMean(base: RunScore[], results: RunScore[], f: (x: RunScor
 /**
  * A comparison of two batches on the same seeds (batch --compare): per
  * measure, the mean before and after, the paired shift with its standard
- * error and z, bold where |z| >= Z_FLAG. Targets show scores (Egypt: 1 if it
+ * error and z, bold where |z| >= zFlag(seeds). Targets show scores (Egypt: 1 if it
  * passes, 0 if not, so its mean is a pass rate).
  */
 export function comparisonTable(base: RunScore[], results: RunScore[], baseName: string): string[] {
@@ -125,7 +134,7 @@ export function comparisonTable(base: RunScore[], results: RunScore[], baseName:
   const lines = [
     `## Compared with ${baseName}`,
     "",
-    `Paired on ${seeds} shared seeds. Change is the mean of the per-seed differences ± its standard error; z = change / error. Bold: |z| >= ${Z_FLAG}. Expect |z| < 2 from a no-op (a 0.1% parameter nudge); one flagged measure among ~40 is chance, two or more in a related group is a signal.`,
+    `Paired on ${seeds} shared seeds. Change is the mean of the per-seed differences ± its standard error; z = change / error. Bold: |z| >= ${zFlag(seeds).toFixed(1)}, a 1% chance per measure if nothing changed. Expect |z| < 2 from a no-op (a 0.1% parameter nudge); one flagged measure among ~40 is chance, two or more in a related group is a signal.`,
     "",
     "| Measure | Before | After | Change ± error | z |",
     "| --- | --- | --- | --- | --- |",
@@ -133,7 +142,7 @@ export function comparisonTable(base: RunScore[], results: RunScore[], baseName:
   const row = (label: string, f: (x: RunScore) => number, dp: number) => {
     const m = pairedMean(base, results, f);
     if (!Number.isFinite(m.d)) return;
-    const flag = Math.abs(m.z) >= Z_FLAG;
+    const flag = Math.abs(m.z) >= zFlag(seeds);
     const text = `${m.d >= 0 ? "+" : "−"}${Math.abs(m.d).toFixed(dp)} ± ${m.se.toFixed(dp)}`;
     lines.push(`| ${label} | ${m.before.toFixed(dp)} | ${m.after.toFixed(dp)} | ${flag ? `**${text}**` : text} | ${flag ? `**${m.z.toFixed(1)}**` : m.z.toFixed(1)} |`);
   };

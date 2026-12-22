@@ -1,7 +1,7 @@
 /**
  * Milestone 2 exit check on the real Mesopotamia map: population settles
- * near carrying capacity, concentrates along the rivers, and changing beta
- * visibly moves it. Also pins the calibration: a plausible total, with the
+ * near carrying capacity, concentrates along the rivers (that beta moves
+ * it is in milestone2-beta.test.ts, so the two run in parallel). Also pins the calibration: a plausible total, with the
  * densest land on the southern alluvium (the spec's "alluvial concentration").
  */
 import { describe, expect, it } from "vitest";
@@ -19,17 +19,6 @@ function totalK(sim: Sim): number {
   let K = 0;
   for (let i = 0; i < map.land.length; i++) K += x * sim.query(i).L;
   return K;
-}
-
-/** Population-weighted mean latitude: a "center of mass" that moves south as the alluvium gains weight. */
-function meanLat(sim: Sim): number {
-  let w = 0;
-  let s = 0;
-  for (let i = 0; i < map.land.length; i++) {
-    w += sim.state.P[i];
-    s += sim.state.P[i] * map.lat![i];
-  }
-  return s / w;
 }
 
 describe("milestone 2 on the Mesopotamia map", () => {
@@ -77,17 +66,5 @@ describe("milestone 2 on the Mesopotamia map", () => {
     const south = top.filter((i) => map.lat![i] < 33.5).length;
     console.log(`densest 100 cells: ${south} south of 33.5N`);
     expect(south).toBeGreaterThanOrEqual(80);
-  });
-
-  it("moves when beta changes", () => {
-    const lo = init(map, { ...STATIC, irrigationBonus: 0.5 }, 1);
-    const hi = init(map, { ...STATIC, irrigationBonus: 4 }, 1);
-    lo.step(years);
-    hi.step(years);
-    const [sLo, sHi] = [lo.stats().riverShare, hi.stats().riverShare];
-    const [latLo, latHi] = [meanLat(lo), meanLat(hi)];
-    console.log(`beta 0.5 -> 4: river share ${(100 * sLo).toFixed(1)}% -> ${(100 * sHi).toFixed(1)}%, mean latitude ${latLo.toFixed(2)} -> ${latHi.toFixed(2)}`);
-    expect(sHi - sLo).toBeGreaterThan(0.1);
-    expect(latHi).toBeLessThan(latLo - 0.2);
   });
 });

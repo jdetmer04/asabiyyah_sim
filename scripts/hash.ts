@@ -1,7 +1,8 @@
 /**
  * State hashing shared by scripts/statehash.ts and checks/statehash.test.ts:
  * a sha256 over the whole snapshot (every array in Snapshot, the polity and
- * city lists, war debts and the Rng state), so any change in behavior shows.
+ * city lists, war debts and the Rng state) and the event log, which the batch
+ * measures are counted from, so any change in behavior shows.
  */
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -14,7 +15,7 @@ export function loadMap(name: string) {
   return parseChmap(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
 }
 
-/** First 16 hex digits of a sha256 over the sim's full snapshot. */
+/** First 16 hex digits of a sha256 over the sim's full snapshot and its events. */
 export function hashSim(sim: Sim): string {
   const h = createHash("sha256");
   const visit = (key: string, v: unknown): void => {
@@ -25,5 +26,6 @@ export function hashSim(sim: Sim): string {
     else h.update(JSON.stringify(v));
   };
   visit("", sim.snapshot());
+  visit("events", sim.events);
   return h.digest("hex").slice(0, 16);
 }

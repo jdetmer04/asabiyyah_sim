@@ -5,11 +5,13 @@ import {
   brushCells,
   editsFromFile,
   editsToFile,
+  joinSections,
   nearestEdge,
   nearestVertex,
   PaintEdits,
   vertexExportable,
   type PaintFile,
+  type PaintSections,
   type PaintLayer,
 } from "./paintEdits";
 import type { EdgeLine } from "./render/edgeLayer";
@@ -57,6 +59,8 @@ export class PaintTool {
   private readonly edits: PaintEdits;
   private readonly undoStack: PaintEdits[] = [];
   private map: WorldMap;
+  /** Loaded edits that don't fit this map (the two maps share one paint.json): exported again as they came. */
+  private elsewhere: PaintSections = {};
   /** Edit set (as JSON) that was last exported or loaded, and the one the run uses. */
   private savedJson: string;
   private runJson: string;
@@ -76,9 +80,10 @@ export class PaintTool {
   ) {
     const loaded = initial ? editsFromFile(initial, host.baseMap, host.grid) : null;
     this.edits = loaded?.edits ?? new PaintEdits();
+    if (loaded) this.elsewhere = loaded.elsewhere;
     this.map = host.baseMap; // the header edits are already in it
     this.savedJson = this.runJson = this.editsJson();
-    if (loaded?.skipped) this.message = `${loaded.skipped} edits from the map file fall off the grid.`;
+    if (loaded?.skipped) this.message = `${loaded.skipped} edits from the map file don't fit this map; exports keep them.`;
 
     this.toggleBtn.onclick = () => this.setActive(!this.active);
     for (const el of document.querySelectorAll<HTMLInputElement>('input[name="paint-layer"]')) {
@@ -281,12 +286,13 @@ export class PaintTool {
 
   private import(text: string): void {
     try {
-      const { edits, skipped } = editsFromFile(JSON.parse(text) as PaintFile, this.host.baseMap, this.host.grid);
+      const { edits, skipped, elsewhere } = editsFromFile(JSON.parse(text) as PaintFile, this.host.baseMap, this.host.grid);
+      this.elsewhere = joinSections(this.elsewhere, elsewhere);
       this.pushUndo(this.edits.clone());
       for (const l of ["land", "marsh", "rain", "river", "cataract"] as const) {
         for (const [k, v] of edits.layer(l)) this.edits.layer(l).set(k, v);
       }
-      this.message = `Imported ${edits.size} edits${skipped ? `; ${skipped} fall off this map` : ""}.`;
+      this.message = `Imported ${edits.size} edits${skipped ? `; ${skipped} don't fit this map (exports keep them)` : ""}.`;
       this.refresh();
     } catch (err) {
       this.message = `Import failed: ${(err as Error).message}`;
@@ -296,7 +302,7 @@ export class PaintTool {
 
   private export(): void {
     try {
-      const file = editsToFile(this.host.baseMap, this.host.grid, this.edits, this.host.mapName);
+      const file = editsToFile(this.host.baseMap, this.host.grid, this.edits, this.host.mapName, this.elsewhere);
       const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 1) + "\n"], { type: "application/json" }));
       const a = document.createElement("a");
       a.href = url;

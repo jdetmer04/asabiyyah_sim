@@ -18,7 +18,8 @@ export const SPARSE_SNAPSHOT_FACTOR = 4;
  * (up to `maxYear`). Seeking restores the nearest earlier snapshot and
  * replays forward; the sim is deterministic, so the replayed history is the
  * one that was computed before. Changing config discards everything after
- * the current year, since that future would now differ. Each config is kept
+ * the current year, since that future would now differ (setting values it already
+ * has discards nothing). Each config is kept
  * with the year it took effect, so replaying the years before a change uses
  * the config they were first computed with.
  *
@@ -99,9 +100,11 @@ export class Timeline {
   }
 
   setConfig(changes: Partial<SimConfig>): void {
+    const newest = this.configs[this.configs.length - 1].config;
+    if (Object.entries(changes).every(([k, v]) => newest[k as keyof SimConfig] === v)) return;
     const now = this.sim.year;
     // Changes apply on top of the newest config, which the sliders show, even after a rewind to an older one.
-    const config = { ...this.configs[this.configs.length - 1].config, ...changes };
+    const config = { ...newest, ...changes };
     while (this.configs.length && this.configs[this.configs.length - 1].from >= now) this.configs.pop();
     this.configs.push({ from: now, config });
     this.live = this.configs.length - 1;

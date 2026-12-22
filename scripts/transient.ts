@@ -7,8 +7,9 @@
  *
  * Options: --seeds (default 13-20), --years (8000), --window (2000), --map
  * (near_east), --label (transient). One worker process per seed, in parallel.
- * Each window gets a fresh RunRecorder attached at its start (its `from`), so
- * the first window is scored exactly as a batch run is. Every SAMPLE_EVERY
+ * Each window gets a fresh RunRecorder attached at its start (its `from`). A
+ * batch differs: it scores from year 750, City-states first and Egypt from
+ * year 0 (scripts/batch.ts), so window 0 here is not a batch score. Every SAMPLE_EVERY
  * years the worker also records a few whole-map series (see Point).
  *
  * Writes reports/<label>.json (scores and series per seed) and
@@ -21,8 +22,11 @@ import { fileURLToPath } from "node:url";
 import { createGrid } from "../sim/grid";
 import { init, type Sim } from "../sim/index";
 import { RunRecorder, SAMPLE_EVERY, regions, scoreRun, type RunScore } from "../sim/validation";
+import { parseFlags, parseSeeds } from "./args";
 import { loadMap } from "./hash";
 import { quantile } from "./targets";
+
+const FLAGS = ["seeds", "years", "window", "map", "label", "jobs", "worker", "seed"];
 
 const root = new URL("..", import.meta.url);
 /** Series means are tabulated per this many years. */
@@ -60,24 +64,6 @@ interface SeedResult {
   seed: number;
   windows: { from: number; score: RunScore; unity: Unity }[];
   series: Point[];
-}
-
-function parseArgs(argv: string[]): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i].startsWith("--")) {
-      const next = argv[i + 1];
-      out[argv[i].slice(2)] = next && !next.startsWith("--") ? argv[++i] : "true";
-    }
-  }
-  return out;
-}
-
-function parseSeeds(spec: string): number[] {
-  return spec.split(",").flatMap((part) => {
-    const [a, b] = part.split("-").map(Number);
-    return b === undefined ? [a] : Array.from({ length: b - a + 1 }, (_, i) => a + i);
-  });
 }
 
 function point(sim: Sim, core: Uint8Array): Point {
@@ -287,6 +273,6 @@ async function runParent(args: Record<string, string>): Promise<void> {
   console.log(`Wrote reports/${label}.md and .json (${secs.toFixed(0)} s)`);
 }
 
-const args = parseArgs(process.argv.slice(2));
+const args = parseFlags(process.argv.slice(2), FLAGS);
 if (args.worker) runWorker(args);
 else await runParent(args);
