@@ -106,6 +106,9 @@ each source onto it, bilinear, nodata -> NaN. Per hex:
   hex size: on the 10 km box that is the fine grid itself; other boxes warp
   elevation (and a one-month WorldClim land mask) onto a second 1.25 km grid. At
   hex/8 the 15 km grid read ~12% flatter on the same ground; now within 1%.
+- `floor`, `floodplain`: `floodplain_layer`, on the same 1.25 km grid. The floor is the
+  hex's 10th percentile of elevation; the floodplain is the share of its land flatter
+  than 0.003 and less than 15 m above the floor. The sim's canals read both.
 - Routing elevation: `hex_percentile_low(..., q=--route-percentile)`, default 0 =
   the lowest pixel in the hex. The mean blurs valley floors away; the minimum keeps
   them. Used for routing only, not exported.
@@ -294,6 +297,7 @@ until the header length is stable, since offsets depend on it.
 | Array | dtype | Length | Units |
 | --- | --- | --- | --- |
 | `elevation`, `rainfall`, `slope` | f32 | cells | m, mm/yr, rise/run |
+| `floor`, `floodplain` | f32 | cells | m; share of the hex, 0–1 (optional) |
 | `land` | u8 | cells | 1 land, 0 sea |
 | `riverFlow` | f32 | cells x 3 | m^3/s, 0 = no river |
 | `vertexFlow` | f32 | vertices | m^3/s leaving the vertex |
@@ -315,7 +319,7 @@ own buffer, and returns a `WorldMap` ([sim/map.ts](../sim/map.ts); `validateMap`
 checks lengths). It uses only `name`, `width`, `height`, `hexKm`, `landmarks` and
 `arrays`, plus `paintEdits` for the paint tool. It ignores unknown arrays and throws
 on any missing required one, including `lon` and `lat`, which `WorldMap` declares
-optional. `marsh`, `oasis`, `playa`, `runoffMm`, `runoffSlope`, `cataract`, `windX`, `windY`, `gdd5`, `forest` and `offmapSteppe` are read with an optional getter, so maps
+optional. `marsh`, `oasis`, `playa`, `runoffMm`, `runoffSlope`, `cataract`, `windX`, `windY`, `gdd5`, `forest`, `offmapSteppe`, `floor` and `floodplain` are read with an optional getter, so maps
 built before them still load; new layers should do the same.
 
 ## 6. River check report
@@ -478,8 +482,8 @@ The live preview approximates the pipeline in two ways:
 - **Slope is a hex mean.** It is sampled at a fixed 1.25 km on every box (3.2), so
   slope parameters carry over. But a 15 km hex on the Nile mixes the flat
   floodplain with desert cliffs: valley hexes read ~0.0065, above the canal limit,
-  so their irrigation access is low. (Measuring the valley floor instead was tried;
-  see core-rules.md, "Egypt". It didn't help Egypt unify.)
+  so the sim's canals read `floodplain` instead (Dec 22). Movement and rain-fed
+  farming still use the mean.
 - **Coastal hexes:** mean elevation includes bathymetry, so partly-sea land hexes
   read low and fall to the coast correction more easily. The land mask is only as
   precise as WorldClim (~4.6 km).
@@ -564,7 +568,7 @@ Historical corrections live in `tools/pipeline/corrections/`:
 
 Rerun the pipeline after changing any of them and check its river report.
 
-Layers added after the first maps (`marsh`, `oasis`, `playa`, `cataract`, `windX`/`windY`, `gdd5`, `forest`, `offmapSteppe`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
+Layers added after the first maps (`marsh`, `oasis`, `playa`, `cataract`, `windX`/`windY`, `gdd5`, `forest`, `offmapSteppe`, `floor`, `floodplain`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
 
 Two maps: `mesopotamia` (10 km) and `near_east` (15 km, the app's default). The "Map" dropdown lists `public/maps/index.json`, which `build_map` updates. Both are built with all defaults; every correction file applies to both (entries off a box's grid are ignored). The others:
 - `lakes.json`: lakes become sea, `sinks` end closed basins, and `riverEnds` end rivers on sloping ground (inland deltas). WorldClim has data over lakes, and the priority flood spills every closed basin as a fake river.

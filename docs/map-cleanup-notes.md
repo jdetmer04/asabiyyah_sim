@@ -43,4 +43,4 @@ Not map problems (so don't fix them here): highland towns in the Zagros and arou
 ## Don't redo
 
 - A Nile-only travel discount and cheaper rivers everywhere were tried and rejected (decisions.md, "Movement, rivers and wind"): no rule may single out a place or a river. The same goes for the map: fix data, not outcomes.
-- Measuring slope on the valley floor only nearly tripled the Nile valley's Ymax and made Egypt fragment *more* (core-rules.md, Egypt notes). More food in a corridor isn't more unity.
+- Measuring slope on the valley floor only nearly tripled the Nile valley's Ymax and made Egypt fragment *more* (core-rules.md, Egypt notes). More food in a corridor isn't more unity. (Revisited Dec 22 for Egypt's population, with overlords on: decisions.md, "Production".)

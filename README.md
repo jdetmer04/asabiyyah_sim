@@ -26,6 +26,7 @@ npm run typecheck  # also enforces no-DOM in sim/
 npm run batch -- --seeds 13-36                              # validation over seeds (Near East, 2,000 years)
 npm run batch -- --seeds 13-36 --config '{"adminReachKm":35}' # with overrides (the app's "Copy JSON")
 npm run batch -- --compare <saved batch> --config '<change>'  # paired before/after with z (the usual way to judge a change)
+npm run screen                                              # which numeric knobs matter: 512 runs, about an hour
 npm run batch -- --ablate --quick                           # mechanisms still in doubt switched off, 8 seeds
 ```
 

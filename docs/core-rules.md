@@ -96,6 +96,7 @@ v0 tracks about ten numbers per cell, one per edge, and a small table of politie
 | Variable | Lives on | Kind | Meaning |
 | --- | --- | --- | --- |
 | elevation, slope, rainfall, land/sea | cell | static | From the map pipeline |
+| floor, floodplain | cell | static | Height of the cell's low ground (m), and the share of it that is flat and near that floor (Dec 22) |
 | riverFlow | edge | static | 0 = no river; larger = bigger river |
 | marsh | cell | static | Marsh fraction 0–1 (0 dry, 1 open reed marsh), from the pipeline's marsh layer |
 | cataract | river vertex | static | 1 where rapids cut the river travel network |
@@ -129,6 +130,12 @@ Y_{max,i} = f(\text{rain}_i)\, g(\text{slope}_i) + \beta \cdot \text{riverAccess
 riverAccess is 0–1: cells on a river bank get access that grows with the river's flow, which then spreads across flat land up to an irrigation reach, decaying per hex (canals), and is finally scaled down by slope.
 
 > **Revised.** Originally riverAccess was unspecified beyond "river access". Without the flatness scaling, rain-fed northern river valleys always out-produced the southern alluvium, because there the irrigation bonus stacks on rain-fed yield; no value of β fixed it. Canals need very flat land, so access is wide on the alluvium and thin where rivers run in incised valleys. That puts peak density in Sumer, as the validation target expects.
+
+> **Revised (Dec 22, 2026, Jack approved the rule and map change).** The flatness scaling was the hex's *mean* slope, which let the cliffs beside the Nile hide its flat floor. The map now carries each cell's floor (its low ground, m) and `floodplain`, the share of it that is flat and within 15 m of that floor:
+> - water spreads from cell to cell, × 0.4 per 10 km up to `irrigationReachKm`, only while the next cell's floor is less than 15 m above the floor it left its river at (canals run level);
+> - riverAccess = min(1, spread) × floodplain, where a bank starts at √(flow / 2,000 m³/s), uncapped, so a big river has water left for ground farther off;
+> - β is 9, set so that people per km² of watered farmland approach Butzer's (1976) for early Egypt. Why and what it cost: [decisions.md](decisions.md), "Production".
+> Maps without the layers keep the old rule.
 
 A cell's marsh fraction m (see State variables) feeds people differently: by fishing, water buffalo and rice, at a fixed potential that needs no rain or river.
 
@@ -275,8 +282,8 @@ This lets power reach far up and down a valley while dropping off fast into the 
 ### Scale: costs and amounts per km, not per hex
 
 > **Revised (Oct 18, 2026).** Originally every movement cost and λ was "per hex", and θ, R₀ were amounts per cell, so the 10 km Mesopotamia tuning didn't carry over to the 15 km Near East map. Now:
-> - **Distances are in km of flat land.** One flat step costs hexKm, slope and marsh terms multiply that (they slow travel per km), and λ (`adminReachKm`, 35 at full city memory), a river crossing (`riverCrossKm`, 200) and boarding (`riverBoardKm`, 20) are fixed distances. River travel (`riverTravelCost`) is a rate per km. Internally the sim counts in units of 10 km, so the 10 km map does exactly the arithmetic it did before: results there are bit-identical.
-> - **Area amounts are per 10 km hex** (86.6 km²) and scale with cell area: θ (founding needs S > θ·a and its yearly probability is a times higher, so founding per km² doesn't depend on hex size; a breakaway group needs θ·a), R₀, and the irrigation decay (0.6 per 10 km).
+> - **Distances are in km of flat land.** One flat step costs hexKm, slope and marsh terms multiply that (they slow travel per km), and λ (`adminReachKm`, 35 at full city memory), a river crossing (`riverCrossKm`, 40; 200 until Dec 22, when boats were found to undercut it) and boarding (`riverBoardKm`, 20) are fixed distances. River travel (`riverTravelCost`) is a rate per km. Internally the sim counts in units of 10 km, so the 10 km map does exactly the arithmetic it did before: results there are bit-identical.
+> - **Area amounts are per 10 km hex** (86.6 km²) and scale with cell area: θ (founding needs S > θ·a and its yearly probability is a times higher, so founding per km² doesn't depend on hex size; a breakaway group needs θ·a), R₀, and the irrigation decay (0.4 per 10 km; 0.6 until Dec 22).
 > - **ρ P A stays per cell**: R_j is the resistance of the cell's own people, as the spec writes it. Dividing it by cell area as well (the "fully invariant" choice) was tried. On the Mesopotamia box rebuilt at 15 km, polities then hardly ever split: 7.6 births per century against 51.6 at 10 km, rivers as frontiers 4/12. The reason is that the asabiyya frontier is one hex wide, so 50% wider in km, and a polity two or three hexes across is all frontier. With ρPA per cell, the same 15 km box gives 40 births per century and, on held-out seeds 13–36, 24/24, 22/24, 17/24, 24/24 and 15/24 on the five Mesopotamia targets (10 km: 24, 24, 18, 24, 23). Rivers as frontiers is the one that doesn't transfer well.
 > - **Slope** is measured by the pipeline at a fixed 1.25 km on every map (at hex/8, the 15 km grid read ~12% flatter on the same ground), so slope parameters carry over unchanged.
 >

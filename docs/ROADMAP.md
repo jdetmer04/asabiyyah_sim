@@ -15,6 +15,8 @@ Phases 0–3, the map cleanup and the Oct 22 audit's safe items are done. Jack's
 
 0. Done (Dec 22): the insecurity and raid-payout bugs fixed and retuned ([decisions.md](decisions.md), "Pastoralists").
 1. **Overlords and vassals** (Jack, Dec 22: first; then trade, Phase 4; city biographies once there is more to tell). Done, on by default ([vassals-design.md](vassals-design.md)). Open: whether consolidation's 25% bar suits blocs.
+1. **Read the knob screen** (`npm run screen -- --report`), then the full ablation; propose to Jack ~20–30 visible sliders, constants for the rest, and score fixes (stasis as a range, hegemonies and interregna instead of consolidation's 25% bar, Egypt without the race against the alluvium).
+1. **Salt and fallow** (idea, Dec 22; needs Jack's OK and a design): irrigated land wears out where floods don't flush it. Then retry friendly marching (branch `army-rules`; Jack is interested).
 1. **Walls that matter militarily** (Jack, Oct 22). Idea: a walled city raises the conquest bar for its catchment, not just its own cell; tune ω down first. Expect a big effect on consolidation and city-states. [decisions.md](decisions.md), "Constants and the Oct 22 audit".
 2. **Takeovers that reach the cores.** Look at pasture on the alluvium (`pastureFarmShare`) and at the desert edge (`pastureRainMin`) before adding anything; Jack finds takeovers too rare. Judge with `--compare`.
 3. **Audit leftovers** ([history/2026-10-22-audit.md](history/2026-10-22-audit.md)), small and optional: fold the map modes into variants (33 now, in five picker sections); ablate the `doubt` rows when a decision needs it (nothing decisive on Oct 22). Decided against: a kernel-window helper (the loop is pasted in 4 hot places; a callback form would cost speed for ~20 lines) and sharing sums between `RunRecorder.sample` and `computeStats` (the recorder is 0.6% of a run).
@@ -26,15 +28,13 @@ Unscheduled (pick up when a phase touches them):
 - **Civilization everywhere at once** and the 6× start-up boom ([urbanization-design.md](urbanization-design.md)): step A (map layers) done Oct 29, on by default; steps B (spin-up) and C (canals) built, both off: each breaks the cores' politics (Egypt, city-states first); year 0 moved to 3750 BCE and land pressure and a reach ramp built Oct 31 (off); with canals they give city-states first without the spike. Five-step plan approved Nov 1 ([design](urbanization-design.md), "The plan from here"): food haul on and the founding pool on its own scale; land pressure and city memory with spillover adopted Nov 1, ramp retired: no clock, Egypt 6/24. Memory delay adopted Nov 1: Anatolia and the Levant partly online, Egypt 9/24 (4/24 after the Dec 22 fixes). Raid walls built (off): works, but brief. Kura plain: accepted as a scope limit (design, "The Kura plain, read from the Bronze Age"); canals delay it but cost City-states first (16/24). Next: why the alluvium unifies so early (Egypt ties it), then canals, land pressure on power, Reba et al.
 - **Delta marsh and Egypt.** The marsh refuge cost in the delta holds Egypt back, and the sim unifies the delta first (history went south to north). [history/2026-10-20-phase0-ablation.md](history/2026-10-20-phase0-ablation.md).
 - **Zagros and Taurus crest rain** (map, small): sourced crest stations would fix the Zabs, Karun and Seyhan flows.
-- **Uruk-class city** (~40,000; seen ~29,000). The audit suggests parking it: the estimate is uncertain and a mechanism for one outlier fits a target. Needs trade (Phase 4) or heavy nucleation if revisited.
 - **Egypt exit test:** after Phases 1–3 settle (decision 3, Oct 19).
 
 ## Open questions for Jack
 
 - **Urbanization** still has no bar.
-- **No unified Egypt or "Akkad" moment:** Egypt passes its target but no polity holds three quarters of it. Phase 3 can't help (no Egyptian cell faces herders). Candidates: reach λ (Phase 6, writing), river reach in Rule 3, the delta marsh.
 - **An earlier start, c. 4000–4500 BCE** (to model the birth of urban life): adds ≥ 50% run time and needs a Rule 1 where farming spreads. After the speed and parameter work.
-- **Cities-design leftovers marked (Q):** do walls slow migration; should urban people add to power; should founding at a ruin also need S > θ. Built with the proposed defaults.
+- **Cities-design leftovers marked (Q):** do walls slow migration; should urban people add to power (tested Dec 22: a stiller map, rejected; decisions.md, "Cities"); should founding at a ruin also need S > θ. Built with the proposed defaults.
 - **Overlay rule relaxed** to "overlay or inspector line" (Oct 22, my choice): confirm.
 - **Takeovers on every 2nd pass** would save ~4% but cut them 16%; left on every pass.
 
