@@ -62,6 +62,8 @@ export function allegiance(ctx: SimContext, config: SimConfig, log: EventLog): I
         if (urban[j] >= SACK_EVENT_MIN) log.emit({ year, type: "sacked", city: cityAt[j], polity: k, from: cur, center: j, lost });
         urban[j] -= lost;
         walls[j] = Math.max(0, walls[j] - config.sackWallLoss);
+        const city = ctx.state.cities[cityAt[j] - 1];
+        if (city.memory) city.memory *= 1 - config.sackMemoryLoss;
       }
     }
   }

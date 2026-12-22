@@ -67,6 +67,7 @@ export const ABLATIONS: { name: string; what: string; tier: "doubt" | "adopted" 
   { name: "no land pressure", what: "founding and tribute read all surplus, however sparse the land", tier: "adopted", config: { landPressure: false } },
   { name: "no city memory", what: "every polity has the full administrative reach from year 0", tier: "adopted", config: { cityMemory: false } },
   { name: "with canals", what: "canals built over time from canalStart of river access (under test, off by default)", tier: "doubt", config: { canals: true } },
+  { name: "sacks spare know-how", what: "a sacked city keeps all its memory, so memory never falls while a city stands", tier: "adopted", config: { sackMemoryLoss: 0 } },
   { name: "no food haul", what: "tribute decays over the administrative reach, not haulKm", tier: "adopted", config: { foodHaul: false } },
   { name: "no culture dynamics", what: "the year-0 culture map never changes (still keys frontiers)", tier: "doubt", config: { culture: false } },
   { name: "no cultural frontier", what: "any different owner is a full frontier (culture still evolves)", tier: "adopted", config: { cultureFrontier: false } },

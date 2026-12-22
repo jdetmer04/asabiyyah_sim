@@ -16,14 +16,15 @@
  * Dec 22, evening: pins 1, 2 and 4 re-pinned for overlords and vassals on by default, with an army reach that grows with city memory; pin 3 turns them off and kept its hash.
  * Dec 22, afternoon: all four re-pinned: a big river costs 40 km to cross, as crossing by boat already did, and a rival suitor no longer keeps a vassal from breaking free.
  * Dec 22, evening: all four re-pinned: canals water a cell's floodplain (new map layers floor and floodplain) instead of being cut by its mean slope, and irrigation was recalibrated on Butzer's Egypt.
+ * Dec 22, evening: pins 1 and 2 re-pinned for sacks that burn half a city's memory; pins 3 and 4 have no sacks (no cities, no walls) and kept their hashes.
  */
 import { describe, expect, it } from "vitest";
 import { init, type SimConfig } from "../sim/index";
 import { hashSim, loadMap } from "../scripts/hash";
 
 const PINS: { map: string; seed: number; years: number; config: Partial<SimConfig>; hash: string }[] = [
-  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "d68e9999bc31b226" },
-  { map: "near_east", seed: 3, years: 300, config: {}, hash: "850a705d3727d270" },
+  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "6b59922e43e59a34" },
+  { map: "near_east", seed: 3, years: 300, config: {}, hash: "69770dfc220a8fdb" },
   // The code paths ablations run: every switch off but Rule 5, and cities without walls, persistence or nucleation.
   {
     map: "near_east",

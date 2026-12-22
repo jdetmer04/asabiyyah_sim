@@ -40,9 +40,28 @@ describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", ()
     expect(run(200)).toBeGreaterThanOrEqual(run(0) - 0.2);
   });
 
-  it("memory reaches far cities later, not weaker, and never falls", () => {
+  it("a sack burns sackMemoryLoss of a city's memory", () => {
+    const worst = (sackMemoryLoss: number) => {
+      const sim = init(makeTestMap(32, 24), { memoryYears: 50, memoryFullPower: 200, sackMemoryLoss }, 5);
+      const seen = new Map<number, number>();
+      let least = 1;
+      for (let t = 0; t < 240; t++) {
+        sim.step(5);
+        for (const c of sim.state.cities) {
+          const was = seen.get(c.cell) ?? 0;
+          if (c.abandonedYear === null && was > 0.05) least = Math.min(least, (c.memory ?? 0) / was);
+          seen.set(c.cell, c.abandonedYear === null ? (c.memory ?? 0) : 0);
+        }
+      }
+      return least;
+    };
+    expect(worst(0)).toBeGreaterThanOrEqual(1 - 1e-6);
+    expect(worst(0.5)).toBeLessThan(0.7);
+  });
+
+  it("memory reaches far cities later, not weaker, and never falls without sacks", () => {
     const map = makeTestMap(32, 24);
-    const sim = init(map, { memoryYears: 50, memoryFullPower: 200, memoryContactKm: 100 }, 5);
+    const sim = init(map, { sackMemoryLoss: 0, memoryYears: 50, memoryFullPower: 200, memoryContactKm: 100 }, 5);
     const seen = new Map<number, number>();
     for (let t = 0; t < 120; t++) {
       sim.step(10);

@@ -408,6 +408,12 @@ export const PARAMS = {
     doc: "Every standing city closes its gap to the strongest pull (G' - G) exp(-km / this) over ~memoryYears: a city this far from a stronger one takes e times as long to learn from it (Phase 6, early)",
     def: 250, min: 20, max: 500, step: 10,
   }),
+  sackMemoryLoss: num({
+    group: "polities",
+    label: "city memory lost in a sack",
+    doc: "Share of its memory a city loses when it is sacked: scribes and stores burn, and the know-how takes centuries to rebuild (0 = memory never falls while the city stands)",
+    def: 0.5, min: 0, max: 1, step: 0.05,
+  }),
   memoryFullPower: num({
     group: "polities",
     label: "state power for full memory",
