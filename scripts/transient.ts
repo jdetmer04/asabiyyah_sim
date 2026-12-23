@@ -183,7 +183,7 @@ function report(results: SeedResult[], meta: { seeds: number[]; years: number; w
     `# Transient check: ${meta.map}`,
     "",
     `Seeds ${meta.seeds.join(", ")} x ${meta.years} years, windows of ${meta.window} years scored as if each started at year 0. ${meta.secs.toFixed(0)} s.`,
-    "Cells: median score over seeds (1 = on the bar), then seeds passing. Egypt has no score: seeds passing only.",
+    "Cells: median score over seeds (1 = on the bar), then seeds passing.",
     "",
     `| Target | ${head.join(" | ")} |`,
     `| --- | ${head.map(() => "---").join(" | ")} |`,

@@ -199,7 +199,10 @@ async function runAblation(ablations: typeof ABLATIONS, seeds: number[], years: 
   const rows = ablations.map((a, r) => ({ ...a, config: configs[r], results: scores.slice(r * seeds.length, (r + 1) * seeds.length) }));
   const secs = (Date.now() - t0) / 1000;
   const allNames = rows[0].results[0]?.targets.map((t) => t.name) ?? [];
-  const shown = allNames.map((_, t) => t).filter((t) => !HIDDEN_TARGETS.has(allNames[t]));
+  const shown = allNames.map((_, t) => t).filter((t) => !HIDDEN_TARGETS.has(allNames[t]) && !rows[0].results[0].targets[t].guard);
+  // Guards get one column: those a row's median seed fails.
+  const guards = allNames.map((_, t) => t).filter((t) => rows[0].results[0].targets[t].guard);
+  const failing = (results: RunScore[]) => guards.filter((t) => summarize(results, t).median < 1).map((t) => allNames[t]).join(", ") || "none";
   const names = shown.map((t) => allNames[t]);
   const mean = finiteMean;
   const baseline = rows[0].results;
@@ -207,17 +210,17 @@ async function runAblation(ablations: typeof ABLATIONS, seeds: number[], years: 
     `# Ablation: ${map}`,
     "",
     `Seeds ${seedSpec(seeds)} (${seeds.length}) x ${years} years. Base config: \`${config}\`. ${secs.toFixed(0)} s.`,
-    "Each row switches one mechanism off. Target cells give the median score over seeds (1 = on the bar, higher is better; Egypt: seeds passing),",
+    "Each row switches one mechanism off. Target cells give the median score over seeds (1 = on the bar, higher is better),",
     `its change from the baseline, and how many seeds got worse (↓) and better (↑) than on the same seed in the baseline. Bold: a split that one-sided would happen by chance less than ${100 * SIGN_P}% of the time (two-sided sign test), so the mechanism matters there.`,
     "",
-    `| Switched off | ${names.join(" | ")} | Births per century | Median lifetime (y) | Polities lasting 300+ y | Synchrony φ_A / φ_P | Largest city | Urban % alluvium / Egypt | Stasis % | Sacks per century |`,
-    `| --- | ${names.map(() => "---").join(" | ")} | --- | --- | --- | --- | --- | --- | --- | --- |`,
+    `| Switched off | ${names.join(" | ")} | Guards failing | Births per century | Median lifetime (y) | Polities lasting 300+ y | Synchrony φ_A / φ_P | Largest city | Urban % alluvium / Egypt | Stasis % | Sacks per century |`,
+    `| --- | ${names.map(() => "---").join(" | ")} | --- | --- | --- | --- | --- | --- | --- | --- | --- |`,
   ];
   rows.forEach((row, i) => {
     const counts = shown.map((t) => ablationCell(row.results, baseline, t, i === 0));
     const m = (f: (x: RunScore) => number, d: number) => mean(row.results, f).toFixed(d);
     lines.push(
-      `| ${row.name} | ${counts.join(" | ")} | ${m((x) => x.birthsPerCentury, 0)} | ${m((x) => x.lifetimes.median, 0)} | ${m((x) => x.lifetimes.longLived, 1)} | ${m((x) => x.synchrony, 3)} / ${m((x) => x.population.synchrony, 3)} | ${m((x) => x.urban.meanLargest, 0)} | ${m((x) => 100 * x.urban.coreShare, 1)} / ${m((x) => 100 * x.urban.egyptShare, 1)} | ${m((x) => 100 * x.stasis, 1)} | ${m((x) => x.sacksPerCentury, 1)} |`,
+      `| ${row.name} | ${counts.join(" | ")} | ${failing(row.results)} | ${m((x) => x.birthsPerCentury, 0)} | ${m((x) => x.lifetimes.median, 0)} | ${m((x) => x.lifetimes.longLived, 1)} | ${m((x) => x.synchrony, 3)} / ${m((x) => x.population.synchrony, 3)} | ${m((x) => x.urban.meanLargest, 0)} | ${m((x) => 100 * x.urban.coreShare, 1)} / ${m((x) => 100 * x.urban.egyptShare, 1)} | ${m((x) => 100 * x.stasis, 1)} | ${m((x) => x.sacksPerCentury, 1)} |`,
     );
   });
   lines.push(
@@ -242,20 +245,22 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
     "",
     `${results.length} seeds x ${meta.years} years. Config overrides: \`${meta.config}\`. ${meta.secs.toFixed(0)} s.`,
     "",
-    "A target holds when its median score over seeds is at least 1 (score 1 = on the bar; higher is better). Egypt has no single bar and is judged by seeds passing.",
+    "A target holds when its median score over seeds is at least 1 (score 1 = on the bar; higher is better). Guards pass on nearly every seed whatever changes: they warn of breakage.",
     "",
     "| Target | Median score | 25th percentile | Seeds passing | Per seed |",
     "| --- | --- | --- | --- | --- |",
   ];
-  names.forEach((name, t) => {
-    if (HIDDEN_TARGETS.has(name)) return;
+  const isGuard = (t: number) => results[0].targets[t].guard === true;
+  const order = names.map((_, t) => t).filter((t) => !HIDDEN_TARGETS.has(names[t]));
+  for (const t of [...order.filter((t) => !isGuard(t)), ...order.filter(isGuard)]) {
+    const name = isGuard(t) ? `${names[t]} (guard)` : names[t];
     const s = summarize(results, t);
     const scored = hasScore(results, t);
     const per = results.map((r) => `${r.seed}${r.targets[t].pass ? "✓" : "✗"}`).join(" ");
     const med = scored ? `${s.median >= 1 ? "✓" : "✗"} ${s.median.toFixed(2)}` : "—";
     lines.push(`| ${name} | ${med} | ${scored ? s.p25.toFixed(2) : "—"} | ${s.passes}/${results.length} | ${per} |`);
-  });
-  if (!names.includes("Egypt unifies easily")) lines.push("| Egypt unifies easily | not run | no Nile on this map (use --map near_east) |");
+  }
+  if (!names.includes("Egypt united")) lines.push("| Egypt united | not run | no Nile on this map (use --map near_east) |");
   const mean = (f: (r: RunScore) => number) => finiteMean(results, f);
   lines.push(
     "",
@@ -272,7 +277,7 @@ function report(results: RunScore[], meta: { seeds: number[]; years: number; con
       `${mean((r) => r.sacksPerCentury).toFixed(1)} cities sacked per century; ${(100 * mean((r) => r.rainfedFoundings)).toFixed(0)}% of foundings on rain-fed land.`,
     `Cities (means over seeds, from year 300): largest ${mean((r) => r.urban.meanLargest).toFixed(0)} people (biggest ever ${mean((r) => r.urban.largestEver).toFixed(0)}), ` +
       `rank-size slope ${mean((r) => r.urban.rankSize).toFixed(2)} (Zipf: -1), urban share of people ${(100 * mean((r) => r.urban.coreShare)).toFixed(1)}% in the alluvium` +
-      `${results[0]?.targets.some((t) => t.name === "Egypt unifies easily") ? `, ${(100 * mean((r) => r.urban.egyptShare)).toFixed(1)}% in Egypt` : ""}.`,
+      `${results[0]?.targets.some((t) => t.name === "Egypt united") ? `, ${(100 * mean((r) => r.urban.egyptShare)).toFixed(1)}% in Egypt` : ""}.`,
     `Outsiders (Phase 3, means over seeds): one polity held >= 75% of the alluvium for at most ${mean((r) => r.outsiders.coreHegemony).toFixed(0)} y ` +
       `(${results.filter((r) => r.outsiders.coreHegemony >= 100).length}/${results.length} seeds reach 100 y), Egypt ${mean((r) => r.outsiders.egyptHegemony).toFixed(0)} y ` +
       `(${results.filter((r) => r.outsiders.egyptHegemony >= 100).length}/${results.length}); dry margins (100–300 mm) hold ${(100 * mean((r) => r.outsiders.marginShare)).toFixed(1)}% of people, ` +

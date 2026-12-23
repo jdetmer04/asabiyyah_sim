@@ -1,6 +1,6 @@
 /**
  * Near East map (milestone 6's second box): the pipeline's Nile layers are
- * in place, and the "Egypt unifies easily" target is scored on it. The target's
+ * in place, and the "Egypt united" target is scored on it. The target's
  * pass rate is reported by `npm run batch -- --map near_east` (docs/STATUS.md),
  * not asserted here: at the default config Egypt rarely unifies.
  */
@@ -73,6 +73,6 @@ describe("near_east map: the Nile", () => {
       rec.sample(sim);
     }
     const names = scoreRun(1, sim, rec, map).targets.map((t) => t.name);
-    expect(names).toContain("Egypt unifies easily");
+    expect(names).toContain("Egypt united");
   });
 });

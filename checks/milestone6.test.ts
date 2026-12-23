@@ -44,10 +44,10 @@ describe("milestone 6: validation targets on the Mesopotamia map", () => {
   it.fails("has city-states before territorial states in most runs", () => {
     expect(passes("City-states before territorial states")).toBeGreaterThanOrEqual(SEEDS.length - 1);
   });
-  it("shows consolidation then fragmentation in most runs", () => {
+  it("reports how often the alluvium unites, then breaks up", () => {
     // Not asserted since the founding floor (Oct 22): on this small box the batch's median fell 1.0 -> 0.0 (13 -> 4 of 24 seeds)
     // while the Near East rose (18 -> 22); consolidation is judged on the Near East batch (docs/history/2026-10-22-microstates.md).
-    console.log(`consolidation passes on seeds ${SEEDS.join(",")}: ${passes("Consolidation, then fragmentation")}/${SEEDS.length}`);
+    console.log(`unites-then-breaks-up passes on seeds ${SEEDS.join(",")}: ${passes("Unites, then breaks up")}/${SEEDS.length}`);
   });
   it("keeps the highlands independent in every run", () => {
     expect(passes("Highland resistance")).toBe(SEEDS.length);

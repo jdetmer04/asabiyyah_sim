@@ -64,7 +64,7 @@ describe("scoreRun on hand-made samples", () => {
     rec.sample(sim);
     const one = rec.samples[0];
     rec.samples.length = 0;
-    coreLargest.forEach((x, k) => rec.samples.push({ ...one, year: (k + 1) * SAMPLE_EVERY, coreLargest: x, coreSignificant, coreDensity: k < 10 ? 0 : 1 }));
+    coreLargest.forEach((x, k) => rec.samples.push({ ...one, year: (k + 1) * SAMPLE_EVERY, coreLargest: x, coreLeader: 1, coreSignificant, coreDensity: k < 10 ? 0 : 1 }));
     const s = scoreRun(7, sim, rec, map);
     return (name: string) => s.targets.find((t) => t.name === name)!;
   };
@@ -79,10 +79,12 @@ describe("scoreRun on hand-made samples", () => {
     expect(early.pass).toBe(false);
   });
 
-  it("consolidation counts rises to half followed by falls below a quarter", () => {
-    const wave = score([0.6, 0.4, 0.2, 0.3, 0.7, 0.24, 0.9, 0.3])("Consolidation, then fragmentation");
-    expect(wave.score).toBe(2); // the last rise never falls below a quarter
-    expect(score([0.4, 0.1, 0.4])("Consolidation, then fragmentation").pass).toBe(false);
+  it("unites, then breaks up: a century of one power, then a century of none", () => {
+    const spell = (share: number, samples = 4): number[] => new Array(samples).fill(share);
+    const name = "Unites, then breaks up";
+    expect(score([...spell(0.6), ...spell(0.4), ...spell(0.7), ...spell(0.3), ...spell(0.9)])(name).score).toBe(2); // the last hold never ends
+    expect(score([...spell(0.6, 2), ...spell(0.4)])(name).pass).toBe(false); // too brief to be an era
+    expect(score(spell(0.6, 40))(name).pass).toBe(false); // united for good
   });
 
   it("skips the first 500 years of the run, not of a recorder that starts later", () => {

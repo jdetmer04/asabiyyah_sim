@@ -4,10 +4,10 @@
  * into per-target numbers and pass/fail. Thresholds are deliberately loose:
  * the targets are patterns across seeds, not dates.
  *
- * "Egypt unifies easily" is scored only on maps that contain the Nile valley
+ * "Egypt united" is scored only on maps that contain the Nile valley
  * (near_east); elsewhere the target is left out.
  */
-import { RegionRecorder, type RegionScore } from "./regional";
+import { RegionRecorder, breakups, type RegionScore } from "./regional";
 import { cellCenter, type HexGrid } from "./grid";
 import type { WorldMap } from "./map";
 import type { Sim, SimEvent } from "./index";
@@ -48,8 +48,11 @@ const COLLAPSE_FALL = 0.5;
 const LIFETIME_RANGE: readonly [number, number] = [150, 450];
 /** Alluvial density (guard): the alluvium's mean people over its carrying capacity, from SYNCHRONY_FROM, at least this. */
 const DENSITY_BAR = 0.6;
-/** Stasis: at least this share of polity windows without border change (polities of STASIS_MIN_CELLS+; baseline 16.6% on the Near East, bar ~0.8x it). */
-const STASIS_BAR = 0.13;
+/**
+ * Stasis: the share of polity windows without border change (polities of STASIS_MIN_CELLS+) must lie in this range. The floor is ~0.8x the
+ * Oct 2026 baseline (16.6%). The ceiling, twice the floor, is a judgement (Dec 22): there is no historical figure, but a stiller map isn't a better one.
+ */
+const STASIS_RANGE: readonly [number, number] = [0.13, 0.26];
 /** Stasis counts polities of at least this many cells (a one- or two-cell polity never changes hands, so it only pads the share). */
 const STASIS_MIN_CELLS = 3;
 
@@ -79,8 +82,8 @@ export interface Regions {
 
 /** Minimum land cells for the map to count as containing Egypt. */
 const MIN_EGYPT_CELLS = 50;
-/** Years Egypt must stay unified at a stretch for "Egypt unifies easily" (about a dynasty). */
-const EGYPT_MIN_SPELL = 100;
+/** Egypt united: share of the scored years one bloc must hold HEGEMONY_SHARE of it. */
+const EGYPT_BAR = 0.5;
 
 export function regions(map: WorldMap): Regions {
   const n = map.land.length;
@@ -544,10 +547,11 @@ export interface TargetResult {
   /**
    * Continuous score with 1 on the bar and higher better: value / bar for
    * "at least" targets, bar / value (capped at SCORE_CAP) for "at most" ones.
-   * Batch reports judge a target by the median over seeds. Undefined for
-   * targets without a single bar (Egypt's three-part test).
+   * For a range, the nearer edge. Batch reports judge a target by the median over seeds.
    */
   score?: number;
+  /** Passes on nearly every seed whatever changes, so it warns of breakage but doesn't rank changes: reports list it apart. */
+  guard?: true;
 }
 
 /** Scores of "at most" targets are capped here, so a near-zero value doesn't swamp a median. */
@@ -747,16 +751,9 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
   const before = whole.filter((x) => x.year >= 100 && x.year < firstLarge);
   const meanCityStates = before.length ? before.reduce((a, x) => a + x.coreSignificant, 0) / before.length : 0;
 
-  // 3. Consolidation, then fragmentation: core largest share >= 50%, later < 25%.
-  let episodes = 0;
-  let unified = false;
-  for (const x of s) {
-    if (!unified && x.coreLargest >= 0.5) unified = true;
-    else if (unified && x.coreLargest < 0.25) {
-      episodes++;
-      unified = false;
-    }
-  }
+  // 3. Unites, then breaks up: one bloc holds half the alluvium for a century, and later nobody does for a century (regional.ts).
+  // Until Dec 22, 2026: a rise to 50% and a fall below 25%, a bar set for single states, which vassals made nearly unreachable.
+  const episodes = breakups(s.map((x) => ({ year: x.year, leader: x.coreLeader, share: x.coreLargest })));
   const peakCore = Math.max(0, ...s.map((x) => x.coreLargest));
 
   // 4. Highland resistance: highland people mostly not ruled from the lowlands.
@@ -773,29 +770,26 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
   const mean = shares.reduce((a, b) => a + b, 0) / Math.max(1, shares.length);
   const sd = Math.sqrt(shares.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, shares.length));
 
-  // 5. Egypt unifies easily: the Nile valley unifies sooner and stays unified
-  // longer than the alluvium, in the same run ("unified" = one polity holds
-  // >= 50% of the region's people, as for consolidation). Egypt's longest
-  // spell must also last EGYPT_MIN_SPELL years, so a brief crossing of 50% on
-  // a map where the alluvium never unifies doesn't count.
-  const egyptUnity = unity(whole, (x) => x.egyptLargest);
-  const coreUnity = unity(whole, (x) => x.coreLargest);
+  // 5. Egypt united: one bloc holds HEGEMONY_SHARE of Egypt's people for at least half the scored years. Dynastic Egypt was one
+  // kingdom for some four fifths of 3000-1000 BCE, so this is loose. Until Dec 22, 2026 it had to unite sooner and for longer
+  // than the alluvium in the same run, so a change that united the alluvium failed Egypt.
+  const egyptUnity = unity(s, (x) => x.egyptLargest, HEGEMONY_SHARE);
 
   const fmtYear = (y: number) => (y === Infinity ? "never" : `year ${y}`);
   const population = populationScore(rec);
   const life = lifetimes(sim, rec);
   const stasis = rec.stasisStill / Math.max(1, rec.stasisWindows);
   const [lifeMin, lifeMax] = LIFETIME_RANGE;
+  const [stasisMin, stasisMax] = STASIS_RANGE;
   const fromMid = after(SYNCHRONY_FROM);
   const density = fromMid.length ? fromMid.reduce((a, x) => a + x.coreDensity, 0) / fromMid.length : 0;
   const egyptTarget: TargetResult[] = egyptCells
     ? [
         {
-          name: "Egypt unifies easily",
-          pass: egyptUnity.first < coreUnity.first && egyptUnity.longest > coreUnity.longest && egyptUnity.longest >= EGYPT_MIN_SPELL,
-          value:
-            `Egypt first unified ${fmtYear(egyptUnity.first)}, longest spell ${egyptUnity.longest} y, unified ${(100 * egyptUnity.share).toFixed(0)}% of the time; ` +
-            `alluvium ${fmtYear(coreUnity.first)}, ${coreUnity.longest} y, ${(100 * coreUnity.share).toFixed(0)}%`,
+          name: "Egypt united",
+          pass: egyptUnity.share >= EGYPT_BAR,
+          score: egyptUnity.share / EGYPT_BAR,
+          value: `one power held 75% of Egypt ${(100 * egyptUnity.share).toFixed(0)}% of the time (first ${fmtYear(egyptUnity.first)}, longest spell ${egyptUnity.longest} y)`,
         },
       ]
     : [];
@@ -805,6 +799,7 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
     targets: [
       {
         name: "Alluvial concentration",
+        guard: true,
         pass: inCore >= 0.8,
         score: inCore / 0.8,
         value: `${(100 * inCore).toFixed(0)}% of densest 100 cells in the alluvium${egyptCells ? " or Egypt" : ""}`,
@@ -817,10 +812,10 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
         value: `first >50% of alluvium: ${fmtYear(firstLarge)}; ${meanCityStates.toFixed(1)} sizeable polities there before`,
       },
       {
-        name: "Consolidation, then fragmentation",
+        name: "Unites, then breaks up",
         pass: episodes >= 1,
         score: episodes,
-        value: `${episodes} unify-then-break episodes; peak hold ${(100 * peakCore).toFixed(0)}% of alluvium`,
+        value: `${episodes} times a century of one power, then a century of none; peak hold ${(100 * peakCore).toFixed(0)}% of alluvium`,
       },
       {
         name: "Highland resistance",
@@ -830,6 +825,7 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
       },
       {
         name: "Rivers as frontiers",
+        guard: true,
         pass: riverX >= 1.5,
         score: riverX / 1.5,
         value: `long-lived borders on big rivers ${riverX.toFixed(2)}x chance`,
@@ -838,6 +834,7 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
       // Phase 2 targets, then guards (docs/shocks-design.md, section 4).
       {
         name: "Population swing",
+        guard: true,
         pass: population.swing >= SWING_BAR,
         score: population.swing / SWING_BAR,
         value: `median tile's largest fall ${(100 * population.swing).toFixed(0)}% (${population.tiles} tiles, from year ${Math.max(rec.from, SYNCHRONY_FROM)})`,
@@ -856,15 +853,16 @@ export function scoreRun(seed: number, sim: Sim, rec: RunRecorder, map: WorldMap
       },
       {
         name: "Alluvial density",
+        guard: true,
         pass: density >= DENSITY_BAR,
         score: density / DENSITY_BAR,
         value: `the alluvium holds ${(100 * density).toFixed(0)}% of its carrying capacity on average from year ${Math.max(rec.from, SYNCHRONY_FROM)}`,
       },
       {
-        name: "Stasis",
-        pass: stasis >= STASIS_BAR,
-        score: stasis / STASIS_BAR,
-        value: `${(100 * stasis).toFixed(1)}% of ${SAMPLE_EVERY}-year polity windows without border change`,
+        name: "Stasis in range",
+        pass: stasis >= stasisMin && stasis <= stasisMax,
+        score: stasis > 0 ? Math.min(stasis / stasisMin, stasisMax / stasis) : 0,
+        value: `${(100 * stasis).toFixed(1)}% of ${SAMPLE_EVERY}-year polity windows without border change (range ${100 * stasisMin}-${100 * stasisMax}%)`,
       },
     ],
     birthsPerCentury: (100 * births) / Math.max(1, span),
@@ -1078,16 +1076,16 @@ export function synchrony(series: Float64Array[]): number {
 
 /**
  * Unification of a region from samples of its largest polity's share: first
- * sample year at >= 50%, the longest run of consecutive samples at >= 50% (in
- * years), and the share of samples at >= 50%.
+ * sample year at >= `bar`, the longest run of consecutive samples there (in
+ * years), and the share of samples there.
  */
-function unity(samples: Sample[], share: (x: Sample) => number): { first: number; longest: number; share: number } {
+function unity(samples: Sample[], share: (x: Sample) => number, bar: number): { first: number; longest: number; share: number } {
   let first = Infinity;
   let longest = 0;
   let run = 0;
   let count = 0;
   for (const x of samples) {
-    if (share(x) >= 0.5) {
+    if (share(x) >= bar) {
       first = Math.min(first, x.year);
       run++;
       count++;

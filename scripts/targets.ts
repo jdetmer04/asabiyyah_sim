@@ -165,6 +165,15 @@ export const REGION_MEASURES: [string, (x: RunScore) => number, number][] = [
   ["First city of 1,000, Kura-Araxes (year)", (x) => x.regions?.firstCity.kura ?? NaN, 0],
   ["First city of 1,000, Turkmenistan (year)", (x) => x.regions?.firstCity.turkmen ?? NaN, 0],
   ["First city of 1,000, Anatolia (year)", (x) => x.regions?.firstCity.anatolia ?? NaN, 0],
+  ["Opening: towns before the first king, alluvium (y)", (x) => x.regions?.opening?.townLead ?? NaN, 0],
+  ["Opening: first state, alluvium (year)", (x) => x.regions?.opening?.firstState.alluvium ?? NaN, 0],
+  ["Opening: first state, Egypt (year)", (x) => x.regions?.opening?.firstState.egypt ?? NaN, 0],
+  ["Opening: early towns that fail %", (x) => 100 * (x.regions?.opening?.failed ?? NaN), 0],
+  ["Opening: first city of 10,000 (year)", (x) => x.regions?.opening?.bigYear ?? NaN, 0],
+  ["Opening: biggest burst of new states in a century", (x) => x.regions?.opening?.burst ?? NaN, 0],
+  ["Opening: biggest town at the first king, alluvium", (x) => x.regions?.opening?.kingTown.alluvium ?? NaN, 0],
+  ["Opening: biggest town at the first king, Egypt", (x) => x.regions?.opening?.kingTown.egypt ?? NaN, 0],
+  ["Opening: people at year 500 over year 0", (x) => x.regions?.opening?.growth ?? NaN, 1],
 ];
 
 /** The regional measures in one line, with the spread between seeds where every run looks alike or not. */
@@ -181,8 +190,7 @@ export function regionLine(results: RunScore[]): string {
 /**
  * A comparison of two batches on the same seeds (batch --compare): per
  * measure, the mean before and after, the paired shift with its standard
- * error and z, bold where |z| >= zFlag(seeds). Targets show scores (Egypt: 1 if it
- * passes, 0 if not, so its mean is a pass rate).
+ * error and z, bold where |z| >= zFlag(seeds). Targets show scores.
  */
 export function comparisonTable(base: RunScore[], results: RunScore[], baseName: string): string[] {
   const names = base[0]?.targets.map((t) => t.name) ?? [];
@@ -202,9 +210,11 @@ export function comparisonTable(base: RunScore[], results: RunScore[], baseName:
     const text = `${m.d >= 0 ? "+" : "−"}${Math.abs(m.d).toFixed(dp)} ± ${m.se.toFixed(dp)}`;
     lines.push(`| ${label} | ${m.before.toFixed(dp)} | ${m.after.toFixed(dp)} | ${flag ? `**${text}**` : text} | ${flag ? `**${m.z.toFixed(1)}**` : m.z.toFixed(1)} |`);
   };
-  names.forEach((name, t) => {
-    if (!HIDDEN_TARGETS.has(name)) row(name, (x) => figure(x, t), 2);
-  });
+  // By name: targets whose meaning changed were renamed (Dec 22, 2026), so an older batch's score never meets a new one's.
+  for (const { name } of results[0]?.targets ?? []) {
+    if (HIDDEN_TARGETS.has(name) || !names.includes(name)) continue;
+    row(name, (x) => figure(x, x.targets.findIndex((y) => y.name === name)), 2);
+  }
   for (const [label, f, dp] of [...MEASURES, ...REGION_MEASURES, ...VASSAL_MEASURES]) row(label, f, dp);
   return lines;
 }
