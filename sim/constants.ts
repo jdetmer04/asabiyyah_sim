@@ -93,3 +93,29 @@ export const CULTURE_SEED_COUNT = 16;
 
 /** Years between full-state snapshots for timeline scrubbing (UI memory only; no sim effect). */
 export const SNAPSHOT_INTERVAL = 50;
+
+// Trade routes (sim/rules/trade.ts; docs/trade-design.md).
+
+/** How fast trade falls with distance: value ~ cost^-1.9 (Barjamovic et al. 2019, from Assyrian merchants' tablets: 1.91, s.e. 0.19). */
+export const TRADE_DISTANCE_POWER = 1.9;
+
+/** Travel by sea within sight of land, against flat land = 1 per km (Flückiger et al. 2024, fitted to Bronze Age finds: sea 1, river 2, land 6). */
+export const TRADE_SEA = 1 / 6;
+
+/** ... beyond sight of land. They allow none; as dear as land here, so islands can be reached but nobody saves by leaving the coast. */
+export const TRADE_OPEN_SEA = 1;
+
+/** Boats' costs in movement.ts times this: a towed river then costs a third of land there and back (0.2 down, 0.8 up, so 0.5 on average). */
+export const TRADE_RIVER = 2 / 3;
+
+/** Land is in sight from about this far out (km). */
+export const TRADE_SIGHT_KM = 30;
+
+/** Mines and forests are grouped into blocks this wide (km), one way out each. */
+export const TRADE_BLOCK_KM = 200;
+
+/** Added to every distance: the haul to the block's middle, so a city beside a mine doesn't count as at no distance (km of flat land). */
+export const TRADE_LOCAL_KM = 50;
+
+/** Years between updates of the tolls (trade.ts); routes change slowly, and it costs ~20 ms. */
+export const TRADE_YEARS = 25;

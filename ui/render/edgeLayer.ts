@@ -10,6 +10,14 @@ export interface EdgeLine {
   color: [number, number, number, number];
 }
 
+/** One line between two points (hex widths). */
+export interface PathLine {
+  path: [number, number, number, number];
+  width: number;
+  color: [number, number, number, number];
+}
+export type Line = EdgeLine | PathLine;
+
 const VS = `#version 300 es
 layout(location = 0) in vec2 a_end;      // edge endpoint (hex corner)
 layout(location = 1) in vec2 a_tangent;  // unit vector from corner A to corner B
@@ -46,7 +54,7 @@ void main() {
 
 const FLOATS_PER_VERT = 11; // end xy, tangent xy, offset xy, halfWidth, rgba
 
-/** Thick lines along hex edges, used for rivers now and borders later. */
+/** Thick lines, along hex edges (rivers, borders) or between any two points (trade routes). */
 export class EdgeLayer {
   private readonly prog: WebGLProgram;
   private readonly vao: WebGLVertexArrayObject;
@@ -75,15 +83,11 @@ export class EdgeLayer {
     gl.bindVertexArray(null);
   }
 
-  setLines(lines: readonly EdgeLine[]): void {
+  setLines(lines: readonly Line[]): void {
     const data = new Float32Array(lines.length * 6 * FLOATS_PER_VERT);
     let o = 0;
     for (const line of lines) {
-      const [cx, cy] = cellCenter(this.grid, line.cell);
-      const [ka, kb] = edgeCorners(line.dir);
-      const [ax0, ay0] = cornerOffset(ka);
-      const [bx0, by0] = cornerOffset(kb);
-      const ax = cx + ax0, ay = cy + ay0, bx = cx + bx0, by = cy + by0;
+      const [ax, ay, bx, by] = "path" in line ? line.path : this.edgeEnds(line);
       const len = Math.hypot(bx - ax, by - ay);
       const tx = (bx - ax) / len, ty = (by - ay) / len;
       const c = line.color;
@@ -106,6 +110,14 @@ export class EdgeLayer {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
     this.vertCount = lines.length * 6;
+  }
+
+  private edgeEnds(line: EdgeLine): [number, number, number, number] {
+    const [cx, cy] = cellCenter(this.grid, line.cell);
+    const [ka, kb] = edgeCorners(line.dir);
+    const [ax, ay] = cornerOffset(ka);
+    const [bx, by] = cornerOffset(kb);
+    return [cx + ax, cy + ay, cx + bx, cy + by];
   }
 
   draw(view: [number, number, number, number], zoom: number): void {
@@ -149,4 +161,22 @@ export function borderLines(grid: HexGrid, land: Uint8Array, owner: Int32Array):
     }
   }
   return lines;
+}
+
+/** Routes carrying less than this share of the busiest are not drawn. */
+const ROUTE_FLOOR = 0.004;
+
+/** Trade routes (steps of x0, y0, x1, y1, value): width and strength grow with the root of what they carry. */
+export function routeLines(steps: Float32Array): PathLine[] {
+  let most = 0;
+  for (let i = 4; i < steps.length; i += 5) most = Math.max(most, steps[i]);
+  const lines: PathLine[] = [];
+  for (let i = 0; i < steps.length; i += 5) {
+    const share = steps[i + 4] / most;
+    if (!(share >= ROUTE_FLOOR)) continue;
+    const w = Math.sqrt(share);
+    lines.push({ path: [steps[i], steps[i + 1], steps[i + 2], steps[i + 3]], width: 0.3 + 1.7 * w, color: [1, 0.2, 0.36, Math.min(1, 0.35 + 1.3 * w)] });
+  }
+  // The busiest last, on top.
+  return lines.sort((a, b) => a.width - b.width);
 }

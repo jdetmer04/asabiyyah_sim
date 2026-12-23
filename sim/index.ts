@@ -16,6 +16,7 @@ import { capacityPerLabor, coastKm, pressureShare, thermalFactor } from "./rules
 import { citiesHeld, governed, governLimit } from "./rules/governors";
 import { blocCells } from "./rules/vassals";
 import { polityReachKm } from "./rules/hinterland";
+import { trade, type CityTrade, type Trade } from "./rules/trade";
 import type { HexGrid } from "./grid";
 
 export type { SimConfig } from "./config";
@@ -25,6 +26,7 @@ export { defaultConfig } from "./config";
 export type { SimStats } from "./stats";
 export { Timeline } from "./timeline";
 export { ChangeKind } from "./state";
+export type { CityTrade, Trade } from "./rules/trade";
 
 /** Full dynamic state at one year, plus the Rng; restoring it and replaying is deterministic. */
 export interface Snapshot extends DynamicState {
@@ -109,6 +111,8 @@ export interface CellInfo {
   change: CellChange | null;
   /** The city on this cell, if any */
   city: CityInfo | null;
+  /** What the city on this cell would buy, and what passes by it (trade.ts); null without a city or goods to buy */
+  trade: CityTrade | null;
   /** The city this cell sent its tribute to at the last pass, if any */
   feeds: CityInfo | null;
   /** This year's harvest (Ymax over normal) and its rain and flood parts; null with harvests off */
@@ -134,6 +138,8 @@ export interface Sim {
   snapshot(): Snapshot;
   restore(snap: Snapshot): void;
   query(cell: number): CellInfo;
+  /** Trade routes as the state stands (trade.ts); worked out when asked for, never part of the history. */
+  trade(): Trade;
   /** Read-only view of the dynamic state, for renderers. */
   readonly state: Readonly<DynamicState>;
   /** Static fields derived from the map and config (recomputed by setConfig). */
@@ -171,6 +177,9 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
   const log = new EventLog();
   const ctx = createContext(map, cfg, seed);
   const { grid } = ctx;
+  /** This year's trade, kept until the state or the settings change */
+  let traded: Trade | null = null;
+  const tradeNow = (): Trade => (traded ??= trade(ctx, cfg));
 
   return {
     config: cfg,
@@ -190,6 +199,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
     setConfig(changes: Partial<SimConfig>) {
       Object.assign(cfg, changes);
       ctx.statics = computeStatics(map, grid, cfg);
+      traded = null;
       applyCanals(ctx, cfg);
     },
 
@@ -199,7 +209,10 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
 
     step(years: number) {
       for (let k = 0; k < years; k++) tick(ctx, cfg, log);
+      traded = null;
     },
+
+    trade: tradeNow,
 
     snapshot(): Snapshot {
       return { ...copyState(ctx.state), rng: ctx.rng.getState() };
@@ -220,6 +233,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
       ctx.scratch.bestPi.fill(0);
       applyCanals(ctx, cfg);
       log.truncateAfter(snap.year);
+      traded = null;
     },
 
     query(cell: number): CellInfo {
@@ -250,6 +264,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         polity: polityInfo(ctx, cfg, s.owner[cell]),
         change: cellChange(s, cell),
         city: cityInfo(s, s.cityAt[cell]),
+        trade: s.cityAt[cell] ? (tradeNow().cities.find((c) => c.city === s.cityAt[cell] && c.buys.length > 0) ?? null) : null,
         feeds: cityInfo(s, s.catchment[cell]),
         now: challenge(ctx, cfg, cell),
         harvest: harvestInfo(ctx, cfg, cell),

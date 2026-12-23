@@ -99,7 +99,7 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
     const d = byCity.get(city.id);
     if (!d && config.towns && !city.holder) continue; // a town founded this pass gathers from the next
     city.tribute = d?.tribute ?? 0;
-    const target = city.tribute / c;
+    const target = (city.tribute * (config.tolls ? 1 - config.tradeShare : 1)) / c; // what it doesn't spend on goods
     urban[city.cell] += (target - urban[city.cell]) * relax;
     if (config.cityMemory) {
       const G = city.memory ?? 0;

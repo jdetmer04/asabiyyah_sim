@@ -39,6 +39,8 @@ export interface ExplainOptions {
   foodPerPerson: number;
   /** omega, how much full walls raise the conquest bar (the current setting) */
   wallStrength: number;
+  /** Tolls are on (config.tolls) */
+  tolls?: boolean;
   fmt: (v: number) => string;
   fmtBig: (v: number) => string;
 }
@@ -108,6 +110,10 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
   }
 
   if (c.city?.memory !== undefined) out.push(`<p>City memory: <b>${c.city.memory.toFixed(2)}</b> <span class="muted">(institutions built under its state; as a capital it sets the state's reach)</span>.</p>`);
+  if (c.trade) {
+    const buys = c.trade.buys.map((b) => `${b.good} most of all from ${placeLabel(b.from) || `cell ${b.from}`} (as hard to reach as ${b.km} km of flat land)`);
+    out.push(`<p>Trade${o.tolls ? "" : ` <span class="muted">(shown only: tolls are off)</span>`}: it ${o.tolls ? "spends" : "would spend"} ${fmt(c.trade.buys.reduce((a, b) => a + b.value, 0))} food a year on ${buys.join(" and ")}. Goods worth <b>${fmt(c.trade.passing)}</b> a year pass by on their way to others${o.tolls ? `, and leave ${fmt(c.trade.toll)} in tolls` : ""}.</p>`);
+  }
   if (city && !city.holder && city.kingChance !== undefined)
     out.push(`<p>Nobody rules it. Chance of a king: <b>${(100 * city.kingChance).toFixed(2)}%</b> a year <span class="muted">(crowded land with nowhere to go, war, institutions a king can take over, and most of all states taking its villages)</span>.</p>`);
   const ly = c.layers;

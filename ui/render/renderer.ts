@@ -2,7 +2,7 @@ import { cellCenter, HEX_RADIUS, type HexGrid } from "../../sim/grid";
 import type { WorldMap } from "../../sim/map";
 import { nextFrame } from "../frame";
 import { Camera } from "./camera";
-import { EdgeLayer, riverLines, type EdgeLine } from "./edgeLayer";
+import { EdgeLayer, riverLines, routeLines, type EdgeLine, type Line } from "./edgeLayer";
 import { HexLayer, Palette, type HexStyle } from "./hexLayer";
 
 /** Owns the WebGL2 context and draws the map on demand. */
@@ -12,10 +12,11 @@ export class Renderer {
   private hexes!: HexLayer;
   private rivers!: EdgeLayer;
   private borders!: EdgeLayer;
+  private routes!: EdgeLayer;
   private highlight!: EdgeLayer;
   private paintMarks!: EdgeLayer;
   /** What the layers show, kept so they can be rebuilt after the browser drops the graphics context. */
-  private readonly shown: { land: Uint8Array; elevation: Float32Array; values: Float32Array | null; rivers: readonly EdgeLine[]; borders: readonly EdgeLine[]; highlight: readonly EdgeLine[]; paintMarks: readonly EdgeLine[] };
+  private readonly shown: { land: Uint8Array; elevation: Float32Array; values: Float32Array | null; rivers: readonly EdgeLine[]; borders: readonly EdgeLine[]; highlight: readonly EdgeLine[]; paintMarks: readonly EdgeLine[]; routes: readonly Line[] };
   private lost = false;
   private style: HexStyle = { palette: Palette.Terrain, min: 0, max: 1, log: false };
   private showRivers = true;
@@ -34,7 +35,7 @@ export class Renderer {
     const gl = canvas.getContext("webgl2", { antialias: true });
     if (!gl) throw new Error("WebGL2 is not available in this browser.");
     this.gl = gl;
-    this.shown = { land: map.land, elevation: map.elevation, values: null, rivers: riverLines(map.riverFlow), borders: [], highlight: [], paintMarks: [] };
+    this.shown = { land: map.land, elevation: map.elevation, values: null, rivers: riverLines(map.riverFlow), borders: [], highlight: [], paintMarks: [], routes: [] };
     this.buildLayers();
     canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault(); // asks the browser to give it back
@@ -59,11 +60,12 @@ export class Renderer {
     this.borders = new EdgeLayer(gl, grid, 1.5);
     this.highlight = new EdgeLayer(gl, grid, 2.5);
     this.paintMarks = new EdgeLayer(gl, grid, 1.5);
-    for (const k of ["rivers", "borders", "highlight", "paintMarks"] as const) this[k].setLines(shown[k]);
+    this.routes = new EdgeLayer(gl, grid, 1);
+    for (const k of ["rivers", "borders", "highlight", "paintMarks", "routes"] as const) this[k].setLines(shown[k]);
   }
 
-  private setLines(layer: "rivers" | "borders" | "highlight" | "paintMarks", lines: readonly EdgeLine[]): void {
-    this.shown[layer] = lines;
+  private setLines(layer: "rivers" | "borders" | "highlight" | "paintMarks" | "routes", lines: readonly Line[]): void {
+    (this.shown as Record<typeof layer, readonly Line[]>)[layer] = lines;
     this[layer].setLines(lines);
     this.requestDraw();
   }
@@ -100,6 +102,11 @@ export class Renderer {
 
   setBorders(lines: readonly EdgeLine[]): void {
     this.setLines("borders", lines);
+  }
+
+  /** Trade routes (that map mode only); none = empty. */
+  setRoutes(steps: Float32Array | null): void {
+    this.setLines("routes", steps ? routeLines(steps) : []);
   }
 
   /** Outlines one cell (or nothing, for -1). */
@@ -165,6 +172,7 @@ export class Renderer {
     this.hexes.draw(view, this.style, gridAlpha);
     if (this.showBorders) this.borders.draw(view, this.camera.zoom);
     if (this.showRivers) this.rivers.draw(view, this.camera.zoom);
+    this.routes.draw(view, this.camera.zoom);
     this.paintMarks.draw(view, this.camera.zoom);
     this.highlight.draw(view, this.camera.zoom);
     this.onDraw?.();

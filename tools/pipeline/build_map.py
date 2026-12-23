@@ -37,6 +37,7 @@ from .inflows import DEFAULT_INFLOWS, load_inflows
 from .landmarks import RIVER_CHECKS, SITES
 from .marsh import DEFAULT_MARSH, load_marsh, marsh_from_polygons, parse_marsh
 from .oases import DEFAULT_OASES, load_oases, oasis_layer
+from .ores import DEFAULT_ORES, ore_layer
 from .playa import DEFAULT_PLAYAS, playa_layer
 from .paint import DEFAULT_PAINT, apply_land_cells, apply_rainfall, apply_river_edges, cells_at, load_paint, parse_rainfall
 from .stations import DEFAULT_STATIONS, load_stations, rain_correction
@@ -201,6 +202,7 @@ def main() -> None:
     parser.add_argument("--no-marsh", action="store_true", help="no marsh layer (all zeros)")
     parser.add_argument("--oases", type=Path, default=DEFAULT_OASES, help="spring and oasis points JSON")
     parser.add_argument("--no-oases", action="store_true", help="no oasis layer (all zeros)")
+    parser.add_argument("--no-ores", action="store_true", help="no ore layer")
     parser.add_argument("--playas", type=Path, default=DEFAULT_PLAYAS, help="salt flat polygons JSON")
     parser.add_argument("--no-playas", action="store_true", help="no playa layer (all zeros)")
     parser.add_argument("--cataracts", type=Path, default=DEFAULT_CATARACTS, help="cataract marks JSON")
@@ -281,6 +283,7 @@ def main() -> None:
         on_map = crop_mask(frame)
         oasis, oasis_lines = oasis_layer(load_oases(args.oases), full_lon, full_lat, land, box.hex_km, on_map)
         print("\n".join(oasis_lines))
+    ore = None if args.no_ores else ore_layer(json.loads(DEFAULT_ORES.read_text())["sites"], full_lon, full_lat, land, box.hex_km)
     playa = np.zeros(n_full, dtype=np.float32) if args.no_playas else playa_layer(args.playas, full_lon, full_lat, elevation, land)
     print(f"  playa: {int((playa > 0).sum())} hexes")
     print(f"  sampled rasters ({time.time() - t0:.1f}s)")
@@ -404,6 +407,7 @@ def main() -> None:
             "playas": None if args.no_playas else args.playas.name,
             "cataracts": None if args.no_cataracts else args.cataracts.name,
             "steppe": None if args.no_steppe else args.steppe.name,
+            "ores": None if args.no_ores else DEFAULT_ORES.name,
             "paint": args.paint.name if paint else None,
         },
         # The applied edits themselves, so the app's paint tool starts from them.
@@ -438,6 +442,7 @@ def main() -> None:
         "windX": wind_x,
         "windY": wind_y,
         **climate_layers,
+        **({"ore": crop_cells(frame, ore).astype(np.float32)} if ore is not None else {}),
         **({"offmapSteppe": steppe} if steppe is not None else {}),
     }
     out = args.out or REPO / "public" / "maps" / f"{box.name}.chmap"

@@ -15,6 +15,8 @@ import { overstretched } from "./rules/governors";
 import { production } from "./rules/production";
 import { settleVassals, vassals } from "./rules/vassals";
 import { warLosses } from "./rules/war";
+import { TRADE_YEARS } from "./constants";
+import { addEarnings, collectTolls } from "./rules/trade";
 import type { SimContext } from "./state";
 
 /**
@@ -37,6 +39,7 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
   ctx.state.year = year;
   if (year % config.fieldInterval === 0) {
     if (config.harvests) ctx.state.S.set(ctx.state.surplusMean!); // the field pass reads the average surplus
+    if (config.tolls && config.cities) addEarnings(ctx); //  ... and what trade earns
     computePower(ctx); //  5. Power (Rule 3) ...
     vassals(ctx, config, log); //    ... levies, submissions, defections and annexations
     projectFields(ctx, config); //    ... and cost-distance fields (Rule 3)
@@ -52,6 +55,7 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
     if ((config.cities && config.walls) || config.devastation) updateInsecurity(ctx, config);
     if (config.canals) canals(ctx, config); //   canals built or lost (Rule 1's irrigation stock)
     if (config.cities) cities(ctx, config, log); //     cities: capitals, tribute, urban people, walls
+    if (config.tolls && config.cities && year % TRADE_YEARS === 0) collectTolls(ctx, config); // tolls and mines' earnings from here on
     if (config.culture) culture(ctx, config); // 7. Culture: contact, drift, assimilation
   }
   // 8. Events are emitted by the rules above via `log`.

@@ -682,6 +682,25 @@ export const PARAMS = {
     def: true,
     doc: "On: villages gather around shrines and markets nobody rules, and kings arise from towns under pressure (docs/birth-of-cities-design.md). Off: a king founds a state wherever enough surplus is in reach, and his seat becomes a city.",
   }),
+  tolls: bool({
+    group: "cities",
+    panel: true,
+    label: "trade tolls",
+    doc: "Cities buy metal and timber out of their tribute; every town the goods pass keeps a cut, and mines and forests earn the rest (docs/trade-design.md). Off: trade is only shown. (under test)",
+    def: false,
+  }),
+  tradeShare: num({
+    group: "cities",
+    label: "share of tribute spent on goods",
+    doc: "What a city spends on metal and timber a year, as a share of its tribute, half on each",
+    def: 0.1, min: 0, max: 0.5, step: 0.01,
+  }),
+  tollShare: num({
+    group: "cities",
+    label: "toll per town passed",
+    doc: "Share of the value of passing goods each town on the way keeps. Kanesh took about 3% on entry, and the road from Assur 6-10% in all (Fluckiger et al. 2024)",
+    def: 0.03, min: 0, max: 0.3, step: 0.01,
+  }),
   townShare: num({
     group: "cities",
     label: "share villages give a town",

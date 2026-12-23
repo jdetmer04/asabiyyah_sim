@@ -10,7 +10,9 @@ export type ToWorker =
   | { type: "seek"; year: number }
   | { type: "setConfig"; changes: Partial<SimConfig> }
   | { type: "reset"; seed: number }
-  | { type: "query"; cell: number };
+  | { type: "query"; cell: number }
+  /** Asks for the trade routes as they stand (sent while that map mode shows) */
+  | { type: "trade" };
 
 /** Dynamic per-cell fields the UI draws as overlays (copies, transferred). */
 export interface Fields {
@@ -85,5 +87,7 @@ export type FromWorker =
   /** Sent on init and reset, before the first state: what the run's place names are built from (ui/names.ts). */
   | { type: "world"; seed: number; culture: Float32Array[]; regions: Regions }
   | { type: "cell"; info: CellInfo }
+  /** Trade routes: steps of x0, y0, x1, y1 (hex widths) and value a year (sim/rules/trade.ts) */
+  | { type: "trade"; lines: Float32Array }
   /** A request failed; the run can't be trusted to continue */
   | { type: "error"; message: string };

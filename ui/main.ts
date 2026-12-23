@@ -61,6 +61,7 @@ const config: SimConfig = { ...defaultConfig, ...settingsFrom(params.get("set"))
 let staticsCache: DerivedStatics | null = null;
 const getStatics = (): DerivedStatics => (staticsCache ??= computeStatics(map, grid, config));
 let fields: Fields | null = null;
+let tradeAsked = false;
 /** Inspected cell, or -1. */
 let selected = -1;
 
@@ -310,6 +311,10 @@ function showOverlay(): void {
   const values = current.values({ map, grid, get statics() { return getStatics(); }, fields, config, reference, regions: regions?.of });
   const style = current.style(values, map);
   renderer.setOverlay(values, style);
+  if (current.id === "trade") {
+    legendEl.innerHTML = `<div class="muted">Where metal and timber would travel to the cities, by land, river and sea: the wider, the more. Ships keep to the coast where they can. ${config.tolls ? "Towns on the way take tolls." : "Shown only: tolls are off."}</div>`;
+    return;
+  }
   if (style.palette === Palette.Political || style.palette === Palette.TerrainPolitical) {
     const unclaimed = style.palette === Palette.Political ? "Gray" : "Bare terrain";
     legendEl.innerHTML =
@@ -339,6 +344,8 @@ function selectOverlay(id: string): void {
   current = overlays.find((o) => o.id === id)!;
   showOverlay();
   showWindArrows(id === "wind");
+  if (id === "trade") askTrade();
+  else renderer.setRoutes(null);
   updateBorders();
 }
 
@@ -514,6 +521,12 @@ canvas.addEventListener(
 
 const worker = new Worker(new URL("./simWorker.ts", import.meta.url), { type: "module" });
 const send = (msg: ToWorker) => worker.postMessage(msg);
+/** One request for the routes at a time, so fast play doesn't queue them up. */
+function askTrade(): void {
+  if (tradeAsked || !fields) return;
+  tradeAsked = true;
+  send({ type: "trade" });
+}
 let playing = false;
 let lastStepAt = 0;
 let cancelPending = () => {}; // cancels the scheduled next step, so play/pause can't double up
@@ -933,6 +946,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       <dt>in cities</dt><dd>${fmtBig(stats.urbanPopulation)}</dd>
       <dt>largest city</dt><dd>${fmtBig(stats.largestCity)}</dd>`;
     if (current.dynamic) showOverlay();
+    if (current.id === "trade") askTrade();
     if (selected >= 0) send({ type: "query", cell: selected });
 
     if (msg.to === "seek") {
@@ -945,6 +959,9 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     }
     if (msg.to === "step") stepInFlight = false;
     if (playing) scheduleStep();
+  } else if (msg.type === "trade") {
+    tradeAsked = false;
+    if (current.id === "trade") renderer.setRoutes(msg.lines);
   } else if (msg.type === "error") {
     showError(msg.message);
   } else if (msg.type === "world") {
@@ -1011,7 +1028,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     });
     setHtml(storyEl, story + (c.polity ? `<p><button id="history-btn" data-id="${c.polity.id}">History of ${names.name(c.polity.id)}</button></p>` : ""));
     if (boardTab === "kings") renderBoard();
-    explainEl.innerHTML = explainHtml(c, { year: fields?.year ?? 0, hysteresis: config.hysteresis, foodPerPerson: FOOD_PER_PERSON, wallStrength: config.walls && config.cities ? config.wallStrength : 0, fmt, fmtBig });
+    explainEl.innerHTML = explainHtml(c, { year: fields?.year ?? 0, hysteresis: config.hysteresis, foodPerPerson: FOOD_PER_PERSON, wallStrength: config.walls && config.cities ? config.wallStrength : 0, tolls: config.tolls && config.cities, fmt, fmtBig });
   }
 };
 

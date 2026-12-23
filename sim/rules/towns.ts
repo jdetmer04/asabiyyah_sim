@@ -28,6 +28,8 @@ import { EXTRACTION_RATE, FOOD_PER_PERSON, KING_ALARM, KING_NEXT_DOOR, OPENING_Y
  *   its own land, or go back to farming if there is nowhere to go, and both
  *   keep only part of the know-how. The two then compete for one hinterland,
  *   so either may starve and be abandoned (cities.ts).
+ * - Tolls (`tolls`): what the goods passing a town leave there is its own, and
+ *   counts for a new town beside a busy road (trade.ts).
  * - New towns: a cell whose free offerings (land not nearer, by the same
  *   gravity, to a standing town) could feed TOWN_FOUND_MIN people founds one
  *   with yearly probability a townRate (offerings / bar - 1), a its area.
@@ -121,6 +123,10 @@ export function towns(ctx: SimContext, config: SimConfig, log: EventLog): Dest[]
       { label, sourceLabels: dests.map((_, i) => i), sourceDist: offset },
     );
 
+  // Tolls on passing goods are the town's own (trade.ts).
+  const toll = config.tolls ? s.toll : undefined;
+  if (toll) for (const d of dests) d.tribute += toll[d.cell];
+
   // Defence: each cell keeps the travel cost until its town's power is known.
   const hold = (s.townHold ??= new Float32Array(owner.length));
   hold.fill(0);
@@ -192,7 +198,7 @@ export function towns(ctx: SimContext, config: SimConfig, log: EventLog): Dest[]
   const tryTown = (i: number, roll: number, years: number, age: number): void => {
     if (roll >= chance(RICHNESS_CAP, years)) return; // most cells: skip the search below, the costly part
     const give = offering(config, config.cityMemory ? spilledMemory(ctx, config, i) : 1);
-    let value = 0;
+    let value = toll ? toll[i] : 0;
     mine.length = near.length = 0;
     costSearch(ctx, -1, [i], h * TOWN_REACH, (u, d) => {
       if (owner[u] || d >= taken[u]) return;
@@ -211,7 +217,7 @@ export function towns(ctx: SimContext, config: SimConfig, log: EventLog): Dest[]
     mine.forEach((u, k) => (taken[u] = near[k] - ahead));
   };
   const sites: number[] = [];
-  for (let i = 0; i < grid.cellCount; i++) if (map.land[i] && !owner[i] && !cityAt[i] && S[i] >= floor) sites.push(i);
+  for (let i = 0; i < grid.cellCount; i++) if (map.land[i] && !owner[i] && !cityAt[i] && S[i] + (toll ? toll[i] : 0) >= floor) sites.push(i);
   if (s.year > config.fieldInterval) for (const i of sites) tryTown(i, ctx.rng.next(), config.fieldInterval, 0);
   else
     for (let n = sites.length; n > 0; n--) {

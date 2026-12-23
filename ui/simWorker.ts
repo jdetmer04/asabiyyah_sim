@@ -128,5 +128,11 @@ function handle(msg: ToWorker): void {
       if (!timeline) return;
       ctx.postMessage({ type: "cell", info: timeline.sim.query(msg.cell) });
       break;
+    case "trade": {
+      if (!timeline) return;
+      const lines = timeline.sim.trade().lines.slice();
+      ctx.postMessage({ type: "trade", lines }, [lines.buffer]);
+      break;
+    }
   }
 }

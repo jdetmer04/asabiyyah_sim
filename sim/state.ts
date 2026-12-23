@@ -264,6 +264,9 @@ export interface DynamicState {
   outsiders?: Float32Array;
   /** Towns (towns.ts): per unclaimed cell, how hard its town defends it, in the same units as a state's projected power; present only with towns on */
   townHold?: Float32Array;
+  /** Trade (trade.ts): per cell, the yearly toll of the town there, or of one that would stand there; and what its mines and forests earn. Present only with tolls on */
+  toll?: Float32Array;
+  earned?: Float32Array;
   /** Canals (canals.ts): per cell, the built irrigation access, canalStart x riverAccess up to riverAccess; present only with canals on */
   canals?: Float32Array;
 }

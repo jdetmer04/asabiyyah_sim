@@ -58,9 +58,9 @@ function landRange(values: Float32Array, map: WorldMap): [number, number] {
 export const OVERLAY_GROUPS: { title: string; ids: string[] }[] = [
   { title: "Politics", ids: ["terrainPolitical", "political", "projection", "asabiyya", "polityAsabiyya", "stability", "culture", "culturalFrontier", "cultureRegion"] },
   { title: "Cities", ids: ["urban", "residents", "walls", "catchment", "hinterland", "hemmed"] },
-  { title: "People and economy", ids: ["density", "surplus", "harvest", "insecurity", "canals"] },
+  { title: "People and economy", ids: ["density", "surplus", "trade", "harvest", "insecurity", "canals"] },
   { title: "Herders", ids: ["herders", "herderShare", "switchGap", "raid", "outsiders"] },
-  { title: "Land and climate (inputs)", ids: ["terrain", "rainfall", "runoff", "floodplain", "marsh", "oasis", "playa", "growingSeason", "forest", "offmapSteppe", "ymax", "pasture", "moveCost", "riverNet", "wind"] },
+  { title: "Land and climate (inputs)", ids: ["terrain", "rainfall", "runoff", "floodplain", "marsh", "oasis", "playa", "growingSeason", "forest", "ore", "offmapSteppe", "ymax", "pasture", "moveCost", "riverNet", "wind"] },
 ];
 
 /** What the political palettes draw: the owner's id, or for a vassal's land its overlord's id plus a fraction picking the shade. */
@@ -146,6 +146,24 @@ export const overlays: Overlay[] = [
     unit: "potential closed-forest share (forestUncleared of it is not farmed)",
     values: ({ map }) => map.forest ?? new Float32Array(map.land.length),
     style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
+  },
+  {
+    id: "ore",
+    label: "Copper and tin",
+    unit: "1 = found here (GlobaLID ore database)",
+    values: ({ map }) => map.ore ?? new Float32Array(map.land.length),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
+  },
+  {
+    // The routes themselves are lines over the terrain (render/edgeLayer.ts, routeLines).
+    id: "trade",
+    label: "Trade routes",
+    unit: "m",
+    values: ({ map }) => map.elevation,
+    style: (v, m) => {
+      const [, hi] = landRange(v, m);
+      return { palette: Palette.Terrain, min: 0, max: Math.max(hi, 1), log: false };
+    },
   },
   {
     id: "offmapSteppe",
