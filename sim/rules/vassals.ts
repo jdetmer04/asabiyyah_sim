@@ -1,6 +1,6 @@
 import type { SimConfig } from "../config";
 import type { EventLog } from "../events";
-import { ChangeKind, recordChange, type Polity, type SimContext } from "../state";
+import { ChangeKind, recordChange, type DynamicState, type Polity, type SimContext } from "../state";
 import { cultureDistance } from "./culture";
 import { citiesHeld, governed, governLimit } from "./governors";
 import { polityMemory, polityReachKm } from "./hinterland";
@@ -262,6 +262,13 @@ export function armyReachOf(ctx: SimContext, config: SimConfig, k: Polity): numb
 /** The bloc polity k belongs to: its overlord's id, or its own if it is free. */
 export function blocOf(polities: readonly Polity[], k: number): number {
   return k ? (polities[k - 1].overlord ?? k) : 0;
+}
+
+/** Per cell: the overlord's id, or the owner's own if it has none; 0 = nobody's. Undefined with peaceDulls off. */
+export function blocCells(config: SimConfig, s: Pick<DynamicState, "owner" | "polities">): Int32Array | undefined {
+  if (!config.peaceDulls || !config.vassals) return undefined;
+  const top = Int32Array.from([0, ...s.polities.map((p) => p.overlord || p.id)]);
+  return s.owner.map((k) => top[k]);
 }
 
 /** Whether k may not take o's land (0 = nobody's): peace within a bloc, except, with `feuds`, between two vassals of one overlord. */

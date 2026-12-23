@@ -14,6 +14,7 @@ import { applyCanals } from "./rules/canals";
 import { EXTRACTION_RATE } from "./constants";
 import { capacityPerLabor, coastKm, pressureShare, thermalFactor } from "./rules/production";
 import { citiesHeld, governed, governLimit } from "./rules/governors";
+import { blocCells } from "./rules/vassals";
 import { polityReachKm } from "./rules/hinterland";
 import type { HexGrid } from "./grid";
 
@@ -244,7 +245,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         owner: s.owner[cell],
         proj: s.proj[cell],
         culture: s.culture.map((c) => c[cell]),
-        frontier: frontierStrength(map, grid, ctx.statics.Ymax, s.owner, s.culture, cfg, cell, cfg.pastoralists && s.herders ? { P: s.P, H: s.herders } : undefined),
+        frontier: frontierStrength(map, grid, ctx.statics.Ymax, s.owner, s.culture, cfg, cell, cfg.pastoralists && s.herders ? { P: s.P, H: s.herders } : undefined, blocCells(cfg, s)),
         cultureToCapital: s.owner[cell] ? cultureDistance(s.culture, cell, s.polities[s.owner[cell] - 1].center) : 0,
         polity: polityInfo(ctx, cfg, s.owner[cell]),
         change: cellChange(s, cell),

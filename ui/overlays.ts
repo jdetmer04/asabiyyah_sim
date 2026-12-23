@@ -512,8 +512,9 @@ function cultureFrom(map: WorldMap, fields: Fields | null, ref: number): Float32
 function culturalFrontier(map: WorldMap, grid: HexGrid, statics: DerivedStatics, fields: Fields | null, config: SimConfig): Float32Array {
   const out = new Float32Array(map.land.length);
   if (!fields) return out;
+  const bloc = config.peaceDulls && config.vassals ? fields.owner.map((k, i) => fields.overlord[i] || k) : undefined;
   for (let i = 0; i < out.length; i++) {
-    if (map.land[i]) out[i] = frontierStrength(map, grid, statics.Ymax, fields.owner, fields.culture, config, i, { P: fields.P, H: fields.herders });
+    if (map.land[i]) out[i] = frontierStrength(map, grid, statics.Ymax, fields.owner, fields.culture, config, i, { P: fields.P, H: fields.herders }, bloc);
   }
   return out;
 }

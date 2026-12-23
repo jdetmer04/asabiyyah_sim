@@ -260,6 +260,10 @@ export function cultureDistance(C: readonly Float32Array[], i: number, j: number
  * grain"). Only that edge counts: a scaled share difference (as first built)
  * added a little cohesion to every border between farmers, a hidden cut in
  * cohesion decay.
+ *
+ * With `bloc` (config.peaceDulls; blocCells in vassals.ts), a vassal's border with its
+ * overlord or with another of his vassals is no frontier: he keeps the peace there. The
+ * overlord's own people, who do the fighting, still feel theirs.
  */
 export function frontierStrength(
   map: WorldMap,
@@ -270,6 +274,7 @@ export function frontierStrength(
   config: SimConfig,
   i: number,
   herd?: { P: Float32Array; H: Float32Array },
+  bloc?: Int32Array,
 ): number {
   const outer = config.outerFrontier && herd ? herd : null;
   // A cell is pastoral when most of its people herd.
@@ -278,6 +283,7 @@ export function frontierStrength(
   for (let d = 0; d < 6; d++) {
     const j = grid.neighbors[i * 6 + d];
     if (j < 0 || !map.land[j] || owner[j] === owner[i]) continue;
+    if (bloc && bloc[i] && bloc[j] === bloc[i] && owner[i] !== bloc[i]) continue;
     if (owner[j] === 0 && Ymax[j] <= 0 && !(outer && outer.H[j] >= 1)) continue;
     if (!config.cultureFrontier) return 1;
     const fMin = config.cultureFrontierMin;

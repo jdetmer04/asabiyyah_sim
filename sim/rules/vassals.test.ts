@@ -4,6 +4,8 @@ import { EventLog } from "../events";
 import { createContext, init } from "../index";
 import type { Polity } from "../state";
 import { makeTestMap } from "../testMap";
+import { asabiyya } from "./asabiyya";
+import { cultureDistance } from "./culture";
 import { armyReachOf, settleVassals, vassals } from "./vassals";
 
 /** Two states 6 cells apart in one row, k (id 1) with `power` against v (id 2) with 10; `foreign` = how foreign they are to each other. */
@@ -156,5 +158,36 @@ describe("overlords and vassals", () => {
       sim.step(5);
       expect(sim.state.polities.some((p) => p.overlord)).toBe(false);
     });
+  });
+});
+
+describe("vassals go soft (peaceDulls)", () => {
+  /** Cohesion of k's (id 1) and v's (id 2) border cells after a century side by side, of different peoples, v under `overlord`. */
+  const century = (overlord: number, peaceDulls: boolean) => {
+    const { ctx, s, config } = pair(10, 1, { peaceDulls, pastoralists: false, offmapSteppe: false, cultureFrontier: true });
+    const at = s.owner.indexOf(1);
+    // k's one cell lies inside v's land, so the border between them is the only one.
+    s.owner.fill(2);
+    s.owner[at] = 1;
+    for (const c of s.culture) c.fill(0);
+    s.culture[0].fill(config.cultureFrontierDist);
+    s.culture[0][at] = 0;
+    expect(cultureDistance(s.culture, at, at + 1)).toBeGreaterThan(0);
+    s.polities[1].overlord = overlord || undefined;
+    s.A.fill(0.3);
+    for (let y = 0; y < 100; y++) asabiyya(ctx, config);
+    return [s.A[at], s.A[at + 1]];
+  };
+
+  it("a vassal's cohesion fades beside its overlord; the overlord's doesn't", () => {
+    const [k, v] = century(1, true);
+    expect(v).toBeLessThan(0.3);
+    expect(k).toBeGreaterThan(0.3);
+  });
+
+  it("changes nothing between free states, nor when off", () => {
+    expect(century(0, true)).toEqual(century(0, false));
+    expect(century(1, false)).toEqual(century(0, false));
+    expect(century(0, true)[1]).toBeGreaterThan(0.3);
   });
 });

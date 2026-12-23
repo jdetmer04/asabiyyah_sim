@@ -549,6 +549,13 @@ export const PARAMS = {
     doc: "On: two vassals of the same overlord can take each other's land, as Umma and Lagash did under Kish. Off: peace within a bloc. (under test)",
     def: false,
   }),
+  peaceDulls: bool({
+    group: "vassals",
+    panel: true,
+    label: "vassals go soft",
+    doc: "On: a vassal's border with its overlord or with his other vassals is no frontier in Rule 5, so a protected people loses cohesion over generations (after Ibn Khaldun). Off: any border between states breeds it. (under test)",
+    def: false,
+  }),
   governCities: num({
     group: "vassals",
     label: "cities governed at full know-how",
