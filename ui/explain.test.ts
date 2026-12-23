@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ChangeKind, init } from "../sim/index";
-import { makeTestMap } from "../sim/testMap";
+import { FOUNDED_BY_KINGS, makeTestMap } from "../sim/testMap";
 import { explainHtml } from "./explain";
 
 const opts = (year: number) => ({ year, hysteresis: 0.2, foodPerPerson: 1, wallStrength: 2, fmt: (v: number) => v.toFixed(1), fmtBig: (v: number) => v.toFixed(0) });
 
 describe("explain panel", () => {
-  const sim = init(makeTestMap(), {}, 3);
+  const sim = init(makeTestMap(), FOUNDED_BY_KINGS, 3);
   sim.step(400);
   const n = sim.state.owner.length;
   const infos = Array.from({ length: n }, (_, i) => sim.query(i));

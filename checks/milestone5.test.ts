@@ -43,8 +43,8 @@ describe("milestone 5 on the Mesopotamia map", () => {
   // Phase 3). The timeline keeps one per 50 years for the last 500 years and
   // one per 200 before that: 40 snapshots, ~143 MB, for 6,000 years (one per
   // 50 years throughout would be ~430 MB). The test fails if a new state variable
-  // pushes past the budget without a decision.
-  it("keeps 6,000 years of Near East snapshots within 150 MB", () => {
+  // pushes past the budget without a decision. (Dec 22: 150 -> 160 for towns, ~153 MB: a town's hold on its land, 4 bytes, and more cities.)
+  it("keeps 6,000 years of Near East snapshots within 160 MB", () => {
     const sim = init(map, {}, 1);
     sim.step(600);
     const snap = sim.snapshot();
@@ -67,6 +67,6 @@ describe("milestone 5 on the Mesopotamia map", () => {
     console.log(`${perCell.toFixed(0)} bytes per cell; ${(perSnapshot / 1e6).toFixed(2)} MB per Near East snapshot; ${(total / 1e6).toFixed(0)} MB for 6,000 years (${count} snapshots)`);
     // 110: Phase 3 (Oct 22) added herders, switching gap, raid share, raid income and settled outsiders (20 bytes).
     expect(perCell).toBeLessThanOrEqual(110);
-    expect(total).toBeLessThan(150e6);
+    expect(total).toBeLessThan(160e6);
   });
 });

@@ -4,7 +4,7 @@ import { COST_UNIT_KM } from "./movement";
 import { costSearch } from "./search";
 import { hinterlandAt, kernel, polityReachKm } from "./hinterland";
 import { capacityPerLabor, pressureShare } from "./production";
-import { blocOf } from "./vassals";
+import { atPeace } from "./vassals";
 import type { EventLog } from "../events";
 import { ChangeKind, recordChange, type SimContext } from "../state";
 import { CITY_REFOUND_REF, EXTRACTION_RATE, PROJECTION_FLOOR } from "../constants";
@@ -60,8 +60,8 @@ export function projectFields(ctx: SimContext, config: SimConfig): void {
       const pi = p.power * Math.exp(-d / lambda);
       if (owner[u] === k) proj[u] = pi;
       else if (touchesPolity(ctx, u, k)) {
-        // Peace within a bloc: an overlord and his vassals don't take each other's land.
-        if (pi > bestPi[u] && blocOf(polities, k) !== blocOf(polities, owner[u])) {
+        // An overlord and his vassals don't take each other's land; fellow vassals may, with vassalFeuds.
+        if (pi > bestPi[u] && !atPeace(polities, k, owner[u], config.vassalFeuds)) {
           bestPi[u] = pi;
           bestK[u] = k;
         }
@@ -110,12 +110,16 @@ function touchesPolity(ctx: SimContext, j: number, k: number): boolean {
  * Theta_h is hinterlandThreshold: a city-state lives on a hinterland, not one
  * field. a is the cell's area relative to a 10 km hex, so founding per km^2
  * doesn't depend on hex size.
+ * With `towns`, a king needs a town: one nobody has ruled yet takes a king with
+ * its yearly kingChance (towns.ts), and a city whose state fell
+ * founds a new one as before. Land without a town founds nothing.
  */
 export function founding(ctx: SimContext, config: SimConfig, log: EventLog): void {
   const { map } = ctx;
   const { owner, S, polities } = ctx.state;
   const { area } = hexScale(map.hexKm);
   const year = ctx.state.year;
+  const towns = config.towns && config.cities; // without cities there are no towns to take a king
   const bar = config.hinterlandThreshold;
   const floor = config.foundingFloorShare * config.foundingThreshold * area;
   const k = kernel(ctx.grid, map.hexKm, config.hinterlandKm);
@@ -131,10 +135,11 @@ export function founding(ctx: SimContext, config: SimConfig, log: EventLog): voi
   for (let i = 0; i < owner.length; i++) {
     if (!map.land[i] || owner[i] !== 0) continue;
     // Cities outlive states: an unclaimed city with people re-founds a polity, whatever the surplus test says.
-    const { cityAt, urban } = ctx.state;
-    const city = config.cities && config.cityPersistence && cityAt[i] ? (config.foundingProbability * urban[i]) / CITY_REFOUND_REF : 0;
+    const { cityAt, urban, cities } = ctx.state;
+    const chance = towns && cityAt[i] ? cities[cityAt[i] - 1].kingChance : undefined;
+    const city = !config.cities || !config.cityPersistence || !cityAt[i] ? 0 : chance !== undefined ? chance : (config.foundingProbability * urban[i]) / CITY_REFOUND_REF;
     // The founder's power is its own cell's surplus, not the pool's: below the floor it could never hold anything.
-    const viable = S[i] >= floor;
+    const viable = !towns && S[i] >= floor;
     if (!viable && city <= 0) continue; // most cells: skip the sum below, the costly part
     // Pooled surplus over the threshold, as (value - bar) / bar.
     const value = S[i] > 0 ? hinterlandAt(map, ctx.grid, config, pool, owner, i, k) : 0;
@@ -146,6 +151,14 @@ export function founding(ctx: SimContext, config: SimConfig, log: EventLog): voi
     polities.push({ id, center: i, birthYear: year, parentId: 0, deathYear: null, power: 0 });
     owner[i] = id;
     recordChange(ctx.state.change, i, year, ChangeKind.Founded, 0, value, bar);
+    // A town's king starts with the villages next door that give to it.
+    if (towns && cityAt[i])
+      for (let d = 0; d < 6; d++) {
+        const j = ctx.grid.neighbors[i * 6 + d];
+        if (j < 0 || owner[j] || ctx.state.catchment[j] !== cityAt[i]) continue;
+        owner[j] = id;
+        recordChange(ctx.state.change, j, year, ChangeKind.Claimed, 0, value, bar);
+      }
     log.emit({ year, type: "founded", polity: id, center: i });
   }
 }

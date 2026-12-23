@@ -57,7 +57,7 @@ function landRange(values: Float32Array, map: WorldMap): [number, number] {
  */
 export const OVERLAY_GROUPS: { title: string; ids: string[] }[] = [
   { title: "Politics", ids: ["terrainPolitical", "political", "projection", "asabiyya", "polityAsabiyya", "stability", "culture", "culturalFrontier", "cultureRegion"] },
-  { title: "Cities", ids: ["urban", "residents", "walls", "catchment", "hinterland"] },
+  { title: "Cities", ids: ["urban", "residents", "walls", "catchment", "hinterland", "hemmed"] },
   { title: "People and economy", ids: ["density", "surplus", "harvest", "insecurity", "canals"] },
   { title: "Herders", ids: ["herders", "herderShare", "switchGap", "raid", "outsiders"] },
   { title: "Land and climate (inputs)", ids: ["terrain", "rainfall", "runoff", "floodplain", "marsh", "oasis", "playa", "growingSeason", "forest", "offmapSteppe", "ymax", "pasture", "moveCost", "riverNet", "wind"] },
@@ -385,6 +385,14 @@ export const overlays: Overlay[] = [
       return pool;
     },
     style: () => ({ palette: Palette.Sequential, min: 0, max: 3, log: false }),
+  },
+  {
+    id: "hemmed",
+    label: "Hemmed-in land",
+    unit: "0–1",
+    dynamic: false,
+    values: ({ map, statics }) => statics.hemmed ?? new Float32Array(map.land.length),
+    style: () => ({ palette: Palette.Sequential, min: 0, max: 1, log: false }),
   },
   {
     id: "stability",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { init, Timeline } from "../sim/index";
-import { makeTestMap } from "../sim/testMap";
+import { FOUNDED_BY_KINGS, makeTestMap } from "../sim/testMap";
 import { board, LEADERS, RECORD_EVERY, RecordBook, topCities, topPolities, type Records } from "./leaderboard";
 
 /** Steps the way the worker does: one year at a time, sampling records after each. */
@@ -12,7 +12,7 @@ function run(t: Timeline, book: RecordBook, years: number): void {
 }
 
 describe("leaderboard and records", () => {
-  const t = new Timeline(init(makeTestMap(), {}, 3));
+  const t = new Timeline(init(makeTestMap(), FOUNDED_BY_KINGS, 3));
   const book = new RecordBook();
   book.sample(t.sim.state);
   const history: Records[] = [];

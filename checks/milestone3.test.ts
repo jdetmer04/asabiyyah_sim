@@ -14,7 +14,7 @@ const grid = createGrid(map.width, map.height);
 
 // Milestone 3's rules: no Rule 5, cities, war losses or vassals, and a static world (no harvests or devastation). Founding is the hinterland rule since Oct 21.
 // foundingFloorShare 0 keeps the one-cell polities these borders counted (the founding floor, Oct 22, removes them).
-const M3 = { landPressure: false, cityMemory: false, adminReachKm: 30, foundingFloorShare: 0, rule5: false, cities: false, warCost: false, harvests: false, devastation: false, vassals: false };
+const M3 = { towns: false, initialPopFraction: 0.1, growthRate: 0.02, landPressure: false, cityMemory: false, adminReachKm: 30, foundingFloorShare: 0, rule5: false, cities: false, warCost: false, harvests: false, devastation: false, vassals: false };
 
 /** How much more often than chance a border between two polities runs along a big river, after 900 years of `seed`. */
 function riverEnrichment(seed: number): number {

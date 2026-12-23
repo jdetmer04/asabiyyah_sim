@@ -10,6 +10,7 @@
  */
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { FOUNDED_BY_KINGS } from "../sim/testMap";
 import { PARAMS, type ParamDef } from "../sim/paramTable";
 
 /** A WebGL2 context that accepts every call: any property is a function returning another such stand-in; CAPS names are constants. */
@@ -34,7 +35,7 @@ describe("the app on the synthetic map", () => {
   beforeAll(async () => {
     const html = readFileSync("index.html", "utf8");
     document.body.innerHTML = html.slice(html.indexOf("<body>") + 6, html.indexOf("</body>")).replace(/<script[\s\S]*?<\/script>/g, "");
-    history.replaceState(null, "", "/?map=test&seed=3");
+    history.replaceState(null, "", `/?map=test&seed=3&set=${encodeURIComponent(JSON.stringify(FOUNDED_BY_KINGS))}`);
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
       return kind === "webgl2" ? noop() : (getContext as (...a: unknown[]) => unknown).call(this, kind, ...rest);

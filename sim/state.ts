@@ -45,7 +45,7 @@ export interface City {
   id: number;
   cell: number;
   foundedYear: number;
-  /** The polity whose capital it was when founded */
+  /** The polity whose capital it was when founded (0: a town, founded by nobody) */
   foundedBy: number;
   /** Owner of its cell at the last field pass (0 = unclaimed) */
   holder: number;
@@ -53,6 +53,8 @@ export interface City {
   tribute: number;
   /** Year it was abandoned (shrank below cityAbandonMin), or null while it stands */
   abandonedYear: number | null;
+  /** Towns (towns.ts): its yearly chance of a first king; set until it has one */
+  kingChance?: number;
   /** City memory (cities.ts), 0..1: its institutions, built up by its people; set only with cityMemory on */
   memory?: number;
 }
@@ -69,6 +71,8 @@ export interface DerivedStatics {
   access0: Float32Array;
   /** Per cell: the river vertex its irrigation access comes from, or -1 (production.ts) */
   irrigationSource: Int32Array;
+  /** Towns (hinterland.ts): how far good land here is hemmed in by poor, 0..1; only with towns on */
+  hemmed?: Float32Array;
   /** Climate lattice, drainage and Rule 1 parts; only while harvests are on (climate.ts) */
   climate?: ClimateStatics;
   /** Per edge: movement cost across it (Infinity = impassable) */
@@ -151,6 +155,8 @@ export const ChangeKind = {
   Dissolved: 6,
   /** A vassal's land, now ruled directly by its overlord: his administration reaches it */
   Annexed: 7,
+  /** A city whose victor or ruler had no governor for it: it has a king of its own, a vassal (governors.ts) */
+  Spared: 8,
 } as const;
 export type ChangeKind = (typeof ChangeKind)[keyof typeof ChangeKind];
 
@@ -163,6 +169,7 @@ export type ChangeKind = (typeof ChangeKind)[keyof typeof ChangeKind];
  *   Split, Lapsed  pi = Pi_owner, vs = R (the owner's Pi fell below R)
  *   Founded    pi = S_pool,    vs = Theta_h (hinterland.ts)
  *   Annexed    pi = the overlord's administrative strength over the vassal's pride, vs = 1 (vassals.ts)
+ *   Spared     pi = the new king's overlord (a polity id), vs = the cities the victor or old ruler can govern
  *   Dissolved  pi = the polity's surplus, vs = the lapse bar (founding floor x microstateLapseShare)
  */
 export interface ChangeRecord {
@@ -255,6 +262,8 @@ export interface DynamicState {
   raidIncome?: Float32Array;
   /** Takeovers: per cell, farmers who settled from herding and still hold an outsider identity (fades over ~outsiderYears; herders.ts) */
   outsiders?: Float32Array;
+  /** Towns (towns.ts): per unclaimed cell, how hard its town defends it, in the same units as a state's projected power; present only with towns on */
+  townHold?: Float32Array;
   /** Canals (canals.ts): per cell, the built irrigation access, canalStart x riverAccess up to riverAccess; present only with canals on */
   canals?: Float32Array;
 }

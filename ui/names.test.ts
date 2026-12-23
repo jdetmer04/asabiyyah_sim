@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createGrid } from "../sim/grid";
 import { init } from "../sim/index";
-import { makeTestMap } from "../sim/testMap";
+import { FOUNDED_BY_KINGS, makeTestMap } from "../sim/testMap";
 import { loadMap } from "../scripts/hash";
 import { cellNames, phonologyWeights, PolityNames, polityOrigin, polityTitle, roman, type CityRecord } from "./names";
 
@@ -57,7 +57,7 @@ describe("place names on the Near East map", () => {
 describe("polity names on a run", () => {
   const map = makeTestMap();
   const grid = createGrid(map.width, map.height);
-  const sim = init(map, {}, 3);
+  const sim = init(map, FOUNDED_BY_KINGS, 3);
   const cells = cellNames(map.land, sim.state.culture, 3);
   // Each polity's capital right after the year it was born (the truth the event log must reproduce).
   const centerAtBirth = new Map<number, number>();

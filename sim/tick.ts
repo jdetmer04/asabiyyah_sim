@@ -11,6 +11,7 @@ import { fission } from "./rules/fission";
 import { herders, raidHarvest, raidShares, switching, takeovers } from "./rules/herders";
 import { growth, migration } from "./rules/population";
 import { computePower, founding, projectFields } from "./rules/power";
+import { overstretched } from "./rules/governors";
 import { production } from "./rules/production";
 import { settleVassals, vassals } from "./rules/vassals";
 import { warLosses } from "./rules/war";
@@ -43,7 +44,8 @@ export function tick(ctx: SimContext, config: SimConfig, log: EventLog): void {
     if (config.rule5) fission(ctx, config, log); // fission (Rule 5),
     if (config.pastoralists && config.takeovers) takeovers(ctx, config, log); // outsider takeovers,
     settlePolities(ctx, config, log, takenBy); // deaths and center moves,
-    settleVassals(ctx, config, log); //            their vassals freed,
+    overstretched(ctx, config, log); //            cities nobody can govern get kings,
+    settleVassals(ctx, config, log); //            vassals of the dead and of new vassals freed,
     if (config.warCost) warLosses(ctx, config); //  war losses in conquerors' heartlands
     founding(ctx, config, log); //                polity formation (Rule 3)
     if (config.pastoralists && config.raids) raidShares(ctx, config); //   raids on farmland next to herders

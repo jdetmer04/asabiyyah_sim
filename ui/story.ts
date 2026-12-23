@@ -74,6 +74,8 @@ function lastChange(c: CellInfo, o: StoryContext): string {
       return `${o.polity(ch.to)} claimed it, unruled until then, ${when}.`;
     case ChangeKind.Split:
       return `It broke away from ${o.polity(ch.from)} with ${o.polity(ch.to)} ${when}.`;
+    case ChangeKind.Spared:
+      return ch.from ? `It left ${o.polity(ch.from)} with a king of its own, of ${o.polity(ch.to)}, ${when}.` : `Beaten but not taken, it got a king of its own, of ${o.polity(ch.to)}, ${when}.`;
     case ChangeKind.Founded:
       return `${o.polity(ch.to)} was founded here ${when}.`;
     case ChangeKind.Lapsed:

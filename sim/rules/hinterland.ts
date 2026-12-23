@@ -151,3 +151,25 @@ export function hinterlandSurplus(map: WorldMap, grid: HexGrid, config: SimConfi
   for (let i = 0; i < out.length; i++) if (map.land[i]) out[i] = hinterlandAt(map, grid, config, S, owner, i, k);
   return out;
 }
+
+/**
+ * How far each cell's good land is hemmed in by poor (Carneiro's
+ * circumscription, towns.ts), 0..1: 1 - D3 / D1, where D1 is the mean labour
+ * the land could use within ~hinterlandKm and D3 within three times that.
+ * High in a valley between deserts or mountains, 0 on an even plain. Sea and
+ * desert count as empty land.
+ */
+export function hemmedIn(map: WorldMap, grid: HexGrid, config: SimConfig, L: Float32Array): Float32Array {
+  const nobody = new Uint8Array(L.length);
+  const near = kernel(grid, map.hexKm, config.hinterlandKm);
+  const far = kernel(grid, map.hexKm, 3 * config.hinterlandKm);
+  const total = (k: Kernel) => k.even.w.reduce((a, w) => a + w, 0);
+  const [wNear, wFar] = [total(near), total(far)];
+  const out = new Float32Array(L.length);
+  for (let i = 0; i < L.length; i++) {
+    if (!map.land[i] || L[i] <= 0) continue;
+    const local = hinterlandAt(map, grid, config, L, nobody, i, near) / wNear;
+    if (local > 0) out[i] = Math.max(0, 1 - hinterlandAt(map, grid, config, L, nobody, i, far) / wFar / local);
+  }
+  return out;
+}

@@ -79,6 +79,9 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
       case ChangeKind.Annexed:
         why = `${polityRef(ch.to)} annexed its vassal ${polityRef(ch.from)}: its administration reaches there with ${fmt(ch.pi)}× the strength needed to rule it directly.`;
         break;
+      case ChangeKind.Spared:
+        why = `${ch.from ? `It left ${polityRef(ch.from)}` : "Nobody ruled it; it got a king"} under ${polityRef(ch.to)}, vassal of ${polityRef(ch.pi)}: a city can be ruled directly only with a governor, and ${fmt(ch.vs)} ${ch.vs === 1 ? "city was" : "cities were"} all the state that beat or held it could govern.`;
+        break;
       case ChangeKind.Founded:
         why =
           ch.pi > ch.vs
@@ -96,8 +99,8 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
       ? `held by ${swatch(city.holder)}${city.isCapital ? " (its capital)" : ""}`
       : `unclaimed${city.urban < 100 ? ": a ruin" : ""}`;
     out.push(
-      `<p><b>${cityRef(city.id, city.cell)}</b>, a city founded year ${city.foundedYear} as the capital of ${swatch(city.foundedBy)}; ${status}. ` +
-        `${fmtBig(city.urban + city.residents)} people${city.residents >= 1 ? ` (${fmtBig(city.residents)} of them farmers living behind its walls)` : ""}${city.walls > 0.01 ? `, walls ${city.walls.toFixed(2)}` : ", no walls"}, fed by tribute of ${fmt(city.tribute)} food a year from ${city.catchmentCells} cells ` +
+      `<p><b>${cityRef(city.id, city.cell)}</b>, ${city.foundedBy ? `a city founded year ${city.foundedYear} as the capital of ${swatch(city.foundedBy)}` : `a town gathered in year ${city.foundedYear} around a shrine and market`}; ${status}. ` +
+        `${fmtBig(city.urban + city.residents)} people${city.residents >= 1 ? ` (${fmtBig(city.residents)} of them farmers living behind its walls)` : ""}${city.walls > 0.01 ? `, walls ${city.walls.toFixed(2)}` : ", no walls"}, fed by ${city.holder ? "tribute" : "offerings"} of ${fmt(city.tribute)} food a year from ${city.catchmentCells} cells ` +
         `<span class="muted">(it tends toward ${fmtBig(city.tribute / o.foodPerPerson)} people fed by tribute)</span>.</p>`,
     );
   } else if (c.feeds) {
@@ -105,6 +108,8 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
   }
 
   if (c.city?.memory !== undefined) out.push(`<p>City memory: <b>${c.city.memory.toFixed(2)}</b> <span class="muted">(institutions built under its state; as a capital it sets the state's reach)</span>.</p>`);
+  if (city && !city.holder && city.kingChance !== undefined)
+    out.push(`<p>Nobody rules it. Chance of a king: <b>${(100 * city.kingChance).toFixed(2)}%</b> a year <span class="muted">(crowded land with nowhere to go, war, institutions a king can take over, and most of all states taking its villages)</span>.</p>`);
   const ly = c.layers;
   const parts = [
     ly.cold !== null && ly.cold < 0.995 ? `×${ly.cold.toFixed(2)} for a cold season` : "",
@@ -175,6 +180,7 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
         `<p>Power ${fmt(power)} = surplus ${fmt(b.surplus)} × cohesion ${b.cohesion.toFixed(3)} × extraction τ ${b.extraction}.` +
         (p.overlord ? ` It is a vassal of ${swatch(p.overlord)} since year ${p.vassalSince}: hold ${fmt(p.hold ?? 0)} (1 = even odds of submitting), how foreign ${fmt(p.foreign ?? 0)} (0–1).` : "") +
         (p.vassals.length ? ` Overlord of ${p.vassals.length} vassal${p.vassals.length > 1 ? "s" : ""}.` : "") +
+        (p.cities.limit !== null ? ` It rules ${p.cities.held} of at most ${p.cities.limit} cities it can govern.` : "") +
         (p.temper !== undefined ? ` Its ruler came to the throne in year ${p.crowned}; temper ${fmt(p.temper)} (0 = average, + = forceful).` : "") +
         (p.warDebt > 1 ? ` Its heartland still owes ${fmtBig(p.warDebt)} cohesive people in war losses.` : "") +
         ` <span class="muted">Cohesion is asabiyya weighted by surplus (plain mean ${b.meanAsabiyya.toFixed(3)}); its best 10% of cells give ${(100 * b.topDecileShare).toFixed(0)}% of its power.</span></p>`,

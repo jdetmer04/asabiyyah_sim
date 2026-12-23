@@ -2,6 +2,7 @@ import { hexScale, type SimConfig } from "../config";
 import type { EventLog } from "../events";
 import { ChangeKind, recordChange, type SimContext } from "../state";
 import { resistance } from "./asabiyya";
+import { governed, governLimit, room, spare } from "./governors";
 import { CENTER_LOSS_PENALTY, MICROSTATE_CELLS } from "../constants";
 
 /**
@@ -20,6 +21,8 @@ import { CENTER_LOSS_PENALTY, MICROSTATE_CELLS } from "../constants";
  *   A city taken by conquest is sacked: it loses sackLoss of its people and
  *   sackWallLoss of its walls.
  * - An overlord's protection raises it for a vassal's cells by `vassalGuard` (vassals.ts).
+ * - With `governors`, a state takes only as many cities as it can govern; one it
+ *   beats beyond that keeps a king of its own, as a vassal (governors.ts).
  * - With warCost, each conquest adds its price to the conqueror's war debt,
  *   paid by its heartland in warLosses() (war.ts).
  *
@@ -34,8 +37,24 @@ export function allegiance(ctx: SimContext, config: SimConfig, log: EventLog): I
   const n = owner.length;
   const takenBy = new Int32Array(polities.length + 1);
 
-  const { change, year, walls, urban, cityAt } = ctx.state;
+  const { change, year, walls, urban, cityAt, catchment, cities } = ctx.state;
   const next = owner.slice();
+  // Governors: cities each state still has room for; one beaten beyond that keeps a king of its own.
+  const left = governed(config) ? room(ctx, config) : null;
+  const beaten = new Map<number, number>();
+  /** Whether k takes cell j, which it beats. Land goes with the city it feeds: without a governor for that city, k gets neither. */
+  const takes = (j: number, k: number): boolean => {
+    if (!left) return true;
+    const c = cityAt[j] || catchment[j];
+    const seat = c ? cities[c - 1].cell : -1;
+    if (seat < 0 || owner[seat] === k || cityAt[seat] !== c) return true;
+    if (left[k] > 0) {
+      if (seat === j) left[k]--;
+      return true;
+    }
+    if (seat === j || (!owner[seat] && atGates(ctx, config, j, seat))) beaten.set(seat, k);
+    return false;
+  };
   for (let j = 0; j < n; j++) {
     const k = bestK[j];
     if (k === 0 || !map.land[j]) continue;
@@ -43,11 +62,11 @@ export function allegiance(ctx: SimContext, config: SimConfig, log: EventLog): I
     if (cur === 0) {
       if (Ymax[j] <= 0) continue;
       const R = resistance(ctx, config, j);
-      if (bestPi[j] > (1 + wallTerm(ctx, config, j)) * R) {
+      if (bestPi[j] > (1 + wallTerm(ctx, config, j)) * R && takes(j, k)) {
         next[j] = k;
         recordChange(change, j, year, ChangeKind.Claimed, 0, bestPi[j], R, walls[j]);
       }
-    } else if (bestPi[j] > (1 + config.hysteresis + wallTerm(ctx, config, j) + guardTerm(ctx, config, cur)) * proj[j]) {
+    } else if (bestPi[j] > (1 + config.hysteresis + wallTerm(ctx, config, j) + guardTerm(ctx, config, cur)) * proj[j] && takes(j, k)) {
       next[j] = k;
       // War losses (war.ts): the defender's strength in cohesive people, owed by k's heartland.
       if (config.warCost && config.resistancePerPerson > 0) {
@@ -68,7 +87,18 @@ export function allegiance(ctx: SimContext, config: SimConfig, log: EventLog): I
     }
   }
   owner.set(next);
+  for (const [seat, k] of beaten) spare(ctx, config, log, seat, k, governLimit(ctx, config, polities[k - 1]));
   return takenBy;
+}
+
+/**
+ * Would the state that beats free town `seat`'s village j beat the town too? Its power fades on
+ * the way to the gates as the town's own does on the way out (townHold), which saves a search.
+ */
+function atGates(ctx: SimContext, config: SimConfig, j: number, seat: number): boolean {
+  const hold = ctx.state.townHold;
+  if (!hold || !(hold[seat] > 0)) return true;
+  return (ctx.scratch.bestPi[j] * hold[j]) / hold[seat] > (1 + wallTerm(ctx, config, seat)) * resistance(ctx, config, seat);
 }
 
 /** Cities smaller than this are sacked without an event. */

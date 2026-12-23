@@ -2,6 +2,7 @@ import type { SimConfig } from "../config";
 import type { EventLog } from "../events";
 import { ChangeKind, recordChange, type Polity, type SimContext } from "../state";
 import { cultureDistance } from "./culture";
+import { citiesHeld, governed, governLimit } from "./governors";
 import { polityMemory, polityReachKm } from "./hinterland";
 import { COST_UNIT_KM } from "./movement";
 import { costSearch } from "./search";
@@ -48,10 +49,11 @@ const ODDS_CUTOFF = 4;
  *   its overlord's by the border hysteresis (1 + h).
  * - Only free states are overlords: a king who submits releases his vassals.
  * - A vassal is annexed (ruled directly from then on) after annexYears /
- *   (1 + rebellions) years, if it borders its overlord's own land and he could
+ *   (1 + rebellions) years, if (with `governors`) there is room for its cities, it borders its overlord's own land and he could
  *   govern it, Power_k exp(-d / lambda_k) >= B_k(v): the reach of any province.
- * States that share an overlord, and the overlord himself, don't take each
- * other's land (projectFields), and outsiders must beat a vassal by
+ * An overlord and his vassals don't take each other's land (projectFields). Nor do
+ * two vassals of one overlord, unless `vassalFeuds` is on: Umma and Lagash fought for
+ * generations over a border that Mesilim of Kish, their hegemon, had drawn. Outsiders must beat a vassal by
  * `vassalGuard` more (allegiance).
  *
  * All holds are read on one snapshot; then states choose in order of falling
@@ -140,6 +142,8 @@ export function vassals(ctx: SimContext, config: SimConfig, log: EventLog): void
     });
   }
 
+  // Governors: annexing takes room for the vassal's cities.
+  const held = governed(config) ? citiesHeld(ctx) : null;
   const order = living.slice().sort((a, b) => b.power - a.power || a.id - b.id);
   const decide = 1 - Math.exp(-dt / DECISION_YEARS);
   /** The chance this pass of the choice that hold `h` over the even-odds point speaks for. */
@@ -188,6 +192,10 @@ export function vassals(ctx: SimContext, config: SimConfig, log: EventLog): void
       }
     }
     if (!borders) return;
+    if (held) {
+      if (held[k.id] + held[v.id] > governLimit(ctx, config, k)) return;
+      held[k.id] += held[v.id];
+    }
     for (const i of cells) {
       owner[i] = k.id;
       recordChange(s.change, i, year, ChangeKind.Annexed, v.id, g, 1);
@@ -200,7 +208,7 @@ export function vassals(ctx: SimContext, config: SimConfig, log: EventLog): void
   }
 }
 
-/** After deaths are settled in a field pass (settlePolities): the dead owe nobody, and a dead overlord's vassals are free. */
+/** After deaths are settled in a field pass (settlePolities): the dead owe nobody, and the vassals of a dead overlord, or of one who submitted this pass (governors.ts), are free. */
 export function settleVassals(ctx: SimContext, config: SimConfig, log: EventLog): void {
   if (!config.vassals) return;
   const { polities } = ctx.state;
@@ -208,7 +216,7 @@ export function settleVassals(ctx: SimContext, config: SimConfig, log: EventLog)
   for (const p of polities) {
     if (!p.overlord) continue;
     if (p.deathYear !== null) clearOverlord(p);
-    else if (polities[p.overlord - 1].deathYear !== null) free(ctx, p, "fell", log, peopleOf);
+    else if (polities[p.overlord - 1].deathYear !== null || polities[p.overlord - 1].overlord) free(ctx, p, "fell", log, peopleOf);
   }
 }
 
@@ -254,6 +262,12 @@ export function armyReachOf(ctx: SimContext, config: SimConfig, k: Polity): numb
 /** The bloc polity k belongs to: its overlord's id, or its own if it is free. */
 export function blocOf(polities: readonly Polity[], k: number): number {
   return k ? (polities[k - 1].overlord ?? k) : 0;
+}
+
+/** Whether k may not take o's land (0 = nobody's): peace within a bloc, except, with `feuds`, between two vassals of one overlord. */
+export function atPeace(polities: readonly Polity[], k: number, o: number, feuds: boolean): boolean {
+  if (!o || blocOf(polities, k) !== blocOf(polities, o)) return false;
+  return !(feuds && k !== o && polities[k - 1].overlord && polities[o - 1].overlord);
 }
 
 /** A standard normal draw (Box-Muller, two numbers from the sim's Rng). */

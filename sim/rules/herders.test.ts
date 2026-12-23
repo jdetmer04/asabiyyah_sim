@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../config";
 import { init } from "../index";
-import { makeTestMap } from "../testMap";
+import { FOUNDED_BY_KINGS, makeTestMap } from "../testMap";
 import { capacityPerLabor } from "./production";
 
 /** Herders in a static world: no yearly harvests or devastation, and no other Phase 3 rule unless a test turns it on. */
@@ -117,7 +117,7 @@ describe("herders (Phase 3 step 1)", () => {
 
   it("takeovers found polities whose parent is the old owner; a whole takeover keeps the capital", () => {
     const map = makeTestMap(32, 24);
-    const sim = init(map, { ...STATIC, harvests: true, devastation: true, switching: true, outerFrontier: true, raids: true, takeovers: true }, 5);
+    const sim = init(map, { ...STATIC, ...FOUNDED_BY_KINGS, harvests: true, devastation: true, switching: true, outerFrontier: true, raids: true, takeovers: true }, 5);
     sim.step(600);
     const taken = sim.events.filter((e) => e.type === "takeover");
     expect(taken.length).toBeGreaterThan(0);

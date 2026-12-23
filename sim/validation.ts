@@ -349,6 +349,8 @@ export class RunRecorder {
     if (!this.heavyTiles.length) this.findHeavyTiles(sim);
     const nPol = polities.length + 1;
     const corePop = new Float64Array(nPol);
+    const townPop: number[] = [];
+    const { catchment } = sim.state;
     const egyptPop = new Float64Array(nPol);
     let egyptTotal = 0;
     const pop = new Float64Array(nPol);
@@ -385,6 +387,8 @@ export class RunRecorder {
       if (core[i]) {
         coreTotal += P[i];
         corePop[k] += P[i];
+        // A town nobody rules is a city-state too (towns.ts).
+        if (!k && sim.config.towns && catchment[i]) townPop[catchment[i]] = (townPop[catchment[i]] ?? 0) + P[i];
       }
       if (egypt[i]) {
         egyptTotal += P[i];
@@ -408,7 +412,7 @@ export class RunRecorder {
     const popBloc = byBloc(pop);
     if (vassalState) this.sampleVassals(sim, pop, popBloc, total);
     let coreLargest = 0;
-    let coreSignificant = 0;
+    let coreSignificant = coreTotal > 0 ? townPop.filter((x) => x / coreTotal >= 0.05).length : 0;
     let largest = 0;
     let egyptLargest = 0;
     let coreLeader = 0;

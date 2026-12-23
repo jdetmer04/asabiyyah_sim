@@ -63,6 +63,9 @@ const root = new URL("..", import.meta.url);
 export const ABLATIONS: { name: string; what: string; tier: "doubt" | "adopted" | "given"; config: Partial<SimConfig> }[] = [
   { name: "baseline", what: "everything on", tier: "doubt", config: {} },
   { name: "with raid walls", what: "walls raise their catchment's defence against raids (under test, off by default)", tier: "doubt", config: { raidWalls: true } },
+  { name: "no towns", what: "a king founds a state wherever enough surplus is in reach, and his seat becomes a city (before Dec 22)", tier: "adopted", config: { towns: false } },
+  { name: "governors", what: "a state rules only as many cities as its know-how can govern; others it beats keep kings, as vassals (under test, off by default)", tier: "doubt", config: { governors: true } },
+  { name: "vassal feuds", what: "vassals of one overlord may take each other's land (under test, off by default)", tier: "doubt", config: { vassalFeuds: true } },
   { name: "no vassals", what: "outmatched states are eaten cell by cell instead of submitting to an overlord", tier: "adopted", config: { vassals: false } },
   { name: "no land pressure", what: "founding and tribute read all surplus, however sparse the land", tier: "adopted", config: { landPressure: false } },
   { name: "no city memory", what: "every polity has the full administrative reach from year 0", tier: "adopted", config: { cityMemory: false } },

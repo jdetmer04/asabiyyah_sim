@@ -33,6 +33,37 @@ export const CAPITAL_SHARE = 0.15;
 /** M: how many times bigger than the capital a fully foreign conquered city must be to become the capital (same culture: 1.25, CAPITAL_MOVE_MARGIN). */
 export const CAPITAL_MOVE_FOREIGN = 10;
 
+/** Towns (towns.ts): villages this many haulKm of travel away (5% of their offering would arrive) give to nobody. */
+export const TOWN_REACH = 3;
+
+/** Towns standing at the start were founded over about this many years before it. */
+export const OPENING_YEARS = 1000;
+
+/** A gathering place founds a town once its villages' offerings could feed this many people, and is abandoned below TOWN_ABANDON_MIN: early centres could be a few hectares. */
+export const TOWN_FOUND_MIN = 300;
+export const TOWN_ABANDON_MIN = 200;
+
+/** Yearly chance that a town losing its land to a state gets a king of its own: a war leader is chosen in an emergency, within a decade or so. */
+export const KING_NEXT_DOOR = 0.1;
+
+/** Share of its villages' surplus a town must have lost to states for the full KING_NEXT_DOOR; less loss, less alarm, in proportion. */
+export const KING_ALARM = 1 / 3;
+
+/** Most know-how a town learns by itself: running a town isn't running a country. The rest takes a state, or contact with one. */
+export const TOWN_MEMORY_MAX = 0.3;
+
+/** Cities a state can govern grow with its know-how to this power: the first governor is hard, the tenth comes with an office for governors. */
+export const GOVERNOR_SHAPE = 2;
+
+/** A state with more cities than it can govern loses one about this often (years). */
+export const GOVERNOR_LOSS_YEARS = 10;
+
+/** Yearly chance that a town at twice the size its institutions can hold together splits. */
+export const SPLIT_RATE = 0.02;
+
+/** Share of its know-how a town loses when it splits. */
+export const SPLIT_MEMORY_LOSS = 0.5;
+
 /** River crossing cost multiplier when the searching polity holds both banks. */
 export const OWNED_RIVER_FACTOR = 0.1;
 

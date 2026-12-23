@@ -17,23 +17,25 @@
  * Dec 22, afternoon: all four re-pinned: a big river costs 40 km to cross, as crossing by boat already did, and a rival suitor no longer keeps a vassal from breaking free.
  * Dec 22, evening: all four re-pinned: canals water a cell's floodplain (new map layers floor and floodplain) instead of being cut by its mean slope, and irrigation was recalibrated on Butzer's Egypt.
  * Dec 22, evening: pins 1 and 2 re-pinned for sacks that burn half a city's memory; pins 3 and 4 have no sacks (no cities, no walls) and kept their hashes.
+ * Dec 22, night: pins 1 and 2 re-pinned for towns before kings on by default, with a fuller, slower-growing start. Pins 3 and 4 keep the old
+ * founding (towns: false and the old start) so that path stays covered, and kept their hashes.
  */
 import { describe, expect, it } from "vitest";
 import { init, type SimConfig } from "../sim/index";
 import { hashSim, loadMap } from "../scripts/hash";
 
 const PINS: { map: string; seed: number; years: number; config: Partial<SimConfig>; hash: string }[] = [
-  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "6b59922e43e59a34" },
-  { map: "near_east", seed: 3, years: 300, config: {}, hash: "69770dfc220a8fdb" },
+  { map: "mesopotamia", seed: 7, years: 600, config: {}, hash: "6ec77d304d55a8c7" },
+  { map: "near_east", seed: 3, years: 300, config: {}, hash: "a1bb0980f9e318da" },
   // The code paths ablations run: every switch off but Rule 5, and cities without walls, persistence or nucleation.
   {
     map: "near_east",
     seed: 3,
     years: 300,
-    config: { culture: false, cultureFrontier: false, cities: false, warCost: false, marsh: false, oasis: false, playa: false, windAssistRef: 0, harvests: false, devastation: false, pastoralists: false, thermal: false, forest: false, fishing: false, vassals: false },
+    config: { towns: false, initialPopFraction: 0.1, growthRate: 0.02, culture: false, cultureFrontier: false, cities: false, warCost: false, marsh: false, oasis: false, playa: false, windAssistRef: 0, harvests: false, devastation: false, pastoralists: false, thermal: false, forest: false, fishing: false, vassals: false },
     hash: "17d08e8982b25d1c",
   },
-  { map: "mesopotamia", seed: 7, years: 400, config: { walls: false, cityPersistence: false, nucleation: false }, hash: "e1c3a8df94c6c75d" },
+  { map: "mesopotamia", seed: 7, years: 400, config: { towns: false, initialPopFraction: 0.1, growthRate: 0.02, walls: false, cityPersistence: false, nucleation: false }, hash: "e1c3a8df94c6c75d" },
 ];
 
 describe("pinned state hashes", () => {

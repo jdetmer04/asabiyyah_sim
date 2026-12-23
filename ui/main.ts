@@ -218,6 +218,10 @@ function showCities(f: Fields): void {
     const size = Math.max(4, Math.min(30, 3 * Math.sqrt(u / 300)));
     m.el.style.width = m.el.style.height = `${size.toFixed(1)}px`;
     m.el.classList.toggle("capital", capitals.has(c));
+    // A town nobody rules: an open ring (ruled cities are filled).
+    const free = f.owner[c] === 0;
+    m.el.classList.toggle("free", free);
+    m.el.title = free ? "A town nobody rules" : "";
     m.people = u;
     m.size = size;
     m.label.textContent = names.cell(c);
@@ -618,6 +622,8 @@ function headline(e: SimEvent): boolean {
     case "submitted":
     case "freed":
       return e.people >= BIG_VASSAL;
+    case "townSplit":
+      return e.left >= BIG_SACK_LOST;
     default:
       return false; // births and deaths of big states come as titles and obituaries
   }
@@ -656,6 +662,8 @@ function eventText(e: SimEvent): string {
     case "founded":
       return `${swatch(e.polity)} founded at ${place(e.center)}`;
     case "split":
+      if (e.cause === "governor") return `A governor of ${swatch(e.parent)} made himself king: ${swatch(e.polity)}`;
+      if (e.cause === "spared") return `${swatch(e.parent)} lost ${swatch(e.polity)}, which kept a king of its own`;
       return `${swatch(e.polity)} revolted from ${swatch(e.parent)} (${e.cells.length} cells)`;
     case "absorbed":
       return e.annexed ? `${swatch(e.by)} annexed its vassal ${swatch(e.polity)}` : `${swatch(e.polity)} absorbed by ${swatch(e.by)}`;
@@ -676,6 +684,8 @@ function eventText(e: SimEvent): string {
       return e.whole
         ? `Outsiders took over ${swatch(e.parent)}: a new dynasty, ${swatch(e.polity)}`
         : `Outsiders took ${e.cells} cells of ${swatch(e.parent)} and founded ${swatch(e.polity)}`;
+    case "townSplit":
+      return `The town of ${place(e.center)} quarrelled and split: ${fmtBig(e.left)} people ${e.daughter >= 0 ? `left for ${place(e.daughter)}` : "went back to their villages"}`;
   }
 }
 

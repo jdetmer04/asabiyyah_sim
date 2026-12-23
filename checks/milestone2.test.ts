@@ -10,7 +10,7 @@ import { capacityPerLabor } from "../sim/rules/production";
 import { loadMap } from "../scripts/hash";
 
 /** Milestone 2 tests Rules 1-2 in a static world: no yearly harvests or devastation. */
-const STATIC = { harvests: false, devastation: false };
+const STATIC = { harvests: false, devastation: false, growthRate: 0.02 }; // at the default 0.7% people settle lower, and later: losses heal slower
 
 const map = loadMap("mesopotamia");
 

@@ -454,6 +454,10 @@ body.painting canvas {
   text-shadow: 0 0 3px #000, 0 0 2px #000;
   pointer-events: none;
 }
+.city.free {
+  background: #ffffff30;
+  border: 2px solid #f4e9c8;
+}
 .city-label.capital {
   color: #ffd24a;
   font-weight: 600;

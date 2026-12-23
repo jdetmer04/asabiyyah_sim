@@ -4,9 +4,10 @@ import type { EventLog } from "../events";
 import { nucleationShare } from "./nucleation";
 import { moveCapitals } from "./persistence";
 import { memoryPull } from "./hinterland";
+import { towns } from "./towns";
 import { collectTribute, type Dest } from "./tribute";
 import { buildWalls } from "./walls";
-import { FOOD_PER_PERSON, URBAN_GROWTH } from "../constants";
+import { FOOD_PER_PERSON, TOWN_ABANDON_MIN, TOWN_MEMORY_MAX, URBAN_GROWTH } from "../constants";
 
 /**
  * Cities (docs/cities-design.md): cities are where surplus goes. One field
@@ -48,6 +49,7 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
     if (city.abandonedYear !== null) continue;
     city.holder = owner[city.cell];
     if (city.holder) (held[city.holder] ??= []).push(city.id);
+    if (city.holder && city.kingChance !== undefined) delete city.kingChance; // it has known a king
   }
 
   const cellsHeld = new Int32Array(polities.length + 1);
@@ -78,6 +80,14 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
     for (const d of dests) if (d.cityId) fed.push(d);
   }
 
+  // Towns nobody rules: villages' offerings, splits and new towns.
+  if (config.towns)
+    for (const d of towns(ctx, config, log)) {
+      d.farmers = d.residents;
+      d.residents *= config.walls ? nucleationShare(config, d.cells ? d.threat / d.cells : 0) : 0;
+      fed.push(d);
+    }
+
   // Urban people relax toward T / c; walls follow tribute and insecurity.
   const relax = 1 - Math.exp(-URBAN_GROWTH * config.fieldInterval);
   // Farmers move into town at once when war comes, and leave at once when it passes.
@@ -87,6 +97,7 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
   for (const city of s.cities) {
     if (city.abandonedYear !== null) continue;
     const d = byCity.get(city.id);
+    if (!d && config.towns && !city.holder) continue; // a town founded this pass gathers from the next
     city.tribute = d?.tribute ?? 0;
     const target = city.tribute / c;
     urban[city.cell] += (target - urban[city.cell]) * relax;
@@ -94,12 +105,15 @@ export function cities(ctx: SimContext, config: SimConfig, log: EventLog): void 
       const G = city.memory ?? 0;
       const holder = city.holder ? polities[city.holder - 1] : null;
       // Memory only rises: from its own state's power, and from stronger cities, slower with distance.
-      const own = holder && holder.center === city.cell ? Math.min(1, holder.power / config.memoryFullPower) - G : 0;
+      // A town nobody rules learns from its own size, by the same measure.
+      const strength = holder ? (holder.center === city.cell ? holder.power : 0) : config.towns ? city.tribute : 0;
+      const own = strength > 0 ? Math.min(holder ? 1 : TOWN_MEMORY_MAX, strength / config.memoryFullPower) - G : 0;
       city.memory = G + Math.max(own, memoryPull(ctx, config, city.cell, G), 0) * (1 - Math.exp(-config.fieldInterval / config.memoryYears));
     }
     residents[city.cell] = d?.residents ?? 0;
     // A city that has shrunk below cityAbandonMin and can't grow back is abandoned: its people farm again.
-    if (citySize(s, city.cell) < config.cityAbandonMin && target < config.cityAbandonMin) {
+    const least = config.towns && !city.holder ? TOWN_ABANDON_MIN : config.cityAbandonMin;
+    if (citySize(s, city.cell) < least && target < least) {
       residents[city.cell] = 0;
       P[city.cell] += urban[city.cell];
       urban[city.cell] = 0;

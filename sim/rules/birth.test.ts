@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../config";
 import { init } from "../index";
-import { makeTestMap } from "../testMap";
+import { FOUNDED_BY_KINGS, makeTestMap } from "../testMap";
 import { pressureShare } from "./production";
 
 describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", () => {
@@ -16,7 +16,7 @@ describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", ()
   it("a shorter food haul feeds cities less, and off it tribute follows the reach", () => {
     const map = makeTestMap(32, 24);
     const urban = (config: object) => {
-      const sim = init(map, config, 5);
+      const sim = init(map, { ...FOUNDED_BY_KINGS, ...config }, 5);
       sim.step(400);
       return sim.state.urban.reduce((a, b) => a + b, 0);
     };
@@ -42,7 +42,7 @@ describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", ()
 
   it("a sack burns sackMemoryLoss of a city's memory", () => {
     const worst = (sackMemoryLoss: number) => {
-      const sim = init(makeTestMap(32, 24), { memoryYears: 50, memoryFullPower: 200, sackMemoryLoss }, 5);
+      const sim = init(makeTestMap(32, 24), { ...FOUNDED_BY_KINGS, memoryYears: 50, memoryFullPower: 200, sackMemoryLoss }, 5);
       const seen = new Map<number, number>();
       let least = 1;
       for (let t = 0; t < 240; t++) {
@@ -59,9 +59,10 @@ describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", ()
     expect(worst(0.5)).toBeLessThan(0.7);
   });
 
+  // Without towns: a town that splits also loses know-how (towns.test.ts).
   it("memory reaches far cities later, not weaker, and never falls without sacks", () => {
     const map = makeTestMap(32, 24);
-    const sim = init(map, { sackMemoryLoss: 0, memoryYears: 50, memoryFullPower: 200, memoryContactKm: 100 }, 5);
+    const sim = init(map, { ...FOUNDED_BY_KINGS, sackMemoryLoss: 0, memoryYears: 50, memoryFullPower: 200, memoryContactKm: 100 }, 5);
     const seen = new Map<number, number>();
     for (let t = 0; t < 120; t++) {
       sim.step(10);
@@ -87,8 +88,8 @@ describe("the birth of cities (docs/urbanization-design.md, Founding sweep)", ()
 
   it("land pressure holds founding back on sparse land", () => {
     const map = makeTestMap(32, 24);
-    const off = init(map, { landPressure: false }, 5);
-    const on = init(map, { landPressure: true }, 5);
+    const off = init(map, { ...FOUNDED_BY_KINGS, landPressure: false }, 5);
+    const on = init(map, { ...FOUNDED_BY_KINGS, landPressure: true }, 5);
     const first = (s: typeof on) => {
       while (s.state.polities.length === 0 && s.year < 1000) s.step(5);
       return s.year;

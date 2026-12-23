@@ -13,6 +13,7 @@ import { tick } from "./tick";
 import { applyCanals } from "./rules/canals";
 import { EXTRACTION_RATE } from "./constants";
 import { capacityPerLabor, coastKm, pressureShare, thermalFactor } from "./rules/production";
+import { citiesHeld, governed, governLimit } from "./rules/governors";
 import { polityReachKm } from "./rules/hinterland";
 import type { HexGrid } from "./grid";
 
@@ -102,7 +103,7 @@ export interface CellInfo {
   /** Cultural distance to the owner's capital (0 if unowned) */
   cultureToCapital: number;
   /** The owning polity, if any */
-  polity: (Polity & { cells: number; population: number; breakdown: PowerBreakdown; warDebt: number; /** Ids of the states that pay it tribute */ vassals: number[] }) | null;
+  polity: (Polity & { cells: number; population: number; breakdown: PowerBreakdown; warDebt: number; /** Ids of the states that pay it tribute */ vassals: number[]; /** Cities it rules directly, and how many it can (null with governors off) */ cities: { held: number; limit: number | null } }) | null;
   /** The last change of hands, or null if the cell never changed hands */
   change: CellChange | null;
   /** The city on this cell, if any */
@@ -245,7 +246,7 @@ export function init(map: WorldMap, config: Partial<SimConfig> = {}, seed = 1): 
         culture: s.culture.map((c) => c[cell]),
         frontier: frontierStrength(map, grid, ctx.statics.Ymax, s.owner, s.culture, cfg, cell, cfg.pastoralists && s.herders ? { P: s.P, H: s.herders } : undefined),
         cultureToCapital: s.owner[cell] ? cultureDistance(s.culture, cell, s.polities[s.owner[cell] - 1].center) : 0,
-        polity: polityInfo(s, s.owner[cell]),
+        polity: polityInfo(ctx, cfg, s.owner[cell]),
         change: cellChange(s, cell),
         city: cityInfo(s, s.cityAt[cell]),
         feeds: cityInfo(s, s.catchment[cell]),
@@ -270,8 +271,9 @@ function layerInfo(map: WorldMap, grid: HexGrid, cfg: SimConfig, cell: number): 
   };
 }
 
-function polityInfo(s: DynamicState, id: number): CellInfo["polity"] {
+function polityInfo(ctx: SimContext, config: SimConfig, id: number): CellInfo["polity"] {
   if (id === 0) return null;
+  const s = ctx.state;
   let cells = 0;
   let population = 0;
   let surplus = 0;
@@ -297,7 +299,7 @@ function polityInfo(s: DynamicState, id: number): CellInfo["polity"] {
     meanAsabiyya: cells ? sumA / cells : 0,
     topDecileShare: raw > 0 ? top / raw : 0,
   };
-  return { ...s.polities[id - 1], cells, population, breakdown, warDebt: s.warDebt[id] ?? 0, vassals: s.polities.filter((p) => p.overlord === id && p.deathYear === null).map((p) => p.id) };
+  return { ...s.polities[id - 1], cells, population, breakdown, warDebt: s.warDebt[id] ?? 0, vassals: s.polities.filter((p) => p.overlord === id && p.deathYear === null).map((p) => p.id), cities: { held: citiesHeld(ctx)[id], limit: governed(config) ? governLimit(ctx, config, s.polities[id - 1]) : null } };
 }
 
 function harvestInfo(ctx: SimContext, cfg: SimConfig, cell: number): CellInfo["harvest"] {

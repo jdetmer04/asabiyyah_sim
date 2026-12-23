@@ -70,3 +70,9 @@ export function makeTestMap(width = 64, height = 48, seed = 1): WorldMap {
 
   return { width, height, hexKm: 10, elevation, rainfall, slope, land, riverFlow, vertexFlow, vertexDown };
 }
+
+/**
+ * Settings for tests that need states soon on the small test map, whose thin land makes kings of few
+ * towns: kings found states directly, as before `towns` (Dec 22), from a small, fast-growing population.
+ */
+export const FOUNDED_BY_KINGS = { towns: false, initialPopFraction: 0.1, growthRate: 0.02 };
