@@ -76,6 +76,12 @@ describe("governors take know-how (docs/birth-of-cities-design.md)", () => {
     expect(w.s.urban[w.other]).toBe(2000);
   });
 
+  it("the annexing cap never holds back conquest", () => {
+    const w = world(0.2, { governors: false, annexCap: true });
+    w.beat(w.other);
+    expect(w.s.owner[w.other]).toBe(1);
+  });
+
   it("land goes with its city: no governor, no villages, and a free town bows only when beaten at its gates", () => {
     const w = world(0.2);
     w.beat(w.other + 1); // a village of the rival's city
@@ -133,8 +139,10 @@ describe("governors take know-how (docs/birth-of-cities-design.md)", () => {
   });
 
   it("a vassal is annexed only when there is room for its cities", () => {
-    for (const [G, dies] of [[0.2, false], [1, true]] as const) {
-      const w = world(G, { rulerSpread: 0, rulerDoubt: 0.02, annexYears: 5 });
+    const cap = { governors: false, annexCap: true };
+    const neither = { governors: false, annexCap: false };
+    for (const [G, dies, change] of [[0.2, false, {}], [1, true, {}], [0.2, false, cap], [1, true, cap], [0.2, true, neither]] as const) {
+      const w = world(G, { rulerSpread: 0, rulerDoubt: 0.02, annexYears: 5, ...change });
       const v = w.s.polities[1];
       Object.assign(v, { overlord: 1, vassalSince: 0, foreign: 0 });
       for (const c of w.s.culture) c.fill(0);

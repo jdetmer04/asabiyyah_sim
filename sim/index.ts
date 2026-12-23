@@ -106,7 +106,7 @@ export interface CellInfo {
   /** Cultural distance to the owner's capital (0 if unowned) */
   cultureToCapital: number;
   /** The owning polity, if any */
-  polity: (Polity & { cells: number; population: number; breakdown: PowerBreakdown; warDebt: number; /** Ids of the states that pay it tribute */ vassals: number[]; /** Cities it rules directly, and how many it can (null with governors off) */ cities: { held: number; limit: number | null } }) | null;
+  polity: (Polity & { cells: number; population: number; breakdown: PowerBreakdown; warDebt: number; /** Ids of the states that pay it tribute */ vassals: number[]; /** Cities it rules directly, and how many it can (null without governors or annexCap) */ cities: { held: number; limit: number | null } }) | null;
   /** The last change of hands, or null if the cell never changed hands */
   change: CellChange | null;
   /** The city on this cell, if any */
@@ -315,7 +315,7 @@ function polityInfo(ctx: SimContext, config: SimConfig, id: number): CellInfo["p
     meanAsabiyya: cells ? sumA / cells : 0,
     topDecileShare: raw > 0 ? top / raw : 0,
   };
-  return { ...s.polities[id - 1], cells, population, breakdown, warDebt: s.warDebt[id] ?? 0, vassals: s.polities.filter((p) => p.overlord === id && p.deathYear === null).map((p) => p.id), cities: { held: citiesHeld(ctx)[id], limit: governed(config) ? governLimit(ctx, config, s.polities[id - 1]) : null } };
+  return { ...s.polities[id - 1], cells, population, breakdown, warDebt: s.warDebt[id] ?? 0, vassals: s.polities.filter((p) => p.overlord === id && p.deathYear === null).map((p) => p.id), cities: { held: citiesHeld(ctx)[id], limit: governed(config) || (config.annexCap && config.vassals && config.cities) ? governLimit(ctx, config, s.polities[id - 1]) : null } };
 }
 
 function harvestInfo(ctx: SimContext, cfg: SimConfig, cell: number): CellInfo["harvest"] {

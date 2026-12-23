@@ -119,10 +119,10 @@ describe("overlords and vassals", () => {
 
   describe("in a running sim", () => {
     const map = makeTestMap(48, 36, 7);
-    const run = () => init(map, { vassals: true }, 5);
+    const run = (change: Partial<SimConfig> = {}) => init(map, { vassals: true, ...change }, 5);
 
-    it("no vassals of vassals or of the dead, and no war within a bloc", () => {
-      const sim = run();
+    it.each([false, true])("no vassals of vassals or of the dead, and no war within a bloc but between vassals who may feud (%s)", (vassalFeuds) => {
+      const sim = run({ vassalFeuds });
       let seen = 0;
       for (let y = 0; y < 600; y += 5) {
         const before = sim.state.owner.slice();
@@ -139,6 +139,8 @@ describe("overlords and vassals", () => {
         for (let i = 0; i < owner.length; i++) {
           if (change.year[i] !== sim.year || change.kind[i] !== 2) continue; // conquered in this pass
           const [from, to] = [before[i], owner[i]];
+          const both = lord.get(from) !== from && lord.get(to) !== to; // two vassals
+          if (vassalFeuds && both) continue;
           if (lord.get(from) === lord.get(to)) expect(now.get(from)).not.toBe(now.get(to));
         }
       }

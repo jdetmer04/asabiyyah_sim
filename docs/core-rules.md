@@ -349,6 +349,8 @@ Fission: an owned cell revolts when its owner can no longer overawe it, that is 
 >
 > **Revised (Oct 22, 2026, Phase 3; Jack approved; `outerFrontier`).** Unfarmed land with herders (at least one person) counts as a neighbour, so a grazed desert edge is a frontier and empty desert still isn't. A pastoral cell (most people herd) facing a farming one is a full frontier at any cultural distance (first built as `livelihoodDistance`, since retired): the steppe–sown edge is a border between peoples. Tried first: the herders'-share difference times the distance, which raised cohesion slightly on most farmer borders (a disguised cut in δ). [pastoralists-design.md](pastoralists-design.md), section 6.1.
 >
+> **Revised (Dec 23, 2026; Jack approved; `peaceDulls`).** To a vassal, a border with its overlord or with another of his vassals is no frontier (f = 0 from it): he keeps the peace there, and a protected people loses cohesion. To the overlord it still is one, so annexing a vassal removes a frontier and slackens him; `annexCap` limits that. [decisions.md](decisions.md), "Asabiyya and fission".
+>
 > **Culture dynamics** (every field pass; `sim/rules/culture.ts`):
 > - **Start:** culture seeds spread over farmed land by terrain cost, blending near boundaries. Two kinds of seeds:
 >   - historical: ~20 coarse seeds in 10 families, in `tools/pipeline/corrections/cultures.json`;

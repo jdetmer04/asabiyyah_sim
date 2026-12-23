@@ -49,7 +49,7 @@ const ODDS_CUTOFF = 4;
  *   its overlord's by the border hysteresis (1 + h).
  * - Only free states are overlords: a king who submits releases his vassals.
  * - A vassal is annexed (ruled directly from then on) after annexYears /
- *   (1 + rebellions) years, if (with `governors`) there is room for its cities, it borders its overlord's own land and he could
+ *   (1 + rebellions) years, if (with `annexCap` or `governors`) he has governors for its cities, it borders its overlord's own land and he could
  *   govern it, Power_k exp(-d / lambda_k) >= B_k(v): the reach of any province.
  * An overlord and his vassals don't take each other's land (projectFields). Nor do
  * two vassals of one overlord, unless `vassalFeuds` is on: Umma and Lagash fought for
@@ -142,8 +142,8 @@ export function vassals(ctx: SimContext, config: SimConfig, log: EventLog): void
     });
   }
 
-  // Governors: annexing takes room for the vassal's cities.
-  const held = governed(config) ? citiesHeld(ctx) : null;
+  // Annexing takes a governor for each of the vassal's cities.
+  const held = (config.annexCap && config.cities) || governed(config) ? citiesHeld(ctx) : null;
   const order = living.slice().sort((a, b) => b.power - a.power || a.id - b.id);
   const decide = 1 - Math.exp(-dt / DECISION_YEARS);
   /** The chance this pass of the choice that hold `h` over the even-odds point speaks for. */

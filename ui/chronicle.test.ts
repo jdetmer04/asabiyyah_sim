@@ -54,7 +54,7 @@ describe("culture regions", () => {
 
 describe("chronicle on a Mesopotamia run", () => {
   const map = loadMap("mesopotamia");
-  const t = new Timeline(init(map, {}, 7));
+  const t = new Timeline(init(map, {}, 5));
   const regions = cultureRegions(map, createGrid(map.width, map.height), t.sim.statics.moveGraph);
   const born = (id: number) => t.sim.state.polities[id - 1].birthYear;
   const ch = new Chronicler(regions.cultures.length, map.hexKm, born);

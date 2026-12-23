@@ -186,7 +186,7 @@ export function explainHtml(c: CellInfo, o: ExplainOptions): string {
         `<p>Power ${fmt(power)} = surplus ${fmt(b.surplus)} × cohesion ${b.cohesion.toFixed(3)} × extraction τ ${b.extraction}.` +
         (p.overlord ? ` It is a vassal of ${swatch(p.overlord)} since year ${p.vassalSince}: hold ${fmt(p.hold ?? 0)} (1 = even odds of submitting), how foreign ${fmt(p.foreign ?? 0)} (0–1).` : "") +
         (p.vassals.length ? ` Overlord of ${p.vassals.length} vassal${p.vassals.length > 1 ? "s" : ""}.` : "") +
-        (p.cities.limit !== null ? ` It rules ${p.cities.held} of at most ${p.cities.limit} cities it can govern.` : "") +
+        (p.cities.limit !== null ? ` It rules ${p.cities.held} cit${p.cities.held === 1 ? "y" : "ies"} directly and has the know-how to govern ${p.cities.limit}${p.cities.held >= p.cities.limit ? ", so it can annex no more" : ""}.` : "") +
         (p.temper !== undefined ? ` Its ruler came to the throne in year ${p.crowned}; temper ${fmt(p.temper)} (0 = average, + = forceful).` : "") +
         (p.warDebt > 1 ? ` Its heartland still owes ${fmtBig(p.warDebt)} cohesive people in war losses.` : "") +
         ` <span class="muted">Cohesion is asabiyya weighted by surplus (plain mean ${b.meanAsabiyya.toFixed(3)}); its best 10% of cells give ${(100 * b.topDecileShare).toFixed(0)}% of its power.</span></p>`,
