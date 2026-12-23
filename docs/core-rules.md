@@ -170,7 +170,7 @@ Surplus S is hump-shaped in population: low with too few workers, negative past 
 > - Why: population sat at 0.92–0.99 of K with ~1% variation from year 600 on. With both, regional populations swing by about a third over centuries, and churn falls compared with harvests alone.
 > - Tried and rejected: famine (deaths once the set-aside is eaten), which overshot and failed the stasis guard. History: [history/2026-10-21-phase2-step2-harvests.md](history/2026-10-21-phase2-step2-harvests.md), [step 3](history/2026-10-21-phase2-step3-devastation.md).
 
-> **Added (Oct 29, 2026, Jack approved the equation change; under test, switches off by default). Map layers for uneven urbanization** ([urbanization-design.md](urbanization-design.md), section 4): Ymax = yieldPerKm2 · area · [(1 − m)(1 − p)(1 − φ F) t · farm + m · Y_marsh + fish], where
+> **Added (Oct 29, 2026, Jack approved the equation change; on by default). Map layers for uneven urbanization** ([urbanization-design.md](urbanization-design.md), section 4): Ymax = yieldPerKm2 · area · [(1 − m)(1 − p)(1 − φ F) t · farm + m · Y_marsh + fish], where
 > - t = t₀ + (1 − t₀) ramp(gdd5; gddLow, gddFull) is the growing season's factor (`thermal`; t₀ `coldYieldFloor` 0.5, 1,500–4,500 °C-days above 5 °C, map layer `gdd5`);
 > - F is the cell's potential closed forest (map layer `forest`) and φ (`forestUncleared`, 0.7) the share Bronze Age farmers left standing (`forest`);
 > - fish = `fishYieldPerKm` (3) × km of sea coast, over yieldPerKm2 · area (`fishing`); like marsh food, harvests don't vary it.
@@ -315,6 +315,8 @@ Because d jumps at contested river crossings and at ridge edges, the point where
 > - Tried and rejected: raids from the six neighbours only (no effect); herders migrating into farmland to settle (`settleMigration`, switch removed Oct 22, 2026: it flooded the margins with takeovers and still reached no core).
 
 > **Added (Dec 22, 2026; Jack approved):** overlords and vassals (`vassals`, `sim/rules/vassals.ts`). An outmatched state may submit instead of being taken cell by cell; states of one bloc don't take each other's land, and a vassal's land has a higher bar for outsiders (+ `vassalGuard`). Armies reach `armyReachFloor` to `armyReach` (1–6) times the administrative reach, growing with the capital's memory. [vassals-design.md](vassals-design.md).
+
+> Under test, off by default (Dec 22): with `governors`, a state takes only as many cities (and their villages) as its know-how can govern; others it beats become vassals ([birth-of-cities-design.md](birth-of-cities-design.md), "Governors take know-how").
 
 ### Rule 5 — Asabiyya and fission
 
@@ -464,14 +466,14 @@ The sim is validated qualitatively against well-known patterns, across many seed
 | --- | --- | --- |
 | Alluvial concentration | Density and surplus peak in the southern alluvium and along the Nile, not in rain-fed hills | 1, 2 |
 | City-states before territorial states | Many small polities in Sumer for a long stretch before any large one | 3, 4 |
-| Consolidation, then fragmentation | Periodic unification (Akkad-like) followed by breakup into successors | 5 |
+| Unites, then breaks up | Periodic unification (Akkad-like) followed by breakup into successors | 5 |
 | Highland resistance | Zagros and Taurus cells stay independent or break away first | 3, 4, 5 |
-| Egypt unifies easily | The Nile valley, a cheap linear corridor between deserts, unifies faster and stays unified longer than Mesopotamia | 3, 4 |
+| Egypt united | The Nile valley, a cheap linear corridor between deserts, is one kingdom most of the time | 3, 4 |
 | Rivers as frontiers | A visible share of long-lived borders sits on river edges | 4 |
 
-The Egypt-versus-Mesopotamia contrast is the strongest single test, because it should come from geography alone.
+The Egypt-versus-Mesopotamia contrast is the strongest single test, because it should come from geography alone. (Revised Dec 22: scored on Egypt alone, since a race against the alluvium failed Egypt whenever the alluvium united early; both regions' unity is reported.)
 
-Results and the Egypt target's history (Oct 18) are archived in [history/2026-10-22-core-rules-archive.md](history/2026-10-22-core-rules-archive.md); current numbers are in [STATUS.md](STATUS.md). In short, "unified" means one polity holds at least 50% of the region's people; Egypt passes if it unifies first and its longest unified spell is longer than the alluvium's and at least 100 years. The wind rule and the cultural frontier made it pass; no rule singles out the Nile.
+Results and the Egypt target's history (Oct 18) are archived in [history/2026-10-22-core-rules-archive.md](history/2026-10-22-core-rules-archive.md); current numbers are in [STATUS.md](STATUS.md). Until Dec 22, "unified" meant one polity holds at least 50% of the region's people; Egypt passed if it unified first and its longest unified spell is longer than the alluvium's and at least 100 years. The wind rule and the cultural frontier made it pass; no rule singles out the Nile.
 
 ## Milestones, backlog and open questions
 

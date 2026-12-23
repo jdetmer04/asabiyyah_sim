@@ -12,7 +12,7 @@ parameters (sim/paramTable.ts), so they stay sliders.
       forest = ramp(MI; 0.6, 1.1) x ramp(summer MI; 0.10, 0.25) x treeline
   with MI = rain / Thornthwaite PET over the year and summer MI the same over
   the three months of highest PET; treeline fades it from 2,000 m to 0 at
-  2,500 m. Calibrated by place (docs/urbanization-design.md, "As built"): closed at
+  2,500 m. Calibrated by place (docs/urbanization-design.md, section 4.2): closed at
   Rasht, Lankaran, Colchis, Trabzon, Zonguldak, Samsun and Kakheti; open on
   the Konya and Ankara plateaus, the Jezira, Yerevan, the Kura lowland, the
   Troad and the Zagros oak belt (open park woodland, which hindered

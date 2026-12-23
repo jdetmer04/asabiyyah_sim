@@ -2,7 +2,7 @@
 
 > Session log, not current: numbers are from this session (Near East, held-out seeds 13–36, 2,000 years, Phase 2 defaults). Current state: [../STATUS.md](../STATUS.md). Decisions: [../decisions.md](../decisions.md), "Map data" and "Production".
 
-Jack's brief: clean up the Near East map, starting from [../map-cleanup-notes.md](../map-cleanup-notes.md) (the Kavir's farmed playa, the missing Kur and empty Anshan, rain on the southern Iranian coast).
+Jack's brief: clean up the Near East map, starting from [2026-10-21-map-cleanup-notes.md](2026-10-21-map-cleanup-notes.md) (the Kavir's farmed playa, the missing Kur and empty Anshan, rain on the southern Iranian coast).
 
 ## What the notes got right and wrong
 

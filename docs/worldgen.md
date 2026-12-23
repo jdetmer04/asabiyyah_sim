@@ -1,6 +1,6 @@
 # World generation
 
-> **Status:** the pipeline is built and both maps (`mesopotamia`, `near_east`) are committed. Read this only when rebuilding or extending a map; section 10 is the short version of the conventions. Section 9 is the Near East checklist (built Oct 18).
+> **Status:** the pipeline is built and both maps (`mesopotamia`, `near_east`) are committed. Read this only when rebuilding or extending a map; section 10 is the short version of the conventions. Section 9 is the Near East checklist (built Oct 18); section 11 is what to check before a rebuild.
 
 How the hex map is built from real data, and what it takes to extend it, most
 importantly to the wider Near East box with the Nile (section 9). Design intent:
@@ -311,6 +311,7 @@ until the header length is stable, since offsets depend on it.
 | `windX`, `windY` | f32 | cells | prevailing wind, m/s, grid frame (x right, y down; optional) |
 | `gdd5` | f32 | cells | growing degree days above 5 °C per year (optional; `climate_layers.py`) |
 | `forest` | f32 | cells | potential closed-forest share 0..1 (optional) |
+| `ore` | f32 | cells | 1 = copper or tin found here (optional; `ores.py`, `corrections/ores.json`, from the GlobaLID database, CC BY 4.0) |
 | `offmapSteppe` | f32 | cells | km of full pasture beyond the map behind an edge cell (optional; `steppe_edges.json`) |
 
 Only `float32`, `int32`, `uint8` are supported (`DTYPES`; anything else is a
@@ -319,7 +320,7 @@ own buffer, and returns a `WorldMap` ([sim/map.ts](../sim/map.ts); `validateMap`
 checks lengths). It uses only `name`, `width`, `height`, `hexKm`, `landmarks` and
 `arrays`, plus `paintEdits` for the paint tool. It ignores unknown arrays and throws
 on any missing required one, including `lon` and `lat`, which `WorldMap` declares
-optional. `marsh`, `oasis`, `playa`, `runoffMm`, `runoffSlope`, `cataract`, `windX`, `windY`, `gdd5`, `forest`, `offmapSteppe`, `floor` and `floodplain` are read with an optional getter, so maps
+optional. `marsh`, `oasis`, `playa`, `runoffMm`, `runoffSlope`, `cataract`, `windX`, `windY`, `gdd5`, `forest`, `ore`, `offmapSteppe`, `floor` and `floodplain` are read with an optional getter, so maps
 built before them still load; new layers should do the same.
 
 ## 6. River check report
@@ -568,7 +569,7 @@ Historical corrections live in `tools/pipeline/corrections/`:
 
 Rerun the pipeline after changing any of them and check its river report.
 
-Layers added after the first maps (`marsh`, `oasis`, `playa`, `cataract`, `windX`/`windY`, `gdd5`, `forest`, `offmapSteppe`, `floor`, `floodplain`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
+Layers added after the first maps (`marsh`, `oasis`, `playa`, `cataract`, `windX`/`windY`, `gdd5`, `forest`, `ore`, `offmapSteppe`, `floor`, `floodplain`) are optional in `parseChmap` and `WorldMap`, so older maps still load.
 
 Two maps: `mesopotamia` (10 km) and `near_east` (15 km, the app's default). The "Map" dropdown lists `public/maps/index.json`, which `build_map` updates. Both are built with all defaults; every correction file applies to both (entries off a box's grid are ignored). The others:
 - `lakes.json`: lakes become sea, `sinks` end closed basins, and `riverEnds` end rivers on sloping ground (inland deltas). WorldClim has data over lakes, and the priority flood spills every closed basin as a fake river.
@@ -586,3 +587,25 @@ Slope is always sampled at 1.25 km (`SLOPE_RES_M`).
 - The pipeline copies the applied paint.json into the .chmap header (`paintEdits`), and the tool starts from it, so an export never drops older edits.
 - The live preview doesn't reroute rivers: a painted-on river edge isn't navigable. Navigable courses change through guide lines.
 - Code: `ui/paint.ts` (controller), `ui/paintEdits.ts` (edit model, `applyEdits`, the paint.json format, mirrored by `tools/pipeline/paint.py`).
+
+## 11. Before a rebuild: what moves, and what not to redo
+
+From the Phase 2 session's notes and the Oct 22 cleanup ([history/2026-10-21-map-cleanup-notes.md](history/2026-10-21-map-cleanup-notes.md), [history/2026-10-22-map-cleanup.md](history/2026-10-22-map-cleanup.md)). Still open on the map: a thin Marvdasht (Anshan), mis-routed Seyhan, Karkheh and Khabur catchments, patchy Zagros crest rain.
+
+`npx tsx scripts/regionstats.ts near_east 13 1500` prints, per named lat/lon box: rain (P10 / median / P90), farmed cells, mean river access, oasis share, Ymax, people, owned cells and urban share. Add boxes for the places you fix.
+
+Rule 1 amplifies yield (core-rules.md, "Sensitivities": carrying capacity moves ~2.4 times as much as Ymax), so a wrong Ymax on a flat or a margin shows up as a wrong population and as cities. Arid closed basins have the weakest data.
+
+### Things that will move when you rebuild
+
+- **Pinned hashes** (`checks/statehash.test.ts`) change with any map change: expected. Update them with `scripts/statehash.ts` and say why in the commit.
+- **Off-map inflows are found from the map** (`offMapWater` in `climate.ts`): flow at a vertex not explained by its runoff and upstream flow, using the header's `params.runoffThreshold` and `runoffCoef`. If you change the runoff rule, keep those params in the header and the sim follows. `checks/climate.test.ts` expects the Nile at 2,700–2,900 m³/s and the normal flow rebuilt within 2% (access-weighted median); if you add inflows or change routing, look at it.
+- **Mean-preserving harvests** are recomputed from statics, so Ymax changes need nothing else.
+- **Alluvial concentration** has had a thin margin (current score: [STATUS.md](STATUS.md)). Changes that add farmland elsewhere (Anshan, the Kur) take people out of the "densest 100 cells", so watch it (removing the Kavir's playa population was expected to help).
+- **Rivers as frontiers** counts big-river edges (≥ 100 m³/s); new or removed rivers shift its chance rate.
+- Run `npm run batch -- --seeds 13-36` before and after (or `--compare` against the earlier report) and check STATUS's targets. New layers must be optional in `parseChmap` and `WorldMap` (CLAUDE.md).
+
+### Don't redo
+
+- A Nile-only travel discount and cheaper rivers everywhere were tried and rejected (decisions.md, "Movement, rivers and wind"): no rule may single out a place or a river. The same goes for the map: fix data, not outcomes.
+- Measuring slope on the valley floor only nearly tripled the Nile valley's Ymax and made Egypt fragment *more* (core-rules.md, Egypt notes). More food in a corridor isn't more unity. (Revisited Dec 22 for Egypt's population, with overlords on: decisions.md, "Production".)

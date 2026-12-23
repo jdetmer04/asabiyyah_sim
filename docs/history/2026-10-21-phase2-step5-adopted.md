@@ -8,7 +8,7 @@
 - `pressure` removed (code in commit 4acf556); `famine` was removed earlier (d6253f5).
 - New guard target **alluvial density**: the alluvium's mean people over its carrying capacity from year 500, bar 0.6 (Jack, Oct 21). Phase 2 lowers mean density (Mesopotamia map, seed 1, year 1,500: 0.86 of K with neither mechanism, 0.71 with harvests only, 0.59 with both), and no other target watched absolute density.
 - core-rules.md: "Revised" notes on Rules 1 and 3, the qualified principle, and a "Sensitivities" section. CLAUDE.md points to it.
-- `scripts/regionstats.ts` (region boxes: rain, farming, people, urban share) and [../map-cleanup-notes.md](../map-cleanup-notes.md) for the map session.
+- `scripts/regionstats.ts` (region boxes: rain, farming, people, urban share) and [2026-10-21-map-cleanup-notes.md](2026-10-21-map-cleanup-notes.md) for the map session.
 
 ## Tests the new defaults touched
 

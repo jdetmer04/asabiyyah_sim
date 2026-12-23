@@ -86,10 +86,10 @@ Already done well:
 
 Missing or worth adding:
 - **A transient check**: which targets pass only during the start-up transient? Done Oct 24: [history/2026-10-24-transient-check.md](history/2026-10-24-transient-check.md).
-- **Spin-up**, so year 0 is not a population boom.
+- **Spin-up**, so year 0 is not a population boom. Tried and not adopted (the boom became a bust; [history/2026-11-01-urbanization-log.md](history/2026-11-01-urbanization-log.md), "As built: step B"); an earlier start year was preferred.
 - **A held-out target** that is never tuned toward, only checked.
 - **Pre-registration** in each mechanism's design doc: expected direction, measure and falsifier, written before the first batch.
 - **Boundary forcing from independent data**, set before looking at outcomes (the off-map ring).
 - **Global sensitivity analysis** (Morris screening is cheap) once the mechanism set settles, to find interactions.
 - **An ODD summary** at the top of core-rules.md, so outside modellers can read the project.
-- **A secular driver**: something that accumulates (built irrigation, technology, trade), or the sim stays at its attractor forever.
+- **A secular driver**: something that accumulates, or the sim stays at its attractor forever. City memory (know-how held by cities, lengthening a state's reach) is one; built irrigation (tried, off), technology and trade are not in.

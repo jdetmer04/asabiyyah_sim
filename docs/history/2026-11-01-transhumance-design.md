@@ -4,7 +4,7 @@
 
 ## 1. Why
 
-The Kura plain (below 300 m) runs ahead of everything that should hold it back. By year 1000–2750, 89% of its farmers are under a state, raids take only 3.6% of its surplus, 5% of its people herd, and its 5.1 cities reach 10,000 by year 612. The highlands around it have 27% herders and 0.2 cities (6 seeds, [urbanization-design.md](urbanization-design.md), "Held-land raids and the Kura plain"). Stronger raids and walls delayed it by only ~250 years, so the plain isn't short of raid strength. Its interior is short of raiders.
+The Kura plain (below 300 m) runs ahead of everything that should hold it back. By year 1000–2750, 89% of its farmers are under a state, raids take only 3.6% of its surplus, 5% of its people herd, and its 5.1 cities reach 10,000 by year 612. The highlands around it have 27% herders and 0.2 cities (6 seeds, [urbanization-design.md](../urbanization-design.md), "Held-land raids and the Kura plain"). Stronger raids and walls delayed it by only ~250 years, so the plain isn't short of raid strength. Its interior is short of raiders.
 
 The sim keeps herders on one cell all year (`herders.ts`: "the seasonal round is folded into one yearly average per cell"). So a flock can stay on land under snow, and a plain can be free of herders because fields took its pasture. Pasture has no temperature term at all.
 

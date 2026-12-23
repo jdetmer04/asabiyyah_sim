@@ -1,7 +1,7 @@
 /**
  * What a region looks like in the map data and in a run: rain, farmed cells,
  * river and oasis access, Ymax, people, owned cells and urban people, for
- * named lat/lon boxes. For checking map corrections (docs/map-cleanup-notes.md)
+ * named lat/lon boxes. For checking map corrections (docs/worldgen.md, section 11)
  * and regional patterns.
  *   npx tsx scripts/regionstats.ts [map] [seed] [year] ['<config JSON>']
  * Boxes are below; add your own (latMin, latMax, lonMin, lonMax).
