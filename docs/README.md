@@ -6,6 +6,7 @@ Chronicle v2 is a zero-player history sim of the Bronze Age Near East. Read [../
 
 | File | What it is |
 | --- | --- |
+| [history/2026-12-22-settings-review.md](history/2026-12-22-settings-review.md) | Which settings and mechanisms matter: the knob screens and the full ablation, with a proposal for a shorter panel |
 | [STATUS.md](STATUS.md) | Current state: validation numbers, speed, known problems. The only home for current metrics |
 | [ROADMAP.md](ROADMAP.md) | What's next, open questions for Jack, rules for adding a mechanism |
 

@@ -28,7 +28,8 @@ const SLIDER_DEBOUNCE_MS = 150;
 const isBool = (p: NumParam | BoolParam): p is BoolParam => p.kind === "boolean";
 
 /**
- * Builds the slider panel. Returns a function that sets every control from a
+ * Builds the slider panel. Settings without `panel` in the table get the class
+ * "extra" and show only while the host has the class "all". Returns a function that sets every control from a
  * config (used by "Defaults").
  */
 export function buildParamPanel(
@@ -61,10 +62,11 @@ export function buildParamPanel(
     const summary = document.createElement("summary");
     summary.textContent = g.title;
     details.append(summary);
+    details.classList.toggle("extra", !g.params.some((p) => p.panel));
 
     for (const p of g.params) {
       const row = document.createElement("label");
-      row.className = "param";
+      row.className = p.panel ? "param" : "param extra";
       row.title = p.doc;
       const name = document.createElement("span");
       name.textContent = p.label;
@@ -108,4 +110,18 @@ export function buildParamPanel(
   const setAll = (cfg: SimConfig) => setters.forEach((s) => s(cfg));
   setAll(config);
   return setAll;
+}
+
+/** Settings from a link (?set=, the JSON "Copy JSON" gives): known names with a value of the right kind; the rest is ignored. */
+export function settingsFrom(json: string | null): Partial<SimConfig> {
+  let raw: unknown = null;
+  try {
+    raw = JSON.parse(json ?? "null");
+  } catch {
+    // A mistyped link opens with the defaults.
+  }
+  if (!raw || typeof raw !== "object") return {};
+  const known = defaultConfig as unknown as Record<string, unknown>;
+  const ok = ([k, v]: [string, unknown]) => Object.hasOwn(known, k) && typeof v === typeof known[k] && (typeof v !== "number" || Number.isFinite(v));
+  return Object.fromEntries(Object.entries(raw).filter(ok));
 }

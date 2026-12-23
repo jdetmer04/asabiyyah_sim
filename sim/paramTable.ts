@@ -40,9 +40,11 @@ export const PARAM_GROUPS: readonly ParamGroup[] = [
 
 interface DefBase {
   group: GroupId;
+  /** Worth playing with: always in the panel. The rest appear with "All settings" (docs/history/2026-12-22-settings-review.md). */
+  panel?: true;
   /**
-   * Not a tuning knob: it was inert when swept over 1/4x to 4x (docs/history/2026-10-22-audit.md),
-   * so the slider panel hides it. Code and tests can still override it; leave the default alone.
+   * Not a tuning knob: it did next to nothing when swept (audits of Oct 22 and Dec 22, 2026), or it is a time step.
+   * Never in the panel. Code and tests can still override it; leave the default alone.
    */
   fixed?: true;
   /** Slider label (short, with the symbol from the spec where there is one) */
@@ -73,12 +75,14 @@ export const PARAMS = {
   // ---- Rule 1 · Production (sim/rules/production.ts) ----
   irrigationBonus: num({
     group: "production",
+    panel: true,
     label: "β irrigation bonus",
     doc: "beta: irrigation bonus for river access (relative to ideal rain-fed yield). 9 puts ~55 people on a km2 of watered farmland; Butzer (1976, table 4) has 75 in the Nile valley around 3000 BCE",
     def: 9, min: 0, max: 20, step: 0.1,
   }),
   yieldPerKm2: num({
     group: "production",
+    panel: true,
     label: "yield per km²",
     doc: "Food per km^2 per year from fully worked, well-watered flat land",
     def: 12, min: 1, max: 50, step: 0.5,
@@ -244,12 +248,14 @@ export const PARAMS = {
   // ---- Rule 2 · Population ----
   growthRate: num({
     group: "population",
+    panel: true,
     label: "r growth rate",
     doc: "r: population growth rate per year",
     def: 0.02, min: 0, max: 0.05, step: 0.001,
   }),
   setAsideShare: num({
     group: "population",
+    panel: true,
     label: "σ set-aside share",
     doc: "sigma: share of output that never feeds population growth; equilibrium surplus S = sigma Y",
     def: 0.2, min: 0, max: 0.5, step: 0.01,
@@ -269,6 +275,7 @@ export const PARAMS = {
   // ---- Movement and rivers (sim/rules/movement.ts) ----
   crossSlopeCost: num({
     group: "movement",
+    panel: true,
     label: "cost per unit slope (× flat km)",
     doc: "Extra travel cost per unit of slope, as a multiple of flat-land cost per km",
     def: 20, min: 0, max: 100, step: 1,
@@ -281,18 +288,21 @@ export const PARAMS = {
   }),
   riverCrossFlowRef: num({
     group: "movement",
+    fixed: true,
     label: "flow for full crossing cost",
     doc: "River flow (m^3/s) at which crossing costs the full riverCrossKm",
     def: 500, min: 10, max: 2000, step: 10,
   }),
   marshCrossCost: num({
     group: "movement",
+    fixed: true,
     label: "marsh crossing cost (× flat km)",
     doc: "Extra travel cost through full marsh (scaled by the mean marsh fraction of the two cells), as a multiple of flat-land cost per km",
     def: 4, min: 0, max: 12, step: 0.5,
   }),
   riverNavMinFlow: num({
     group: "movement",
+    fixed: true,
     label: "min navigable flow (m³/s)",
     doc: "Rivers with less flow (m^3/s) are not part of the travel network",
     def: 100, min: 0, max: 1000, step: 10,
@@ -306,6 +316,7 @@ export const PARAMS = {
   }),
   riverTravelCost: num({
     group: "movement",
+    panel: true,
     label: "river travel cost (× flat km)",
     doc: "Cost per km of travel along a fully navigable river, downstream, as a multiple of flat land",
     def: 0.2, min: 0.05, max: 2, step: 0.05,
@@ -331,6 +342,7 @@ export const PARAMS = {
   // ---- Rules 3–4 · Polities ----
   adminReachKm: num({
     group: "polities",
+    panel: true,
     label: "λ administrative reach (km)",
     doc: "lambda: full administrative reach, km of flat land (cost-distance scale of power decay); a capital with no memory has reachFloorKm",
     def: 35, min: 5, max: 100, step: 1,
@@ -343,6 +355,7 @@ export const PARAMS = {
   }),
   foundingThreshold: num({
     group: "polities",
+    panel: true,
     label: "θ surplus a breakaway needs (per 10 km hex)",
     doc: "theta: surplus a breakaway group needs to stand as its own polity in fission, per 10 km hex (scaled by cell area)",
     def: 150, min: 10, max: 1000, step: 10,
@@ -380,6 +393,7 @@ export const PARAMS = {
   }),
   haulKm: num({
     group: "polities",
+    panel: true,
     label: "h food haul (km)",
     doc: "Cost-distance scale of tribute with the food haul on; rivers are cheaper, so river land hauls further",
     def: 20, min: 5, max: 60, step: 1,
@@ -392,6 +406,7 @@ export const PARAMS = {
   }),
   memoryYears: num({
     group: "polities",
+    panel: true,
     label: "years for city memory to build",
     doc: "T: city memory closes 1 - 1/e of its gap to the target in this many years; it only rises",
     def: 400, min: 50, max: 2000, step: 50,
@@ -404,12 +419,14 @@ export const PARAMS = {
   }),
   memoryContactKm: num({
     group: "polities",
+    fixed: true,
     label: "city memory contact scale (km)",
     doc: "Every standing city closes its gap to the strongest pull (G' - G) exp(-km / this) over ~memoryYears: a city this far from a stronger one takes e times as long to learn from it (Phase 6, early)",
     def: 250, min: 20, max: 500, step: 10,
   }),
   sackMemoryLoss: num({
     group: "polities",
+    panel: true,
     label: "city memory lost in a sack",
     doc: "Share of its memory a city loses when it is sacked: scribes and stores burn, and the know-how takes centuries to rebuild (0 = memory never falls while the city stands)",
     def: 0.5, min: 0, max: 1, step: 0.05,
@@ -440,6 +457,7 @@ export const PARAMS = {
   }),
   resistancePerPerson: num({
     group: "polities",
+    panel: true,
     label: "ρ resistance per cohesive person",
     doc: "rho: local resistance per cohesive person",
     def: 0.3, min: 0, max: 1, step: 0.01,
@@ -452,12 +470,14 @@ export const PARAMS = {
   }),
   hysteresis: num({
     group: "polities",
+    panel: true,
     label: "h border hysteresis",
     doc: "h: border hysteresis",
     def: 0.2, min: 0, max: 1, step: 0.01,
   }),
   fieldInterval: num({
     group: "polities",
+    fixed: true,
     label: "years between field passes",
     doc: "N: years between power-field / allegiance passes",
     def: 5, min: 1, max: 20, step: 1,
@@ -465,12 +485,14 @@ export const PARAMS = {
   // ---- Overlords and vassals (sim/rules/vassals.ts; docs/vassals-design.md) ----
   vassals: bool({
     group: "vassals",
+    panel: true,
     label: "overlords and vassals",
     doc: "A state outmatched at its own capital submits to an overlord instead of being eaten hex by hex, keeps its king, pays a levy, and breaks free when his hold weakens",
     def: true,
   }),
   armyReach: num({
     group: "vassals",
+    panel: true,
     label: "army reach (× administrative reach)",
     doc: "How much further a king can threaten than he can govern: the decay distance of his army's strength over that of his administration, for a capital with full city memory",
     def: 6, min: 1, max: 10, step: 0.25,
@@ -483,6 +505,7 @@ export const PARAMS = {
   }),
   submitRatio: num({
     group: "vassals",
+    panel: true,
     label: "strength at which submission is even odds",
     doc: "How many times a state's own strength (with its walls) an overlord's army must have at its capital for an average king to be of two minds about submitting, for an overlord of his own culture",
     def: 1, min: 0.2, max: 5, step: 0.05,
@@ -501,6 +524,7 @@ export const PARAMS = {
   }),
   vassalLevy: num({
     group: "vassals",
+    panel: true,
     label: "levy (share of a vassal's power)",
     doc: "Share of its power a vassal hands its overlord, in troops and tribute",
     def: 0.3, min: 0, max: 0.9, step: 0.05,
@@ -513,6 +537,7 @@ export const PARAMS = {
   }),
   rulerSpread: num({
     group: "vassals",
+    panel: true,
     label: "spread of rulers' tempers",
     doc: "Standard deviation of a ruler's temper, in ln strength: a forceful king (+) gives in later as a vassal and is feared more as an overlord. Drawn anew at each accession (0 = all kings alike)",
     def: 0.4, min: 0, max: 1.5, step: 0.05,
@@ -544,12 +569,14 @@ export const PARAMS = {
   }),
   asabiyyaGrowth: num({
     group: "asabiyya",
+    panel: true,
     label: "r_A frontier growth",
     doc: "r_A: asabiyya growth rate on frontiers",
     def: 0.1, min: 0, max: 0.3, step: 0.005,
   }),
   asabiyyaDecay: num({
     group: "asabiyya",
+    panel: true,
     label: "δ interior decay",
     doc: "delta: asabiyya decay rate in the interior",
     def: 0.0075, min: 0, max: 0.05, step: 0.001,
@@ -569,6 +596,7 @@ export const PARAMS = {
   // ---- Culture (sim/rules/culture.ts, docs/culture-design.md) ----
   culture: bool({
     group: "culture",
+    panel: true,
     label: "culture dynamics on",
     doc: "Culture dynamics on (contact, drift, assimilation); off leaves the year-0 culture map as is",
     def: true,
@@ -588,6 +616,7 @@ export const PARAMS = {
   }),
   cultureDrift: num({
     group: "culture",
+    panel: true,
     label: "σ capital drift per √year",
     doc: "sigma: random cultural drift of each polity's capital per sqrt(year); assimilation spreads it through the realm",
     def: 0.006, min: 0, max: 0.03, step: 0.001,
@@ -614,6 +643,7 @@ export const PARAMS = {
   // ---- Cities (sim/rules/cities.ts and its parts, docs/cities-design.md) ----
   cities: bool({
     group: "cities",
+    panel: true,
     label: "cities on (capitals fed by tribute)",
     doc: "Cities on: capitals become cities, fed by tribute",
     def: true,
@@ -651,6 +681,7 @@ export const PARAMS = {
   }),
   nucleationMax: num({
     group: "cities",
+    panel: true,
     label: "ν_max share living in town under constant war",
     doc: "nu_max: share of nearby farmers living in town under constant insecurity",
     def: 0.7, min: 0, max: 1, step: 0.05,
@@ -663,12 +694,14 @@ export const PARAMS = {
   }),
   commuteKm: num({
     group: "cities",
+    panel: true,
     label: "farthest commute to fields (km)",
     doc: "Farmers live in town only within this travel distance of it, km of flat land",
     def: 30, min: 0, max: 60, step: 5,
   }),
   walls: bool({
     group: "cities",
+    panel: true,
     label: "walls on (conquest bar, sacks)",
     doc: "Walls on (step 2): cities build walls, walls raise the bar for conquest, conquest sacks",
     def: true,
@@ -718,12 +751,14 @@ export const PARAMS = {
   }),
   sackLoss: num({
     group: "cities",
+    fixed: true,
     label: "share of city people lost to a sack",
     doc: "Share of a city's people lost when it is taken by conquest",
     def: 0.3, min: 0, max: 1, step: 0.05,
   }),
   sackWallLoss: num({
     group: "cities",
+    fixed: true,
     label: "walls lost to a sack",
     doc: "Wall lost when a city is taken by conquest",
     def: 0.2, min: 0, max: 1, step: 0.05,
@@ -731,6 +766,7 @@ export const PARAMS = {
   // ---- Harvests and devastation (sim/rules/climate.ts, production.ts; docs/shocks-design.md) ----
   harvests: bool({
     group: "shocks",
+    panel: true,
     label: "harvests vary (rain and floods)",
     doc: "Yearly rain and flood variability feeds Rule 1 (mean-preserving), and the field pass reads surplus averaged over surplusMemory years",
     def: true,
@@ -749,6 +785,7 @@ export const PARAMS = {
   }),
   rainCv: num({
     group: "shocks",
+    panel: true,
     label: "s_R yearly rain spread",
     doc: "s_R: spread of yearly rain (log standard deviation; about its coefficient of variation)",
     def: 0.25, min: 0, max: 0.6, step: 0.01,
@@ -773,12 +810,14 @@ export const PARAMS = {
   }),
   devastation: bool({
     group: "shocks",
+    panel: true,
     label: "devastation (insecurity cuts output)",
     doc: "Devastation: land that keeps changing hands produces less, Ymax x (1 - epsilon I) with I the cell's insecurity (~50-year average)",
     def: true,
   }),
   devastationLoss: num({
     group: "shocks",
+    panel: true,
     label: "ε output lost at full insecurity",
     doc: "epsilon: share of output lost where insecurity is 1 (a cell or neighbour lost every pass for ~50 years)",
     def: 0.375, min: 0, max: 1, step: 0.025,
@@ -786,12 +825,14 @@ export const PARAMS = {
   // ---- Pastoralists (sim/rules/herders.ts; docs/pastoralists-design.md) ----
   pastoralists: bool({
     group: "pastoralists",
+    panel: true,
     label: "herders",
     doc: "Herders: a second population per cell living on pasture (steppe, desert edges, mountains); on their own they affect nothing, switching ties them to farmers",
     def: true,
   }),
   pastureYield: num({
     group: "pastoralists",
+    panel: true,
     label: "pasture yield (× rain-fed farmland)",
     doc: "Food from full pasture per km^2, as a share of ideal rain-fed farmland: herders live at ~1/10–1/30 of farmers' density (Lewis 1987; Barth 1961)",
     def: 0.04, min: 0, max: 0.3, step: 0.005,
@@ -828,6 +869,7 @@ export const PARAMS = {
   }),
   raids: bool({
     group: "pastoralists",
+    panel: true,
     label: "raids",
     doc: "Herders take part of the surplus of farmland their tribes outmatch: raid = raidMax T / (T + Pi_owner + R), T = rho sum H A exp(-d / lambda_h) over pastoral cells within reach (needs herders on)",
     def: true,
@@ -846,6 +888,7 @@ export const PARAMS = {
   }),
   herderReachKm: num({
     group: "pastoralists",
+    panel: true,
     label: "λ_h tribal reach (km)",
     doc: "lambda_h: herders within about this distance (straight line, out to 2x) join a raid or a takeover; wider than a state's reach, since flocks and donkeys move fast",
     def: 60, min: 10, max: 200, step: 5,
@@ -864,6 +907,7 @@ export const PARAMS = {
   }),
   raidMax: num({
     group: "pastoralists",
+    panel: true,
     label: "most surplus a raid takes",
     doc: "Share of a cell's surplus raids take each year when the raiders far outmatch its defence",
     def: 0.3, min: 0, max: 1, step: 0.05,

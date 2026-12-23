@@ -10,6 +10,7 @@
  */
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { PARAMS, type ParamDef } from "../sim/paramTable";
 
 /** A WebGL2 context that accepts every call: any property is a function returning another such stand-in; CAPS names are constants. */
 const noop = (): unknown =>
@@ -91,6 +92,13 @@ describe("the app on the synthetic map", () => {
     expect($("#legend").textContent).toContain("per polity");
     expect(document.querySelectorAll("#params details").length).toBeGreaterThan(5);
     expect([...document.querySelectorAll("#params details")].every((d) => !(d as HTMLDetailsElement).open)).toBe(true);
+    // A short panel; "All settings" shows the rest.
+    const table: ParamDef[] = Object.values(PARAMS);
+    const rows = (sel: string) => document.querySelectorAll(`#params ${sel}`).length;
+    expect(rows(".param:not(.extra)")).toBe(table.filter((p) => p.panel).length);
+    expect(rows(".param")).toBe(table.filter((p) => !p.fixed).length);
+    $<HTMLInputElement>("#params-all").click();
+    expect($("#params").classList.contains("all")).toBe(true);
   });
 
   it("plays, and fills the leaders, the chronicle and the place panel", async () => {

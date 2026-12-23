@@ -10,7 +10,7 @@ import { loadMap } from "./mapFile";
 import { OVERLAY_GROUPS, overlays, type Overlay } from "./overlays";
 import { PaintTool } from "./paint";
 import type { PaintFile } from "./paintEdits";
-import { buildParamPanel } from "./params";
+import { buildParamPanel, settingsFrom } from "./params";
 import { TimePlot } from "./plot";
 import type { SimEvent, SimStats } from "../sim/index";
 import { explainHtml, overlordsOf, setLabels, setOverlords, swatch } from "./explain";
@@ -25,6 +25,7 @@ import { Renderer } from "./render/renderer";
 import { FOOD_PER_PERSON } from "../sim/constants";
 
 // ?map=<name> loads public/maps/<name>.chmap (default near_east); ?map=test uses the synthetic map.
+// ?seed=<n> picks the seed, ?set=<json> the settings, as "Copy JSON" gives them.
 const params = new URLSearchParams(location.search);
 const mapName = params.get("map") ?? "near_east";
 let seed = Number(params.get("seed") ?? 1);
@@ -56,7 +57,7 @@ const grid = createGrid(map.width, map.height);
 // The UI keeps its own copy of config and statics for the overlays that need them (a few
 // map modes); the worker recomputes the same from the same config. Statics are computed
 // on first use after each config or map change, not on every slider event or paint stroke.
-const config: SimConfig = { ...defaultConfig };
+const config: SimConfig = { ...defaultConfig, ...settingsFrom(params.get("set")) };
 let staticsCache: DerivedStatics | null = null;
 const getStatics = (): DerivedStatics => (staticsCache ??= computeStatics(map, grid, config));
 let fields: Fields | null = null;
@@ -410,6 +411,7 @@ $<HTMLButtonElement>("#params-defaults").onclick = () => {
   applyConfig({ ...defaultConfig });
   setParamControls(config);
 };
+$<HTMLInputElement>("#params-all").onchange = (e) => $("#params").classList.toggle("all", (e.target as HTMLInputElement).checked);
 $<HTMLButtonElement>("#params-copy").onclick = async () => {
   // Only the values that differ from the defaults, for pasting into a batch run.
   const diff: Record<string, unknown> = {};
